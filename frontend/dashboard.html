@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
+<body><div class="layout"><aside id="sidebar"></aside><main><h1>Dashboard</h1>
+<script>renderSidebar('dashboard')</script>
+<div class="grid" id="stats"></div>
+<div class="charts"><div class="card"><canvas id="c1"></canvas></div><div class="card"><canvas id="c2"></canvas></div></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(async()=>{
+ const d=await api('/dashboard');
+ const cards=[['Students',d.students],['Teachers',d.teachers],['Classes',d.classes],['Present today',d.present_today],['Absent today',d.absent_today],['Fees collected','৳'+d.fees_paid],['Fees due','৳'+d.fees_due]];
+ $('stats').innerHTML=cards.map(c=>`<div class="stat"><span>${c[0]}</span><b>${c[1]}</b></div>`).join('');
+ new Chart($('c1'),{type:'bar',data:{labels:d.students_per_class.map(x=>x.label),datasets:[{label:'Students per class',data:d.students_per_class.map(x=>x.value),backgroundColor:'#3b82f6'}]}});
+ new Chart($('c2'),{type:'line',data:{labels:d.attendance_trend.map(x=>x.label),datasets:[{label:'Present (last 7 days)',data:d.attendance_trend.map(x=>x.value),borderColor:'#16a34a',tension:.3}]}});
+})().catch(e=>alert(e.message));
+</script>
+</main></div></body></html>

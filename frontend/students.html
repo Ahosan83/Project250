@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Students - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
+<body><div class="layout"><aside id="sidebar"></aside><main><h1>Students</h1>
+<script>renderSidebar('students')</script>
+<div class="toolbar"><select id="f" onchange="load()"></select><button class="btn" onclick="edit()">+ Add Student</button></div>
+<div class="card"><table><thead><tr><th>Roll</th><th>Name</th><th>Class</th><th>Phone</th><th>Guardian</th><th>Face</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<script>
+let classes=[],list=[];
+const opts=(sel)=>classes.map(c=>`<option value="${c.id}" ${c.id==sel?'selected':''}>${esc(c.name)} ${esc(c.section)}</option>`).join('');
+async function init(){classes=await api('/classes');$('f').innerHTML='<option value="0">All classes</option>'+opts(0);load()}
+async function load(){list=await api('/students?class_id='+$('f').value);
+ $('tb').innerHTML=list.map(s=>`<tr><td>${esc(s.roll)}</td><td>${esc(s.name)} <small>#${s.id}</small></td><td>${esc(s.class_name)}</td><td>${esc(s.phone)}</td><td>${esc(s.guardian)}</td>
+ <td><span class="badge ${s.has_face?'ok':'no'}">${s.has_face?'Registered':'None'}</span></td>
+ <td><button class="btn sm" onclick="edit(${s.id})">Edit</button> <button class="btn sm green" onclick="face(${s.id})">📷 Face</button>${Auth.isAdmin()?` <button class="btn sm red" onclick="del(${s.id})">Delete</button>`:''}</td></tr>`).join('')}
+function edit(id){const s=list.find(x=>x.id===id)||{};
+ openModal(id?'Edit Student':'Add Student',`<label>Name<input name="name" value="${esc(s.name)}" required></label><label>Roll<input name="roll" value="${esc(s.roll)}" required></label>
+ <label>Class<select name="class_id">${opts(s.class_id)}</select></label><label>Phone<input name="phone" value="${esc(s.phone)}"></label><label>Guardian<input name="guardian" value="${esc(s.guardian)}"></label>`,
+ async d=>{d.class_id=+d.class_id;await api(id?'/students/'+id:'/students',id?'PUT':'POST',d);load()})}
+function face(id){const s=list.find(x=>x.id===id);captureFace('Register face: '+s.name,async d=>{await api('/students/'+id+'/face','PUT',{descriptor:d});alert('Face registered');load()})}
+async function del(id){if(confirm('Delete this student?')){await api('/students/'+id,'DELETE');load()}}
+init().catch(e=>alert(e.message));
+</script>
+</main></div></body></html>

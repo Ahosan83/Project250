@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notice Board - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
+<body><div class="layout"><aside id="sidebar"></aside><main><h1>Notice Board</h1>
+<script>renderSidebar('notices')</script>
+<div class="toolbar"><button class="btn" id="add" onclick="edit()">+ Post Notice</button></div><div id="list"></div>
+<script>
+const staff=Auth.isStaff();if(!staff)$('add').style.display='none';
+async function load(){const n=await api('/notices');
+ $('list').innerHTML=n.map(x=>`<div class="card notice"><h3>${esc(x.title)}</h3><small>${x.created_at}</small><p style="white-space:pre-wrap">${esc(x.body)}</p>${staff?`<button class="btn sm red" onclick="del(${x.id})">Delete</button>`:''}</div>`).join('')||'<div class="card">No notices yet.</div>'}
+function edit(){openModal('Post Notice','<label>Title<input name="title" required></label><label>Message<textarea name="body" rows="5"></textarea></label>',async d=>{await api('/notices','POST',d);load()})}
+async function del(id){if(confirm('Delete notice?')){await api('/notices/'+id,'DELETE');load()}}
+load().catch(e=>alert(e.message));
+</script>
+</main></div></body></html>

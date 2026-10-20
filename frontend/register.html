@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Create Account — School Management</title>
+	<link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="login-bg">
+	<div class="login-container">
+		<div class="auth-box glass">
+
+			<!-- Back to portal link -->
+			<a href="index.html" class="back-link">&#8592; Back to Portal</a>
+
+			<div class="brand-header">
+				<div class="brand-icon" id="roleIcon">🎓</div>
+				<h1 id="formTitle">Student Registration</h1>
+				<p class="subtitle" id="formSubtitle">Create your official student account</p>
+			</div>
+
+			<!-- Role Selector Chips -->
+			<div class="role-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 20px;">
+				<button type="button" class="role-chip" id="chipStudent" onclick="setRole('student')">
+					<span>🎓</span>
+					<small>Student</small>
+				</button>
+				<button type="button" class="role-chip" id="chipTeacher" onclick="setRole('teacher')">
+					<span>👨‍🏫</span>
+					<small>Teacher / Faculty</small>
+				</button>
+			</div>
+
+			<form id="f">
+				<!-- Common: Name -->
+				<div class="input-group">
+					<label>Full Legal Name</label>
+					<input id="name" placeholder="e.g. Ahosan Kabir" required>
+				</div>
+
+				<!-- Common: Email -->
+				<div class="input-group">
+					<label>Official / Personal Email</label>
+					<input type="email" id="email" placeholder="e.g. name@school.com" required>
+				</div>
+
+				<!-- Common: Password -->
+				<div class="input-group">
+					<label>Password (min 6 chars)</label>
+					<input type="password" id="pw" placeholder="Create a secure password" minlength="6" required>
+				</div>
+
+				<!-- STUDENT SPECIFIC FIELDS -->
+				<div id="studentFields">
+					<div class="input-group">
+						<label>Student Roll / Academic ID</label>
+						<input type="text" id="roll" placeholder="e.g. 2023331035">
+					</div>
+					<div class="input-group">
+						<label>Assigned Class</label>
+						<select id="classId">
+							<option value="0">Select your class</option>
+						</select>
+					</div>
+				</div>
+
+				<!-- TEACHER SPECIFIC FIELDS -->
+				<div id="teacherFields" style="display: none;">
+					<div class="input-group">
+						<label>Faculty Secret Code (Given by Administration)</label>
+						<input type="password" id="facultyCode" placeholder="Enter school authorization key">
+					</div>
+					<div class="input-group">
+						<label>Primary Subject Specialization</label>
+						<input type="text" id="subject" placeholder="e.g. Mathematics, Computer Science">
+					</div>
+					<div class="input-group">
+						<label>Contact Phone Number</label>
+						<input type="tel" id="phone" placeholder="e.g. +8801700000000">
+					</div>
+				</div>
+
+				<div class="err" id="err"></div>
+				<button class="btn btn-login" id="submitBtn">Complete Registration</button>
+			</form>
+
+			<div class="auth-footer">
+				<p>Already have an account? <a href="index.html">Sign In</a></p>
+			</div>
+
+		</div>
+	</div>
+
+	<script src="js/api.js"></script>
+	<script>
+		const params = new URLSearchParams(window.location.search);
+		let selectedRole = params.get('role') === 'teacher' ? 'teacher' : 'student';
+
+		async function loadClasses() {
+			try {
+				const cls = await api('/classes');
+				const sel = $('classId');
+				sel.innerHTML = '<option value="0">Select Class</option>' + cls.map(c => `<option value="${c.id}">${esc(c.name)} ${esc(c.section)}</option>`).join('');
+			} catch (e) {
+				console.log('Class fetch error:', e);
+			}
+		}
+
+		function setRole(role) {
+			selectedRole = role;
+			$('err').textContent = '';
+
+			if (role === 'teacher') {
+				$('chipTeacher').classList.add('active');
+				$('chipStudent').classList.remove('active'); $('roleIcon').textContent = '👨‍🏫';
+				$('formTitle').textContent = 'Teacher / Faculty Portal';
+				$('formSubtitle').textContent = 'Register official academic faculty profile'; $('studentFields').style.display = 'none';
+				$('teacherFields').style.display = 'block'; $('submitBtn').textContent = 'Register as Faculty';
+			} else {
+				$('chipStudent').classList.add('active');
+				$('chipTeacher').classList.remove('active'); $('roleIcon').textContent = '🎓';
+				$('formTitle').textContent = 'Student Portal';
+				$('formSubtitle').textContent = 'Register your student profile'; $('studentFields').style.display = 'block';
+				$('teacherFields').style.display = 'none'; $('submitBtn').textContent = 'Register as Student';
+			}
+		}
+
+		setRole(selectedRole);
+		loadClasses();
+
+		$('f').onsubmit = async e => {
+			e.preventDefault();
+			$('err').textContent = '';
+
+			const payload = {
+				name: $('name').value,
+				email: $('email').value,
+				password: $('pw').value,
+				role: selectedRole,
+				roll: $('roll').value,
+				class_id: +$('classId').value || 0,
+				subject: $('subject').value,
+				phone: $('phone').value,
+				faculty_code: $('facultyCode') ? $('facultyCode').value : ''
+			};
+
+			try {
+				await api('/register', 'POST', payload);
+				alert('Registration successful! Please login.');
+				location.href = 'index.html';
+			} catch (x) {
+				$('err').textContent = x.message;
+			}
+		};
+	</script>
+</body>
+
+</html>

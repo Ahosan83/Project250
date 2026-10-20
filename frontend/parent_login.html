@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Parent Portal</title>
+	<link rel="stylesheet" href="css/style.css">
+	<style>
+		body {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+			margin: 0;
+			background: #0f172a;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+		}
+
+		.auth-box {
+			width: 100%;
+			max-width: 440px;
+			padding: 30px;
+			background: #ffffff;
+			border-radius: 16px;
+			box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+			box-sizing: border-box;
+		}
+
+		.back-btn {
+			display: inline-block;
+			margin-bottom: 15px;
+			color: #64748b;
+			text-decoration: none;
+			font-size: 13px;
+		}
+
+		.back-btn:hover {
+			color: #2563eb;
+		}
+
+		.header-area {
+			text-align: center;
+			margin-bottom: 22px;
+		}
+
+		.header-area .icon {
+			font-size: 38px;
+		}
+
+		.header-area h2 {
+			margin: 6px 0;
+			color: #0f172a;
+			font-size: 22px;
+		}
+
+		.header-area p {
+			margin: 0;
+			color: #64748b;
+			font-size: 13px;
+		}
+
+		.tabs {
+			display: flex;
+			border-bottom: 2px solid #e2e8f0;
+			margin-bottom: 20px;
+		}
+
+		.tab-btn {
+			flex: 1;
+			padding: 10px;
+			border: none;
+			background: none;
+			font-size: 14px;
+			font-weight: 600;
+			color: #64748b;
+			cursor: pointer;
+		}
+
+		.tab-btn.active {
+			color: #2563eb;
+			border-bottom: 2px solid #2563eb;
+			margin-bottom: -2px;
+		}
+
+		.form-group {
+			margin-bottom: 14px;
+			text-align: left;
+		}
+
+		.form-group label {
+			display: block;
+			font-size: 12px;
+			font-weight: 600;
+			color: #334155;
+			margin-bottom: 6px;
+		}
+
+		.form-group input {
+			width: 100%;
+			padding: 11px 12px;
+			border: 1px solid #cbd5e1;
+			border-radius: 8px;
+			box-sizing: border-box;
+			font-size: 14px;
+		}
+
+		.btn-submit {
+			width: 100%;
+			padding: 12px;
+			background: #2563eb;
+			color: #fff;
+			border: none;
+			border-radius: 8px;
+			font-size: 15px;
+			font-weight: 600;
+			cursor: pointer;
+			margin-top: 10px;
+		}
+
+		.btn-submit:hover {
+			background: #1d4ed8;
+		}
+
+		.err-text {
+			color: #dc2626;
+			font-size: 13px;
+			margin-top: 8px;
+		}
+	</style>
+</head>
+
+<body>
+
+	<div class="auth-box">
+		<a href="index.html" class="back-btn">&larr; Change Role</a>
+
+		<div class="header-area">
+			<div class="icon">👨‍👩‍👧</div>
+			<h2>Parent / Guardian Portal</h2>
+			<p>Check student attendance, grades & tuition dues</p>
+		</div>
+
+		<div class="tabs">
+			<button type="button" class="tab-btn active" id="tabParLogin" onclick="switchParTab('login')">Sign
+				In</button>
+			<button type="button" class="tab-btn" id="tabParReg" onclick="switchParTab('register')">Create
+				Account</button>
+		</div>
+
+		<!-- SIGN IN -->
+		<div id="parLoginSec">
+			<div class="form-group">
+				<label>Parent / Guardian Email</label>
+				<input type="email" id="parEmail" placeholder="parent@example.com">
+			</div>
+			<div class="form-group">
+				<label>Password</label>
+				<input type="password" id="parPw" placeholder="Enter password">
+			</div>
+			<div class="err-text" id="parLoginErr"></div>
+			<button type="button" class="btn-submit" onclick="doParLogin()">Sign In as Parent</button>
+		</div>
+
+		<!-- CREATE ACCOUNT -->
+		<div id="parRegSec" style="display: none;">
+			<div class="form-group">
+				<label>Guardian Name</label>
+				<input type="text" id="parRegName" placeholder="e.g. Robert Smith">
+			</div>
+			<div class="form-group">
+				<label>Email Address</label>
+				<input type="email" id="parRegEmail" placeholder="e.g. parent@example.com">
+			</div>
+			<div class="form-group">
+				<label>Password (min 6 characters)</label>
+				<input type="password" id="parRegPw" placeholder="Create password">
+			</div>
+			<div class="form-group">
+				<label>Phone Number</label>
+				<input type="tel" id="parRegPhone" placeholder="e.g. +8801700000000">
+			</div>
+			<div class="form-group">
+				<label>Student Roll Number (Link Child)</label>
+				<input type="text" id="parRegRoll" placeholder="e.g. 2023331035">
+			</div>
+			<div class="err-text" id="parRegErr"></div>
+			<button type="button" class="btn-submit" onclick="doParRegister()">Create Guardian Account</button>
+		</div>
+
+	</div>
+
+	<script src="js/api.js"></script>
+	<script>
+		function switchParTab(t) {
+			document.getElementById('parLoginErr').textContent = '';
+			document.getElementById('parRegErr').textContent = '';
+			if (t === 'login') {
+				document.getElementById('tabParLogin').classList.add('active');
+				document.getElementById('tabParReg').classList.remove('active');
+				document.getElementById('parLoginSec').style.display = 'block';
+				document.getElementById('parRegSec').style.display = 'none';
+			} else {
+				document.getElementById('tabParReg').classList.add('active');
+				document.getElementById('tabParLogin').classList.remove('active');
+				document.getElementById('parRegSec').style.display = 'block';
+				document.getElementById('parLoginSec').style.display = 'none';
+			}
+		}
+
+		async function doParLogin() {
+			const email = document.getElementById('parEmail').value.trim();
+			const password = document.getElementById('parPw').value;
+			const err = document.getElementById('parLoginErr');
+			err.textContent = '';
+
+			if (!email || !password) {
+				err.textContent = 'Please provide both email and password.';
+				return;
+			}
+
+			try {
+				const d = await api('/login', 'POST', { email, password, role: 'parent' });
+				Auth.set(d.token, d.user);
+				location.href = 'attendance.html';
+			} catch (x) {
+				err.textContent = x.message;
+			}
+		}
+
+		async function doParRegister() {
+			const err = document.getElementById('parRegErr');
+			err.textContent = '';
+			const payload = {
+				name: document.getElementById('parRegName').value.trim(),
+				email: document.getElementById('parRegEmail').value.trim(),
+				password: document.getElementById('parRegPw').value,
+				phone: document.getElementById('parRegPhone').value.trim(),
+				roll: document.getElementById('parRegRoll').value.trim(),
+				role: 'parent'
+			};
+
+			if (!payload.name || !payload.email || payload.password.length < 6) {
+				err.textContent = 'Name, valid email and min 6 length password required.';
+				return;
+			}
+
+			try {
+				await api('/register', 'POST', payload);
+				alert('Parent account created! Please sign in.');
+				switchParTab('login');
+			} catch (x) {
+				err.textContent = x.message;
+			}
+		}
+	</script>
+</body>
+
+</html>

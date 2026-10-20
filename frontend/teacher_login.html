@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Teacher Portal - Login & Register</title>
+	<link rel="stylesheet" href="css/style.css">
+	<style>
+		body {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+			margin: 0;
+			background: #0f172a;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+		}
+
+		.auth-box {
+			width: 100%;
+			max-width: 440px;
+			padding: 30px;
+			background: #ffffff;
+			border-radius: 16px;
+			box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+			box-sizing: border-box;
+		}
+
+		.back-btn {
+			display: inline-block;
+			margin-bottom: 15px;
+			color: #64748b;
+			text-decoration: none;
+			font-size: 13px;
+		}
+
+		.back-btn:hover {
+			color: #2563eb;
+		}
+
+		.header-area {
+			text-align: center;
+			margin-bottom: 22px;
+		}
+
+		.header-area .icon {
+			font-size: 38px;
+		}
+
+		.header-area h2 {
+			margin: 6px 0;
+			color: #0f172a;
+			font-size: 22px;
+		}
+
+		.header-area p {
+			margin: 0;
+			color: #64748b;
+			font-size: 13px;
+		}
+
+		.tabs {
+			display: flex;
+			border-bottom: 2px solid #e2e8f0;
+			margin-bottom: 20px;
+		}
+
+		.tab-btn {
+			flex: 1;
+			padding: 10px;
+			border: none;
+			background: none;
+			font-size: 14px;
+			font-weight: 600;
+			color: #64748b;
+			cursor: pointer;
+		}
+
+		.tab-btn.active {
+			color: #2563eb;
+			border-bottom: 2px solid #2563eb;
+			margin-bottom: -2px;
+		}
+
+		.form-group {
+			margin-bottom: 14px;
+			text-align: left;
+		}
+
+		.form-group label {
+			display: block;
+			font-size: 12px;
+			font-weight: 600;
+			color: #334155;
+			margin-bottom: 6px;
+		}
+
+		.form-group input {
+			width: 100%;
+			padding: 11px 12px;
+			border: 1px solid #cbd5e1;
+			border-radius: 8px;
+			box-sizing: border-box;
+			font-size: 14px;
+		}
+
+		.btn-submit {
+			width: 100%;
+			padding: 12px;
+			background: #2563eb;
+			color: #fff;
+			border: none;
+			border-radius: 8px;
+			font-size: 15px;
+			font-weight: 600;
+			cursor: pointer;
+			margin-top: 10px;
+		}
+
+		.btn-submit:hover {
+			background: #1d4ed8;
+		}
+
+		.err-text {
+			color: #dc2626;
+			font-size: 13px;
+			margin-top: 8px;
+		}
+	</style>
+</head>
+
+<body>
+
+	<div class="auth-box">
+		<a href="index.html" class="back-btn">&larr; Change Role</a>
+
+		<div class="header-area">
+			<div class="icon">👨‍🏫</div>
+			<h2>Teacher Portal</h2>
+			<p>Sign in to manage classes, attendance & grading</p>
+		</div>
+
+		<div class="tabs">
+			<button type="button" class="tab-btn active" id="tabLoginBtn" onclick="switchTab('login')">Sign In</button>
+			<button type="button" class="tab-btn" id="tabRegBtn" onclick="switchTab('register')">Create Account</button>
+		</div>
+
+		<!-- TEACHER LOGIN -->
+		<div id="loginFormSection">
+			<div class="form-group">
+				<label>Teacher Email</label>
+				<input type="email" id="tLogEmail" placeholder="teacher@school.com">
+			</div>
+			<div class="form-group">
+				<label>Password</label>
+				<input type="password" id="tLogPw" placeholder="Enter password">
+			</div>
+			<div class="err-text" id="tLogErr"></div>
+			<button type="button" class="btn-submit" onclick="doTeacherLogin()">Sign In as Teacher</button>
+		</div>
+
+		<!-- TEACHER REGISTER -->
+		<div id="regFormSection" style="display: none;">
+			<div class="form-group">
+				<label>Full Name</label>
+				<input type="text" id="tRegName" placeholder="e.g. Dr. John Doe">
+			</div>
+			<div class="form-group">
+				<label>Email Address</label>
+				<input type="email" id="tRegEmail" placeholder="e.g. john@school.com">
+			</div>
+			<div class="form-group">
+				<label>Password (min 6 chars)</label>
+				<input type="password" id="tRegPw" placeholder="Choose a password">
+			</div>
+			<div class="form-group">
+				<label style="color: #b91c1c;">Faculty Secret Passcode (Required)</label>
+				<input type="password" id="tRegPasscode" placeholder="Enter authorization key (TEACHER2026)">
+			</div>
+			<div class="form-group">
+				<label>Subject / Department</label>
+				<input type="text" id="tRegSubject" placeholder="e.g. Mathematics, Physics, English">
+			</div>
+			<div class="form-group">
+				<label>Phone Number</label>
+				<input type="tel" id="tRegPhone" placeholder="e.g. +8801700000000">
+			</div>
+
+			<!-- TEACHER PROFILE PIC INPUT -->
+			<div class="form-group">
+				<label>Profile Picture (Upload Image)</label>
+				<input type="file" id="tRegPic" accept="image/*" onchange="previewTeacherPic(event)"
+					style="padding: 6px;">
+				<div style="margin-top: 8px; text-align: center;">
+					<img id="picPreview" src=""
+						style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; display: none; border: 2px solid #2563eb; margin: 0 auto;">
+				</div>
+			</div>
+
+			<div class="err-text" id="tRegErr"></div>
+			<button type="button" class="btn-submit" onclick="doTeacherRegister()">Create Teacher Account</button>
+		</div>
+	</div>
+
+	<script src="js/api.js"></script>
+	<script>
+		let base64Photo = "";
+
+		function previewTeacherPic(e) {
+			const file = e.target.files[0];
+			if (!file) return;
+			const reader = new FileReader();
+			reader.onload = function (event) {
+				base64Photo = event.target.result;
+				const img = document.getElementById('picPreview');
+				img.src = base64Photo;
+				img.style.display = 'block';
+			};
+			reader.readAsDataURL(file);
+		}
+
+		function switchTab(t) {
+			document.getElementById('tLogErr').textContent = '';
+			document.getElementById('tRegErr').textContent = '';
+			if (t === 'login') {
+				document.getElementById('tabLoginBtn').classList.add('active');
+				document.getElementById('tabRegBtn').classList.remove('active');
+				document.getElementById('loginFormSection').style.display = 'block';
+				document.getElementById('regFormSection').style.display = 'none';
+			} else {
+				document.getElementById('tabRegBtn').classList.add('active');
+				document.getElementById('tabLoginBtn').classList.remove('active');
+				document.getElementById('regFormSection').style.display = 'block';
+				document.getElementById('loginFormSection').style.display = 'none';
+			}
+		}
+
+		async function doTeacherLogin() {
+			const email = document.getElementById('tLogEmail').value.trim();
+			const password = document.getElementById('tLogPw').value;
+			const err = document.getElementById('tLogErr');
+			err.textContent = '';
+
+			if (!email || !password) {
+				err.textContent = 'Please provide both email and password.';
+				return;
+			}
+
+			try {
+				const d = await api('/login', 'POST', { email, password, role: 'teacher' });
+				Auth.set(d.token, d.user);
+				location.href = 'teacher_portal.html';
+			} catch (x) {
+				err.textContent = x.message;
+			}
+		}
+
+		async function doTeacherRegister() {
+			const err = document.getElementById('tRegErr');
+			err.textContent = '';
+
+			const payload = {
+				name: document.getElementById('tRegName').value.trim(),
+				email: document.getElementById('tRegEmail').value.trim(),
+				password: document.getElementById('tRegPw').value,
+				role: 'teacher',
+				faculty_code: document.getElementById('tRegPasscode').value.trim(),
+				subject: document.getElementById('tRegSubject').value.trim(),
+				phone: document.getElementById('tRegPhone').value.trim(),
+				photo: base64Photo
+			};
+
+			if (!payload.name || !payload.email || payload.password.length < 6) {
+				err.textContent = 'Name, valid email and min 6 length password required.';
+				return;
+			}
+
+			try {
+				await api('/register', 'POST', payload);
+				alert('Teacher account created successfully! Please sign in.');
+				switchTab('login');
+			} catch (x) {
+				err.textContent = x.message;
+			}
+		}
+	</script>
+</body>
+
+</html>

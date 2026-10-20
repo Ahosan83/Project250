@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teachers - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
+<body><div class="layout"><aside id="sidebar"></aside><main><h1>Teachers</h1>
+<script>renderSidebar('teachers')</script>
+<div class="toolbar"><button class="btn" id="add" onclick="edit()">+ Add Teacher</button></div>
+<div class="card"><table><thead><tr><th>Name</th><th>Subject</th><th>Email</th><th>Phone</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<script>
+let list=[];const adm=Auth.isAdmin();if(!adm)$('add').style.display='none';
+async function load(){list=await api('/teachers');$('tb').innerHTML=list.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.subject)}</td><td>${esc(t.email)}</td><td>${esc(t.phone)}</td>
+ <td>${adm?`<button class="btn sm" onclick="edit(${t.id})">Edit</button> <button class="btn sm red" onclick="del(${t.id})">Delete</button>`:''}</td></tr>`).join('')}
+function edit(id){const t=list.find(x=>x.id===id)||{};
+ openModal(id?'Edit Teacher':'Add Teacher',`<label>Name<input name="name" value="${esc(t.name)}" required></label><label>Subject<input name="subject" value="${esc(t.subject)}"></label>
+ <label>Email<input name="email" value="${esc(t.email)}"></label><label>Phone<input name="phone" value="${esc(t.phone)}"></label>`,
+ async d=>{await api(id?'/teachers/'+id:'/teachers',id?'PUT':'POST',d);load()})}
+async function del(id){if(confirm('Delete this teacher?')){await api('/teachers/'+id,'DELETE');load()}}
+load().catch(e=>alert(e.message));
+</script>
+</main></div></body></html>

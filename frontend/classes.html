@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classes - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
+<body><div class="layout"><aside id="sidebar"></aside><main><h1>Classes</h1>
+<script>renderSidebar('classes')</script>
+<div class="toolbar"><button class="btn" id="add" onclick="edit()">+ Add Class</button></div>
+<div class="card"><table><thead><tr><th>Class</th><th>Section</th><th>Students</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<script>
+let list=[];const adm=Auth.isAdmin();if(!adm)$('add').style.display='none';
+async function load(){list=await api('/classes');$('tb').innerHTML=list.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.section)}</td><td>${c.student_count}</td>
+ <td>${adm?`<button class="btn sm" onclick="edit(${c.id})">Edit</button> <button class="btn sm red" onclick="del(${c.id})">Delete</button>`:''}</td></tr>`).join('')}
+function edit(id){const c=list.find(x=>x.id===id)||{};
+ openModal(id?'Edit Class':'Add Class',`<label>Class name<input name="name" value="${esc(c.name)}" placeholder="Class 6" required></label><label>Section<input name="section" value="${esc(c.section||'A')}" required></label>`,
+ async d=>{await api(id?'/classes/'+id:'/classes',id?'PUT':'POST',d);load()})}
+async function del(id){if(confirm('Delete class? Students will be unassigned.')){await api('/classes/'+id,'DELETE');load()}}
+load().catch(e=>alert(e.message));
+</script>
+</main></div></body></html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>QR Attendance Portal</title>
+	<link rel="stylesheet" href="css/style.css">
+	<!-- HTML5-QRCode Scanner Library CDN -->
+	<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+	<style>
+		body {
+			background: #0f172a;
+			color: #f8fafc;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+			margin: 0;
+			padding: 20px;
+		}
+
+		.container {
+			max-width: 600px;
+			margin: 0 auto;
+			background: #1e293b;
+			padding: 24px;
+			border-radius: 16px;
+			box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+		}
+
+		.user-header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			border-bottom: 1px solid #334155;
+			padding-bottom: 16px;
+			margin-bottom: 20px;
+		}
+
+		.user-info {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+
+		.avatar-img {
+			width: 50px;
+			height: 50px;
+			border-radius: 50%;
+			object-fit: cover;
+			border: 2px solid #3b82f6;
+		}
+
+		.avatar-placeholder {
+			width: 50px;
+			height: 50px;
+			border-radius: 50%;
+			background: #334155;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 22px;
+		}
+
+		.scanner-box {
+			background: #0f172a;
+			border-radius: 12px;
+			overflow: hidden;
+			margin-bottom: 20px;
+			border: 2px dashed #475569;
+			padding: 10px;
+		}
+
+		#reader {
+			width: 100%;
+		}
+
+		.btn-action {
+			width: 100%;
+			padding: 12px;
+			border: none;
+			border-radius: 8px;
+			background: #2563eb;
+			color: white;
+			font-size: 15px;
+			font-weight: 600;
+			cursor: pointer;
+			margin-bottom: 12px;
+		}
+
+		.btn-action:hover {
+			background: #1d4ed8;
+		}
+
+		.status-msg {
+			padding: 12px;
+			border-radius: 8px;
+			margin-bottom: 15px;
+			display: none;
+			font-size: 14px;
+		}
+
+		.status-success {
+			background: #065f46;
+			color: #a7f3d0;
+			border: 1px solid #059669;
+		}
+
+		.status-error {
+			background: #7f1d1d;
+			color: #fecaca;
+			border: 1px solid #dc2626;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			margin-top: 15px;
+			font-size: 14px;
+		}
+
+		th,
+		td {
+			padding: 10px;
+			text-align: left;
+			border-bottom: 1px solid #334155;
+		}
+
+		th {
+			color: #94a3b8;
+		}
+
+		.badge {
+			padding: 4px 8px;
+			border-radius: 4px;
+			font-size: 12px;
+			font-weight: 600;
+			background: #065f46;
+			color: #34d399;
+		}
+
+		.nav-btn {
+			color: #94a3b8;
+			text-decoration: none;
+			font-size: 13px;
+		}
+
+		.nav-btn:hover {
+			color: #fff;
+		}
+	</style>
+</head>
+
+<body>
+
+	<div class="container">
+		<div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+			<a href="index.html" class="nav-btn">&larr; Back to Home</a>
+			<a href="javascript:void(0)" onclick="logout()" class="nav-btn" style="color:#ef4444;">Sign Out</a>
+		</div>
+
+		<!-- User Header with Student Photo -->
+		<div class="user-header">
+			<div class="user-info">
+				<img id="stdAvatar" class="avatar-img" src="" alt="Profile" style="display:none;">
+				<div id="stdAvatarPlaceholder" class="avatar-placeholder">🎓</div>
+				<div>
+					<h3 id="stdName" style="margin:0; font-size:18px;">Student</h3>
+					<small id="stdEmail" style="color:#94a3b8;"></small>
+				</div>
+			</div>
+			<div>
+				<span class="badge">Active Student</span>
+			</div>
+		</div>
+
+		<div id="scanAlert" class="status-msg"></div>
+
+		<!-- QR Code Scanner Box -->
+		<div class="scanner-box">
+			<h4 style="margin: 4px 0 12px; text-align:center;">📷 Scan Classroom QR Code</h4>
+			<div id="reader"></div>
+		</div>
+
+		<button type="button" class="btn-action" id="startScanBtn" onclick="startScanner()">Start Camera Scan</button>
+		<button type="button" class="btn-action" id="stopScanBtn" onclick="stopScanner()"
+			style="display:none; background:#475569;">Stop Camera</button>
+
+		<!-- Attendance History -->
+		<h4 style="margin-top: 24px; margin-bottom: 8px;">Recent Attendance Records</h4>
+		<table>
+			<thead>
+				<tr>
+					<th>Date</th>
+					<th>Status</th>
+				</tr>
+			</thead>
+			<tbody id="historyTable">
+				<tr>
+					<td colspan="2" style="text-align:center; color:#94a3b8;">Loading records...</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+
+	<script src="js/api.js"></script>
+	<script>
+		let html5QrCode = null;
+		const user = Auth.user();
+
+		if (!user) {
+			alert('Please log in first!');
+			location.href = 'student_login.html';
+		} else {
+			document.getElementById('stdName').textContent = user.name || 'Student';
+			document.getElementById('stdEmail').textContent = user.email || '';
+
+			// Profile Picture Setup
+			if (user.photo && user.photo.length > 50) {
+				const avatar = document.getElementById('stdAvatar');
+				avatar.src = user.photo;
+				avatar.style.display = 'block';
+				document.getElementById('stdAvatarPlaceholder').style.display = 'none';
+			}
+
+			loadHistory();
+		}
+
+		function logout() {
+			Auth.clear();
+			location.href = 'index.html';
+		}
+
+		function showStatus(text, isSuccess) {
+			const el = document.getElementById('scanAlert');
+			el.textContent = text;
+			el.className = 'status-msg ' + (isSuccess ? 'status-success' : 'status-error');
+			el.style.display = 'block';
+			setTimeout(() => { el.style.display = 'none'; }, 5000);
+		}
+
+		function startScanner() {
+			html5QrCode = new Html5Qrcode("reader");
+			const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+			html5QrCode.start(
+				{ facingMode: "environment" },
+				config,
+				onScanSuccess,
+				(errorMessage) => { /* scanning errors ignored */ }
+			).then(() => {
+				document.getElementById('startScanBtn').style.display = 'none';
+				document.getElementById('stopScanBtn').style.display = 'block';
+			}).catch(err => {
+				showStatus('Camera access denied or unavailable: ' + err, false);
+			});
+		}
+
+		function stopScanner() {
+			if (html5QrCode) {
+				html5QrCode.stop().then(() => {
+					document.getElementById('startScanBtn').style.display = 'block';
+					document.getElementById('stopScanBtn').style.display = 'none';
+				});
+			}
+		}
+
+		async function onScanSuccess(decodedText) {
+			stopScanner();
+			try {
+				const payload = {
+					student_id: user.student_id || user.id,
+					class_id: 1,
+					qr_code: decodedText
+				};
+
+				const res = await api('/attendance/scan', 'POST', payload);
+				showStatus(res.message || 'Attendance Marked Present!', true);
+				loadHistory();
+			} catch (err) {
+				showStatus(err.message || 'Failed to submit QR attendance', false);
+			}
+		}
+
+		async function loadHistory() {
+			const tbody = document.getElementById('historyTable');
+			try {
+				const sid = user.student_id || user.id;
+				const list = await api(`/attendance/history?student_id=${sid}`);
+				if (list && list.length > 0) {
+					tbody.innerHTML = list.map(item => `
+            <tr>
+              <td>${item.date}</td>
+              <td><span class="badge">${item.status.toUpperCase()}</span></td>
+            </tr>
+          `).join('');
+				} else {
+					tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:#94a3b8;">No attendance record found.</td></tr>';
+				}
+			} catch (e) {
+				tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; color:#ef4444;">Unable to load records</td></tr>';
+			}
+		}
+	</script>
+</body>
+
+</html>

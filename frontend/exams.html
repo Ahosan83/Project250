@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exams - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
+<body><div class="layout"><aside id="sidebar"></aside><main><h1>Exams</h1>
+<script>renderSidebar('exams')</script>
+<div class="toolbar"><button class="btn" id="add" onclick="edit()">+ Add Exam</button></div>
+<div class="card"><table><thead><tr><th>Exam</th><th>Class</th><th>Subject</th><th>Date</th><th>Total</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+<script>
+const staff=Auth.isStaff();let classes=[];if(!staff)$('add').style.display='none';
+async function load(){const ex=await api('/exams');
+ $('tb').innerHTML=ex.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.class_name)}</td><td>${esc(e.subject)}</td><td>${e.date}</td><td>${e.total_marks}</td>
+ <td><button class="btn sm" onclick="results(${e.id},${e.total_marks})">Results</button>${staff?` <button class="btn sm red" onclick="del(${e.id})">Delete</button>`:''}</td></tr>`).join('')}
+async function edit(){if(!classes.length)classes=await api('/classes');
+ openModal('Add Exam',`<label>Exam name<input name="name" placeholder="Midterm" required></label><label>Class<select name="class_id">${classes.map(c=>`<option value="${c.id}">${esc(c.name)} ${esc(c.section)}</option>`).join('')}</select></label>
+ <label>Subject<input name="subject" required></label><label>Date<input type="date" name="date" required></label><label>Total marks<input type="number" name="total_marks" value="100"></label>`,
+ async d=>{d.class_id=+d.class_id;d.total_marks=+d.total_marks;await api('/exams','POST',d);load()})}
+async function results(id,total){const r=await api(`/exams/${id}/results`);
+ openModal('Result Sheet',`<table><tr><th>Roll</th><th>Name</th><th>Marks / ${total}</th></tr>`+r.map(x=>`<tr><td>${esc(x.roll)}</td><td>${esc(x.name)}</td><td>${staff?`<input type="number" step="0.01" min="0" max="${total}" name="m${x.student_id}" value="${x.marks<0?'':x.marks}" style="width:90px">`:(x.marks<0?'-':x.marks)}</td></tr>`).join('')+'</table>',
+ staff?async d=>{await api(`/exams/${id}/results`,'POST',{results:Object.entries(d).filter(([k,v])=>v!=='').map(([k,v])=>({student_id:+k.slice(1),marks:+v}))});alert('Saved')}:null)}
+async function del(id){if(confirm('Delete exam?')){await api('/exams/'+id,'DELETE');load()}}
+load().catch(e=>alert(e.message));
+</script>
+</main></div></body></html>

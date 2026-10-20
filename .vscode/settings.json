@@ -1,0 +1,12 @@
+{
+  "sqltools.connections": [
+    {
+      "name": "school",
+      "driver": "PostgreSQL",
+      "server": "localhost",
+      "port": 5432,
+      "database": "school",
+      "username": "postgres"
+    }
+  ]
+}
