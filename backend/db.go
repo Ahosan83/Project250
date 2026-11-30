@@ -13,8 +13,8 @@ var (
 )
 
 func connectDB() {
-	// ahosan@123#% কে URL-encode করে ahosan%40123%23%25 লেখা হয়েছে
-	defaultURI := "postgresql://postgres.dlwckzpyqeyhkgplbxqt:ahosan%40123%23%25@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
+	// ahosan@123# কে URL-encode করে ahosan%40123%23 লেখা হয়েছে
+	defaultURI := "postgresql://postgres.dlwckzpyqeyhkgplbxqt:ahosan%40123%23@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
 	connStr := env("DATABASE_URL", defaultURI)
 
 	var err error
