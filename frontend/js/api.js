@@ -1,14 +1,20 @@
-const API_BASE = location.port === '8080' ? '/api' : 'http://localhost:8080/api';
+const API_BASE = '/api';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const Auth = {
-  token: () => localStorage.getItem('token'),
-  user: () => JSON.parse(localStorage.getItem('user') || 'null'),
-  set(t, u) { localStorage.setItem('token', t); localStorage.setItem('user', JSON.stringify(u)); },
+  token: () => localStorage.getItem('token') || localStorage.getItem('auth_token'),
+  user: () => JSON.parse(localStorage.getItem('user') || localStorage.getItem('auth_user') || 'null'),
+  set(t, u) {
+    localStorage.setItem('token', t);
+    localStorage.setItem('user', JSON.stringify(u));
+    localStorage.setItem('auth_token', t);
+    localStorage.setItem('auth_user', JSON.stringify(u));
+  },
+  clear() { localStorage.clear(); },
   logout() { localStorage.clear(); location.href = 'index.html'; },
   isAdmin() { const u = this.user(); return !!u && u.role === 'admin'; },
-  isStaff() { const u = this.user(); return !!u && u.role !== 'student'; },
+  isStaff() { const u = this.user(); return !!u && ['admin', 'teacher', 'librarian'].includes(u.role); },
 };
 
 async function api(path, method = 'GET', body) {
@@ -27,14 +33,14 @@ async function api(path, method = 'GET', body) {
 function requireAuth() { if (!Auth.token()) location.href = 'index.html'; }
 
 const MENU = [
-  ['dashboard', 'dashboard.html', '📊 Dashboard', ['admin', 'teacher']],
+  ['dashboard', 'dashboard.html', '📊 Dashboard', ['admin', 'teacher', 'librarian']],
   ['students', 'students.html', '🎓 Students', ['admin', 'teacher']],
   ['teachers', 'teachers.html', '👩‍🏫 Teachers', ['admin', 'teacher']],
   ['classes', 'classes.html', '🏫 Classes', ['admin', 'teacher']],
   ['attendance', 'attendance.html', '✅ Attendance', ['admin', 'teacher', 'student']],
   ['exams', 'exams.html', '📝 Exams', ['admin', 'teacher', 'student']],
   ['fees', 'fees.html', '💰 Fees', ['admin', 'teacher', 'student']],
-  ['notices', 'notices.html', '📢 Notices', ['admin', 'teacher', 'student']],
+  ['notices', 'notices.html', '📢 Notices', ['admin', 'teacher', 'student', 'librarian']],
 ];
 
 function renderSidebar(active) {

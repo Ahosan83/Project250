@@ -10,7 +10,18 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var jwtSecret = []byte(env("JWT_SECRET", "change-this-secret"))
+var jwtSecret []byte
+
+func initJWT() {
+	jwtSecret = []byte(env("JWT_SECRET", "change-this-secret"))
+}
+
+func getJWTSecret() []byte {
+	if len(jwtSecret) == 0 {
+		initJWT()
+	}
+	return jwtSecret
+}
 
 type ctxKey string
 
@@ -33,9 +44,15 @@ func checkPassword(hash, p string) bool {
 }
 
 func makeToken(u User) (string, error) {
-	c := Claims{UserID: u.ID, Role: u.Role, StudentID: u.StudentID,
-		RegisteredClaims: jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour))}}
-	return jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString(jwtSecret)
+	c := Claims{
+		UserID:    u.ID,
+		Role:      u.Role,
+		StudentID: u.StudentID,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+		},
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, c).SignedString(getJWTSecret())
 }
 
 // auth wraps a handler: requires a valid JWT and (optionally) one of the roles.
@@ -47,7 +64,9 @@ func auth(next http.HandlerFunc, roles ...string) http.HandlerFunc {
 			return
 		}
 		c := &Claims{}
-		t, err := jwt.ParseWithClaims(strings.TrimPrefix(h, "Bearer "), c, func(t *jwt.Token) (any, error) { return jwtSecret, nil })
+		t, err := jwt.ParseWithClaims(strings.TrimPrefix(h, "Bearer "), c, func(t *jwt.Token) (any, error) {
+			return getJWTSecret(), nil
+		})
 		if err != nil || !t.Valid {
 			httpErr(w, 401, "invalid or expired token")
 			return

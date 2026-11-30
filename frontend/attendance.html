@@ -4,7 +4,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Attendance Portal</title>
+	<title>QR Attendance Portal</title>
 	<link rel="stylesheet" href="css/style.css">
 	<!-- HTML5-QRCode Scanner Library CDN -->
 	<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
@@ -26,36 +26,6 @@
 			box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
 		}
 
-		.top-nav {
-			display: flex;
-			justify-content: space-between;
-			align-items: center;
-			margin-bottom: 16px;
-		}
-
-		.nav-btn {
-			color: #94a3b8;
-			text-decoration: none;
-			font-size: 14px;
-			font-weight: 500;
-			cursor: pointer;
-			display: inline-flex;
-			align-items: center;
-			gap: 6px;
-		}
-
-		.nav-btn:hover {
-			color: #ffffff;
-		}
-
-		.nav-btn.sign-out {
-			color: #ef4444;
-		}
-
-		.nav-btn.sign-out:hover {
-			color: #f87171;
-		}
-
 		.user-header {
 			display: flex;
 			align-items: center;
@@ -72,31 +42,22 @@
 		}
 
 		.avatar-img {
-			width: 52px;
-			height: 52px;
+			width: 50px;
+			height: 50px;
 			border-radius: 50%;
 			object-fit: cover;
 			border: 2px solid #3b82f6;
 		}
 
 		.avatar-placeholder {
-			width: 52px;
-			height: 52px;
+			width: 50px;
+			height: 50px;
 			border-radius: 50%;
 			background: #334155;
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			font-size: 24px;
-		}
-
-		.badge {
-			padding: 4px 10px;
-			border-radius: 6px;
-			font-size: 12px;
-			font-weight: 600;
-			background: #065f46;
-			color: #34d399;
+			font-size: 22px;
 		}
 
 		.scanner-box {
@@ -105,7 +66,7 @@
 			overflow: hidden;
 			margin-bottom: 20px;
 			border: 2px dashed #475569;
-			padding: 12px;
+			padding: 10px;
 		}
 
 		#reader {
@@ -166,36 +127,54 @@
 		th {
 			color: #94a3b8;
 		}
+
+		.badge {
+			padding: 4px 8px;
+			border-radius: 4px;
+			font-size: 12px;
+			font-weight: 600;
+			background: #065f46;
+			color: #34d399;
+		}
+
+		.nav-btn {
+			color: #94a3b8;
+			text-decoration: none;
+			font-size: 13px;
+		}
+
+		.nav-btn:hover {
+			color: #fff;
+		}
 	</style>
 </head>
 
 <body>
 
 	<div class="container">
-		<!-- Navigation Bar -->
-		<div class="top-nav">
-			<a href="javascript:void(0)" onclick="goBackPrevious()" class="nav-btn">&larr; Back</a>
-			<a href="javascript:void(0)" onclick="logout()" class="nav-btn sign-out">Sign Out</a>
+		<div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+			<a href="index.html" class="nav-btn">&larr; Back to Home</a>
+			<a href="javascript:void(0)" onclick="logout()" class="nav-btn" style="color:#ef4444;">Sign Out</a>
 		</div>
 
-		<!-- User Header with Photo and Info -->
+		<!-- User Header with Student Photo -->
 		<div class="user-header">
 			<div class="user-info">
 				<img id="stdAvatar" class="avatar-img" src="" alt="Profile" style="display:none;">
 				<div id="stdAvatarPlaceholder" class="avatar-placeholder">🎓</div>
 				<div>
-					<h3 id="stdName" style="margin:0; font-size:18px;">User</h3>
+					<h3 id="stdName" style="margin:0; font-size:18px;">Student</h3>
 					<small id="stdEmail" style="color:#94a3b8;"></small>
 				</div>
 			</div>
 			<div>
-				<span class="badge" id="roleBadge">Portal Active</span>
+				<span class="badge">Active Student</span>
 			</div>
 		</div>
 
 		<div id="scanAlert" class="status-msg"></div>
 
-		<!-- QR Code Scanner Section -->
+		<!-- QR Code Scanner Box -->
 		<div class="scanner-box">
 			<h4 style="margin: 4px 0 12px; text-align:center;">📷 Scan Classroom QR Code</h4>
 			<div id="reader"></div>
@@ -205,7 +184,7 @@
 		<button type="button" class="btn-action" id="stopScanBtn" onclick="stopScanner()"
 			style="display:none; background:#475569;">Stop Camera</button>
 
-		<!-- Attendance History Table -->
+		<!-- Attendance History -->
 		<h4 style="margin-top: 24px; margin-bottom: 8px;">Recent Attendance Records</h4>
 		<table>
 			<thead>
@@ -225,7 +204,7 @@
 	<script src="js/api.js"></script>
 	<script>
 		let html5QrCode = null;
-		const user = (typeof Auth !== 'undefined' && Auth.user) ? Auth.user() : JSON.parse(localStorage.getItem('auth_user') || 'null');
+		const user = Auth.user();
 
 		if (!user) {
 			alert('Please log in first!');
@@ -234,13 +213,7 @@
 			document.getElementById('stdName').textContent = user.name || 'Student';
 			document.getElementById('stdEmail').textContent = user.email || '';
 
-			const badge = document.getElementById('roleBadge');
-			if (user.role === 'teacher') {
-				badge.textContent = 'Faculty Member';
-			} else {
-				badge.textContent = 'Active Student';
-			}
-
+			// Profile Picture Setup
 			if (user.photo && user.photo.length > 50) {
 				const avatar = document.getElementById('stdAvatar');
 				avatar.src = user.photo;
@@ -251,28 +224,8 @@
 			loadHistory();
 		}
 
-		// Go back to the immediate previous page instead of directly exiting to index.html
-		function goBackPrevious() {
-			if (document.referrer && window.history.length > 1) {
-				window.history.back();
-				return;
-			}
-
-			if (user && user.role === 'teacher') {
-				location.href = 'teacher_login.html';
-			} else if (user && user.role === 'student') {
-				location.href = 'student_login.html';
-			} else {
-				location.href = 'index.html';
-			}
-		}
-
 		function logout() {
-			if (typeof Auth !== 'undefined' && Auth.clear) {
-				Auth.clear();
-			}
-			localStorage.removeItem('auth_token');
-			localStorage.removeItem('auth_user');
+			Auth.clear();
 			location.href = 'index.html';
 		}
 
@@ -292,7 +245,7 @@
 				{ facingMode: "environment" },
 				config,
 				onScanSuccess,
-				(errorMessage) => { /* ignore frame errors */ }
+				(errorMessage) => { /* scanning errors ignored */ }
 			).then(() => {
 				document.getElementById('startScanBtn').style.display = 'none';
 				document.getElementById('stopScanBtn').style.display = 'block';
@@ -306,7 +259,7 @@
 				html5QrCode.stop().then(() => {
 					document.getElementById('startScanBtn').style.display = 'block';
 					document.getElementById('stopScanBtn').style.display = 'none';
-				}).catch(() => { });
+				});
 			}
 		}
 

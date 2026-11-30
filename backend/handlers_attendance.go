@@ -34,7 +34,7 @@ func handleMarkAttendance(w http.ResponseWriter, r *http.Request) {
 	var existingID int
 	err := pool.QueryRow(ctx, `
 		SELECT id FROM attendances 
-		WHERE student_id = $1 AND date = $2`, 
+		WHERE student_id = $1 AND date = $2`,
 		req.StudentID, today).Scan(&existingID)
 
 	if err == nil && existingID > 0 {
@@ -81,7 +81,7 @@ func handleGetAttendanceHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	var records []Attendance
+	records := []Attendance{}
 	for rows.Next() {
 		var a Attendance
 		if err := rows.Scan(&a.ID, &a.StudentID, &a.ClassID, &a.Date, &a.Status); err == nil {
@@ -111,7 +111,7 @@ func handleListAttendance(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
-	var list []Attendance
+	list := []Attendance{}
 	for rows.Next() {
 		var a Attendance
 		if err := rows.Scan(&a.ID, &a.StudentID, &a.ClassID, &a.Date, &a.Status); err == nil {
