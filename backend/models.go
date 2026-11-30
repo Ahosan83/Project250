@@ -73,8 +73,8 @@ type Fee struct {
 	StudentName string  `json:"student_name,omitempty"`
 	Title       string  `json:"title"`
 	Amount      float64 `json:"amount"`
+	Paid        float64 `json:"paid"`
 	DueDate     string  `json:"due_date"`
-	Paid        bool    `json:"paid"`
 }
 
 type Notice struct {

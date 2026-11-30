@@ -77,7 +77,7 @@ func handleTeacherDashboard(w http.ResponseWriter, r *http.Request) {
 	pool.QueryRow(ctx, `SELECT COUNT(*) FROM class_routines WHERE teacher_id=$1 AND day_of_week=$2`, tid, dayName).Scan(&d.TodayClasses)
 
 	pool.QueryRow(ctx, `SELECT COUNT(*) FROM assignment_submissions sub JOIN assignments a ON a.id = sub.assignment_id WHERE a.teacher_id=$1 AND sub.marks IS NULL`, tid).Scan(&d.PendingReviews)
-	pool.QueryRow(ctx, `SELECT COUNT(*) FROM exams e JOIN class_teachers ct ON ct.class_id=e.class_id AND ct.subject=e.subject WHERE ct.teacher_id=$1 AND e.date >= CURRENT_DATE::text`, tid).Scan(&d.UpcomingExams)
+	pool.QueryRow(ctx, `SELECT COUNT(*) FROM exams e JOIN class_teachers ct ON ct.class_id=e.class_id AND ct.subject=e.subject WHERE ct.teacher_id=$1 AND e.exam_date >= CURRENT_DATE`, tid).Scan(&d.UpcomingExams)
 
 	writeJSON(w, 200, d)
 }
