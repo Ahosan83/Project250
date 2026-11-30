@@ -38,6 +38,17 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	allowedRoles := map[string]bool{
+		"student":   true,
+		"teacher":   true,
+		"parent":    true,
+		"librarian": true,
+	}
+	if !allowedRoles[req.Role] {
+		httpErr(w, 403, "invalid registration role")
+		return
+	}
+
 	if req.Role == "teacher" && req.FacultyCode != "TEACHER2026" {
 		httpErr(w, 403, "invalid faculty passcode")
 		return
@@ -68,7 +79,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	} else if req.Role == "student" {
 		_, _ = pool.Exec(ctx, `
 			INSERT INTO students (user_id, name, roll, class_id, phone)
-			VALUES ($1, $2, $3, $4, $5)`,
+			VALUES ($1, $2, $3, NULLIF($4, 0), $5)`,
 			userID, req.Name, req.Roll, req.ClassID, req.Phone)
 	}
 
@@ -152,24 +163,24 @@ func handleResetPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleMe(w http.ResponseWriter, r *http.Request) {
-	// auth.go মিডলওয়্যার থেকে Context-এ সেট করা ইউজারকে রিটার্ন করা
-	val := r.Context().Value("user")
-	if val == nil {
+	c := claims(r)
+	if c == nil {
 		httpErr(w, 401, "unauthorized")
 		return
 	}
 
-	u, ok := val.(User)
-	if !ok {
-		httpErr(w, 401, "unauthorized")
-		return
-	}
-
+	var u User
 	var photo *string
-	_ = pool.QueryRow(ctx, `SELECT photo FROM users WHERE id = $1`, u.ID).Scan(&photo)
+	err := pool.QueryRow(ctx, `SELECT id, name, email, role, photo FROM users WHERE id = $1`, c.UserID).
+		Scan(&u.ID, &u.Name, &u.Email, &u.Role, &photo)
+	if err != nil {
+		httpErr(w, 401, "unauthorized")
+		return
+	}
 	if photo != nil {
 		u.Photo = *photo
 	}
+	u.StudentID = c.StudentID
 
 	writeJSON(w, 200, u)
 }

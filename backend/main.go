@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+
+	"github.com/joho/godotenv"
 )
 
 func env(k, d string) string {
@@ -62,6 +64,9 @@ func cors(next http.Handler) http.Handler {
 }
 
 func main() {
+	_ = godotenv.Load()
+	_ = godotenv.Load("../.env")
+	initJWT()
 	connectDB()
 	defer pool.Close()
 	seedAdmin()
@@ -91,7 +96,7 @@ func main() {
 	m.HandleFunc("GET /api/dashboard", staff(handleDashboard))
 
 	// classes
-	m.HandleFunc("GET /api/classes", anyUser(handleListClasses))
+	m.HandleFunc("GET /api/classes", handleListClasses)
 	m.HandleFunc("POST /api/classes", admin(handleCreateClass))
 	m.HandleFunc("PUT /api/classes/{id}", admin(handleUpdateClass))
 	m.HandleFunc("DELETE /api/classes/{id}", admin(handleDeleteClass))
@@ -112,8 +117,8 @@ func main() {
 	// attendance (QR attendance included)
 	m.HandleFunc("GET /api/attendance", staff(handleListAttendance))
 	m.HandleFunc("POST /api/attendance", staff(handleSaveAttendance))
-	m.HandleFunc("POST /api/attendance/scan", handleMarkAttendance)
-	m.HandleFunc("GET /api/attendance/history", handleGetAttendanceHistory)
+	m.HandleFunc("POST /api/attendance/scan", anyUser(handleMarkAttendance))
+	m.HandleFunc("GET /api/attendance/history", anyUser(handleGetAttendanceHistory))
 	m.HandleFunc("POST /api/attendance/face", staff(handleFaceAttendance))
 	m.HandleFunc("POST /api/attendance/self", auth(handleSelfAttendance, "student"))
 

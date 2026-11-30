@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -13,9 +14,10 @@ var (
 )
 
 func connectDB() {
-	// ahosan@123# কে URL-encode করে ahosan%40123%23 লেখা হয়েছে
-	defaultURI := "postgresql://postgres.dlwckzpyqeyhkgplbxqt:ahosan%40123%23@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
-	connStr := env("DATABASE_URL", defaultURI)
+	connStr := os.Getenv("DATABASE_URL")
+	if connStr == "" {
+		log.Fatal("DATABASE_URL is not set in .env or environment variables")
+	}
 
 	var err error
 	pool, err = pgxpool.New(ctx, connStr)
@@ -27,5 +29,5 @@ func connectDB() {
 		log.Fatalf("DB connect failed: %v", err)
 	}
 
-	log.Println("connected to supabase postgresql database successfully!")
+	log.Println("connected to online postgresql database successfully!")
 }
