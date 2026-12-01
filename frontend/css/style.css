@@ -78,14 +78,17 @@ body {
 /* Role Grid & Interactive Cards */
 .role-cards-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 20px;
+	max-width: 760px;
+	margin: 0 auto;
 }
 
 .role-card {
 	background: rgba(255, 255, 255, 0.95);
 	border-radius: 16px;
 	padding: 24px;
+	height: 100%;
 	cursor: pointer;
 	transition: all 0.25s ease;
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
