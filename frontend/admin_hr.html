@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Employees, Campus Security &amp; Payroll - Project250 School &amp; College</title>
+	<link rel="stylesheet" href="css/style.css">
+	<script src="js/api.js"></script>
+	<script>
+		requireAuth();
+		const _u = Auth.user();
+		if (_u && _u.role !== 'admin') {
+			location.href = _u.role === 'student' ? 'attendance.html' : 'dashboard.html';
+		}
+	</script>
+</head>
+
+<body>
+	<div class="layout">
+		<aside id="sidebar"></aside>
+		<main class="acad-main">
+			<script>renderSidebar('admin_hr')</script>
+
+			<div class="acad-topbar">
+				<div>
+					<h1>Employees, Campus Security &amp; Payroll</h1>
+					<p>Project250 School &amp; College &middot; Manage administrative officers, support staff, lab assistants, campus security duty rosters, and monthly salary sheets.</p>
+				</div>
+				<div class="sec-btn-row">
+					<button type="button" class="acad-btn-forest" onclick="openStaffModal()">+ Add Staff / Security Personnel</button>
+				</div>
+			</div>
+
+			<!-- Module Section Switcher -->
+			<div class="acad-tabs" role="tablist" aria-label="HR and Payroll Sections">
+				<button type="button" class="acad-tab-btn active" id="hrTab-all" onclick="setHrView('all')">All Sections</button>
+				<button type="button" class="acad-tab-btn" id="hrTab-directory" onclick="setHrView('directory')">1. Employees &amp; Campus Security</button>
+				<button type="button" class="acad-tab-btn" id="hrTab-payroll" onclick="setHrView('payroll')">2. Officer &amp; Employee Salaries (Payroll)</button>
+			</div>
+
+			<!-- SECTION 1: All Employees & Campus Security Directory -->
+			<section id="hrSecDirectory" aria-label="All Employees and Campus Security Directory">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>1. All Employees &amp; Campus Security Directory</h2>
+							<p>Filter non-teaching officers, office workers, lab assistants, and campus security guards by role category and duty shift.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="openStaffModal()">+ Add Staff / Security Personnel</button>
+					</div>
+
+					<!-- Role Category Filter Tabs -->
+					<div class="hr-filter-tabs" id="staffCategoryTabs" role="tablist" aria-label="Staff Role Categories"></div>
+
+					<!-- Search & Status Filter -->
+					<div class="acad-filter-bar">
+						<select id="hrStatusFilter" onchange="renderEmployees()" aria-label="Filter by employment status">
+							<option value="all">All Statuses</option>
+							<option value="Active">Active</option>
+							<option value="On Leave">On Leave</option>
+						</select>
+						<select id="hrShiftFilter" onchange="renderEmployees()" aria-label="Filter by shift timing">
+							<option value="all">All Shifts</option>
+							<option value="General">General</option>
+							<option value="Day">Day</option>
+							<option value="Night">Night</option>
+						</select>
+						<input type="search" id="hrSearch" oninput="renderEmployees()" placeholder="Search by Employee ID, name, designation, or duty post..." aria-label="Search employees">
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Employee ID</th>
+									<th>Name</th>
+									<th>Designation</th>
+									<th>Department / Duty Post</th>
+									<th>Shift Timing</th>
+									<th>Phone</th>
+									<th>Joining Date</th>
+									<th>Status</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id="employeesTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+
+				<!-- Daily Campus Security Duty Roster -->
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Daily Campus Security Duty Roster</h2>
+							<p>Day (06:00 AM &ndash; 06:00 PM) and Night (06:00 PM &ndash; 06:00 AM) security guard assignments across campus checkpoints.</p>
+						</div>
+						<div class="acad-filter-bar" style="margin-bottom:0;">
+							<input type="date" id="rosterDate" onchange="renderSecurityRoster()" aria-label="Roster date">
+							<button type="button" class="acad-btn-outline" onclick="openRosterModal()">+ Add Duty Post</button>
+						</div>
+					</div>
+					<div class="hr-roster-grid" id="securityRosterGrid"></div>
+				</div>
+			</section>
+
+			<!-- SECTION 2: Officer & Employee Salaries (Payroll) -->
+			<section id="hrSecPayroll" aria-label="Officer and Employee Salaries Payroll">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>2. Officer &amp; Employee Salaries (Payroll)</h2>
+							<p>Review monthly salary breakdowns, mark disbursements paid, and generate official payslips.</p>
+						</div>
+						<div class="acad-filter-bar" style="margin-bottom:0;">
+							<select id="payMonth" onchange="renderPayroll()" aria-label="Payroll Month">
+								<option value="January">January</option>
+								<option value="February">February</option>
+								<option value="March">March</option>
+								<option value="April">April</option>
+								<option value="May">May</option>
+								<option value="June">June</option>
+								<option value="July">July</option>
+								<option value="August">August</option>
+								<option value="September">September</option>
+								<option value="October">October</option>
+								<option value="November">November</option>
+								<option value="December" selected>December</option>
+							</select>
+							<select id="payYear" onchange="renderPayroll()" aria-label="Payroll Year">
+								<option value="2025">2025</option>
+								<option value="2026" selected>2026</option>
+								<option value="2027">2027</option>
+							</select>
+							<select id="payCatFilter" onchange="renderPayroll()" aria-label="Filter payroll by role category">
+								<option value="all">All Categories</option>
+								<option value="Officers">Officers</option>
+								<option value="Office Workers">Office Workers</option>
+								<option value="Lab Assistants">Lab Assistants</option>
+								<option value="Campus Security Guards">Campus Security Guards</option>
+							</select>
+							<button type="button" class="acad-btn-forest" onclick="markAllPendingPaid()">Mark All Pending Paid</button>
+						</div>
+					</div>
+
+					<!-- Payroll Summary Cards -->
+					<div class="hr-summary-grid">
+						<div class="hr-summary-card">
+							<span>Total Monthly Payroll</span>
+							<b id="sumTotalPayroll">৳0</b>
+							<small id="sumPeriodLabel">December 2026 &middot; Net payable</small>
+						</div>
+						<div class="hr-summary-card paid">
+							<span>Paid Staff Count</span>
+							<b id="sumPaidCount">0 / 0</b>
+							<small id="sumPaidAmount">৳0 disbursed</small>
+						</div>
+						<div class="hr-summary-card pending">
+							<span>Pending Payments</span>
+							<b id="sumPendingAmount">৳0</b>
+							<small id="sumPendingCount">0 staff awaiting disbursement</small>
+						</div>
+					</div>
+
+					<!-- Salary Sheet Table -->
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Employee ID</th>
+									<th>Name</th>
+									<th>Role Category</th>
+									<th class="hr-num-head">Basic Salary</th>
+									<th class="hr-num-head">House / Medical Allowance</th>
+									<th class="hr-num-head">Deductions</th>
+									<th class="hr-num-head">Net Payable Salary</th>
+									<th>Payment Status</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id="payrollTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<div id="hrToast" class="acad-toast" role="status" aria-live="polite"></div>
+
+	<script>
+		const HR_STORAGE_KEY = 'p250_hr_payroll_v1';
+		const STAFF_CATEGORIES = ['All Staff', 'Officers', 'Office Workers', 'Lab Assistants', 'Campus Security Guards'];
+
+		const SHIFT_HOURS = {
+			'General': '08:00 AM - 04:00 PM',
+			'Day': '06:00 AM - 06:00 PM',
+			'Night': '06:00 PM - 06:00 AM'
+		};
+
+		const DEFAULT_HR_DATA = {
+			employees: [
+				{
+					id: 1,
+					empId: 'EMP-201',
+					name: 'Md. Abdul Halim',
+					category: 'Officers',
+					designation: 'Accounts Officer',
+					department: 'Accounts & Fee Desk',
+					shift: 'General',
+					phone: '+8801712-110201',
+					joiningDate: '2021-03-01',
+					status: 'Active',
+					basicSalary: 32000,
+					allowance: 9500,
+					deductions: 1500
+				},
+				{
+					id: 2,
+					empId: 'EMP-202',
+					name: 'Shirin Akter',
+					category: 'Officers',
+					designation: 'Administrative Officer',
+					department: 'Principal & Admissions Office',
+					shift: 'General',
+					phone: '+8801712-110202',
+					joiningDate: '2020-07-15',
+					status: 'Active',
+					basicSalary: 35000,
+					allowance: 10500,
+					deductions: 1800
+				},
+				{
+					id: 3,
+					empId: 'EMP-203',
+					name: 'Kamrul Hasan',
+					category: 'Officers',
+					designation: 'Assistant Librarian',
+					department: 'Central Library',
+					shift: 'General',
+					phone: '+8801712-110203',
+					joiningDate: '2022-01-10',
+					status: 'Active',
+					basicSalary: 24000,
+					allowance: 7200,
+					deductions: 1000
+				},
+				{
+					id: 4,
+					empId: 'EMP-204',
+					name: 'Mizanur Rahman',
+					category: 'Office Workers',
+					designation: 'Office Assistant',
+					department: 'Records & Certificates Desk',
+					shift: 'General',
+					phone: '+8801814-220204',
+					joiningDate: '2021-09-05',
+					status: 'Active',
+					basicSalary: 18000,
+					allowance: 5400,
+					deductions: 600
+				},
+				{
+					id: 5,
+					empId: 'EMP-205',
+					name: 'Rashed Mia',
+					category: 'Office Workers',
+					designation: 'Office Peon',
+					department: 'Main Administrative Block',
+					shift: 'General',
+					phone: '+8801814-220205',
+					joiningDate: '2019-11-12',
+					status: 'On Leave',
+					basicSalary: 13500,
+					allowance: 4200,
+					deductions: 400
+				},
+				{
+					id: 6,
+					empId: 'EMP-206',
+					name: 'Sumon Chandra Das',
+					category: 'Lab Assistants',
+					designation: 'Senior Lab Assistant',
+					department: 'Physics & ICT Laboratory',
+					shift: 'General',
+					phone: '+8801719-330206',
+					joiningDate: '2022-06-01',
+					status: 'Active',
+					basicSalary: 19500,
+					allowance: 5800,
+					deductions: 700
+				},
+				{
+					id: 7,
+					empId: 'EMP-207',
+					name: 'Nasima Khatun',
+					category: 'Lab Assistants',
+					designation: 'Lab Demonstrator Assistant',
+					department: 'Chemistry & Biology Lab',
+					shift: 'General',
+					phone: '+8801719-330207',
+					joiningDate: '2023-02-14',
+					status: 'Active',
+					basicSalary: 18500,
+					allowance: 5500,
+					deductions: 600
+				},
+				{
+					id: 8,
+					empId: 'SEC-301',
+					name: 'Md. Nurul Islam',
+					category: 'Campus Security Guards',
+					designation: 'Head Security Guard',
+					department: 'Main Gate Security',
+					shift: 'Day',
+					phone: '+8801911-440301',
+					joiningDate: '2019-04-01',
+					status: 'Active',
+					basicSalary: 16000,
+					allowance: 4800,
+					deductions: 500
+				},
+				{
+					id: 9,
+					empId: 'SEC-302',
+					name: 'Jahangir Alam',
+					category: 'Campus Security Guards',
+					designation: 'Security Guard',
+					department: 'Main Gate Security',
+					shift: 'Night',
+					phone: '+8801911-440302',
+					joiningDate: '2020-08-20',
+					status: 'Active',
+					basicSalary: 14500,
+					allowance: 4500,
+					deductions: 400
+				},
+				{
+					id: 10,
+					empId: 'SEC-303',
+					name: 'Babul Ahmed',
+					category: 'Campus Security Guards',
+					designation: 'Security Guard',
+					department: 'Academic Building & Science Wing',
+					shift: 'Day',
+					phone: '+8801911-440303',
+					joiningDate: '2022-05-11',
+					status: 'Active',
+					basicSalary: 14000,
+					allowance: 4200,
+					deductions: 400
+				},
+				{
+					id: 11,
+					empId: 'SEC-304',
+					name: 'Sohel Rana',
+					category: 'Campus Security Guards',
+					designation: 'Night Patrol Guard',
+					department: 'Admin Block & Rear Gate',
+					shift: 'Night',
+					phone: '+8801911-440304',
+					joiningDate: '2023-01-03',
+					status: 'Active',
+					basicSalary: 14000,
+					allowance: 4500,
+					deductions: 400
+				}
+			],
+			securityRoster: [
+				{
+					id: 1,
+					post: 'Main Gate Security',
+					dayGuard: 'Md. Nurul Islam (SEC-301)',
+					dayPhone: '+8801911-440301',
+					nightGuard: 'Jahangir Alam (SEC-302)',
+					nightPhone: '+8801911-440302',
+					status: 'On Duty'
+				},
+				{
+					id: 2,
+					post: 'Academic Building & Science Wing',
+					dayGuard: 'Babul Ahmed (SEC-303)',
+					dayPhone: '+8801911-440303',
+					nightGuard: 'Sohel Rana (SEC-304)',
+					nightPhone: '+8801911-440304',
+					status: 'On Duty'
+				},
+				{
+					id: 3,
+					post: 'Admin Block & Accounts Vault',
+					dayGuard: 'Md. Nurul Islam (SEC-301)',
+					dayPhone: '+8801911-440301',
+					nightGuard: 'Sohel Rana (SEC-304)',
+					nightPhone: '+8801911-440304',
+					status: 'Verified'
+				},
+				{
+					id: 4,
+					post: 'Rear Gate & Playground Perimeter',
+					dayGuard: 'Babul Ahmed (SEC-303)',
+					dayPhone: '+8801911-440303',
+					nightGuard: 'Jahangir Alam (SEC-302)',
+					nightPhone: '+8801911-440302',
+					status: 'Scheduled'
+				}
+			],
+			payrollStatus: {
+				'December|2026': {
+					'EMP-201': 'Paid',
+					'EMP-202': 'Paid',
+					'EMP-203': 'Paid',
+					'EMP-204': 'Pending',
+					'EMP-205': 'Pending',
+					'EMP-206': 'Paid',
+					'EMP-207': 'Pending',
+					'SEC-301': 'Paid',
+					'SEC-302': 'Paid',
+					'SEC-303': 'Pending',
+					'SEC-304': 'Paid'
+				}
+			}
+		};
+
+		function loadHrStore() {
+			try {
+				const raw = localStorage.getItem(HR_STORAGE_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (parsed && Array.isArray(parsed.employees) && Array.isArray(parsed.securityRoster) && parsed.payrollStatus) {
+						return parsed;
+					}
+				}
+			} catch (e) {}
+			return JSON.parse(JSON.stringify(DEFAULT_HR_DATA));
+		}
+
+		let hrStore = loadHrStore();
+		let activeCategory = 'All Staff';
+
+		function saveHrStore() {
+			localStorage.setItem(HR_STORAGE_KEY, JSON.stringify(hrStore));
+		}
+
+		let toastTimer = null;
+		function showHrToast(msg) {
+			const el = $('hrToast');
+			el.textContent = msg;
+			el.classList.add('show');
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+		}
+
+		function formatBDT(n) {
+			return '৳' + Number(n || 0).toLocaleString('en-IN');
+		}
+
+		function netSalary(emp) {
+			return Math.max(0, Number(emp.basicSalary || 0) + Number(emp.allowance || 0) - Number(emp.deductions || 0));
+		}
+
+		function setHrView(view) {
+			['all', 'directory', 'payroll'].forEach(k => {
+				const btn = $('hrTab-' + k);
+				if (btn) btn.classList.toggle('active', k === view);
+			});
+			$('hrSecDirectory').style.display = (view === 'all' || view === 'directory') ? 'block' : 'none';
+			$('hrSecPayroll').style.display = (view === 'all' || view === 'payroll') ? 'block' : 'none';
+		}
+
+		/* ---------------- 1. Employees & Campus Security Directory ---------------- */
+		function renderCategoryTabs() {
+			const container = $('staffCategoryTabs');
+			container.innerHTML = STAFF_CATEGORIES.map(cat => {
+				const count = cat === 'All Staff'
+					? hrStore.employees.length
+					: hrStore.employees.filter(e => e.category === cat).length;
+				return `
+					<button type="button" class="hr-cat-tab ${activeCategory === cat ? 'active' : ''}" onclick="selectCategory('${cat}')">
+						${esc(cat)} <span class="hr-cat-count">(${count})</span>
+					</button>
+				`;
+			}).join('');
+		}
+
+		function selectCategory(cat) {
+			activeCategory = cat;
+			renderCategoryTabs();
+			renderEmployees();
+		}
+
+		function renderEmployees() {
+			const statusF = $('hrStatusFilter').value;
+			const shiftF = $('hrShiftFilter').value;
+			const q = $('hrSearch').value.trim().toLowerCase();
+
+			const list = hrStore.employees.filter(e => {
+				if (activeCategory !== 'All Staff' && e.category !== activeCategory) return false;
+				if (statusF !== 'all' && e.status !== statusF) return false;
+				if (shiftF !== 'all' && e.shift !== shiftF) return false;
+				if (q) {
+					const hay = `${e.empId} ${e.name} ${e.designation} ${e.department} ${e.category} ${e.phone}`.toLowerCase();
+					if (!hay.includes(q)) return false;
+				}
+				return true;
+			});
+
+			const tbody = $('employeesTableBody');
+			if (!list.length) {
+				tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">No employees or security personnel match the current filter.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = list.map(e => {
+				const statusCls = e.status === 'Active' ? 'acad-status-active' : 'acad-status-leave';
+				return `
+					<tr>
+						<td class="acad-mono"><strong>${esc(e.empId)}</strong></td>
+						<td>
+							<strong>${esc(e.name)}</strong>
+							<div class="acad-meta-line">${esc(e.category)}</div>
+						</td>
+						<td>${esc(e.designation)}</td>
+						<td>${esc(e.department)}</td>
+						<td>
+							<span class="hr-shift-label">${esc(e.shift)}</span>
+							<span class="hr-shift-sub">${esc(SHIFT_HOURS[e.shift] || '08:00 AM - 04:00 PM')}</span>
+						</td>
+						<td class="acad-mono">${esc(e.phone)}</td>
+						<td class="acad-mono">${esc(e.joiningDate)}</td>
+						<td><span class="acad-status-text ${statusCls}">${esc(e.status)}</span></td>
+						<td>
+							<div class="acad-actions-cell">
+								<button type="button" class="acad-btn-outline" onclick="openStaffModal(${e.id})">Edit</button>
+								<button type="button" class="acad-btn-outline" onclick="toggleEmployeeStatus(${e.id})">${e.status === 'Active' ? 'Mark Leave' : 'Mark Active'}</button>
+							</div>
+						</td>
+					</tr>
+				`;
+			}).join('');
+		}
+
+		function toggleEmployeeStatus(id) {
+			const emp = hrStore.employees.find(e => e.id === id);
+			if (!emp) return;
+			emp.status = emp.status === 'Active' ? 'On Leave' : 'Active';
+			saveHrStore();
+			renderEmployees();
+			showHrToast(`${emp.name} status updated to ${emp.status}`);
+		}
+
+		function openStaffModal(id) {
+			const existing = id ? hrStore.employees.find(e => e.id === id) : null;
+			const nextNum = 201 + hrStore.employees.length;
+			const e = existing || {
+				empId: `EMP-${nextNum}`,
+				name: '',
+				category: activeCategory !== 'All Staff' ? activeCategory : 'Officers',
+				designation: '',
+				department: '',
+				shift: 'General',
+				phone: '',
+				joiningDate: new Date().toISOString().slice(0, 10),
+				status: 'Active',
+				basicSalary: 18000,
+				allowance: 5400,
+				deductions: 600
+			};
+
+			const catOpts = STAFF_CATEGORIES.filter(c => c !== 'All Staff')
+				.map(c => `<option value="${c}" ${e.category === c ? 'selected' : ''}>${c}</option>`).join('');
+
+			const html = `
+				<div class="acad-form-grid">
+					<label>Employee ID
+						<input name="empId" value="${esc(e.empId)}" placeholder="e.g. EMP-212 or SEC-305" required>
+					</label>
+					<label>Role Category
+						<select name="category">${catOpts}</select>
+					</label>
+					<label class="acad-span-2">Full Name
+						<input name="name" value="${esc(e.name)}" placeholder="Full legal name" required>
+					</label>
+					<label>Designation
+						<input name="designation" value="${esc(e.designation)}" placeholder="e.g. Accounts Officer, Security Guard" required>
+					</label>
+					<label>Department / Duty Post
+						<input name="department" value="${esc(e.department)}" placeholder="e.g. Main Gate Security, Office Peon" required>
+					</label>
+					<label>Shift Timing
+						<select name="shift">
+							<option value="General" ${e.shift === 'General' ? 'selected' : ''}>General (08:00 AM - 04:00 PM)</option>
+							<option value="Day" ${e.shift === 'Day' ? 'selected' : ''}>Day (06:00 AM - 06:00 PM)</option>
+							<option value="Night" ${e.shift === 'Night' ? 'selected' : ''}>Night (06:00 PM - 06:00 AM)</option>
+						</select>
+					</label>
+					<label>Status
+						<select name="status">
+							<option value="Active" ${e.status === 'Active' ? 'selected' : ''}>Active</option>
+							<option value="On Leave" ${e.status === 'On Leave' ? 'selected' : ''}>On Leave</option>
+						</select>
+					</label>
+					<label>Phone Number
+						<input name="phone" value="${esc(e.phone)}" placeholder="+8801711-000000" required>
+					</label>
+					<label>Joining Date
+						<input type="date" name="joiningDate" value="${esc(e.joiningDate)}" required>
+					</label>
+					<label>Basic Salary (৳)
+						<input type="number" name="basicSalary" min="0" value="${Number(e.basicSalary)}" required>
+					</label>
+					<label>House / Medical Allowance (৳)
+						<input type="number" name="allowance" min="0" value="${Number(e.allowance)}" required>
+					</label>
+					<label class="acad-span-2">Monthly Deductions (৳)
+						<input type="number" name="deductions" min="0" value="${Number(e.deductions)}" required>
+					</label>
+				</div>
+			`;
+
+			openModal(existing ? `Edit Staff: ${esc(existing.name)}` : 'Add Staff / Security Personnel', html, async d => {
+				const rec = {
+					empId: d.empId.trim(),
+					name: d.name.trim(),
+					category: d.category,
+					designation: d.designation.trim(),
+					department: d.department.trim(),
+					shift: d.shift,
+					phone: d.phone.trim(),
+					joiningDate: d.joiningDate,
+					status: d.status,
+					basicSalary: Number(d.basicSalary) || 0,
+					allowance: Number(d.allowance) || 0,
+					deductions: Number(d.deductions) || 0
+				};
+				if (existing) {
+					Object.assign(existing, rec);
+					showHrToast(`Updated ${rec.name} (${rec.empId})`);
+				} else {
+					const nextId = hrStore.employees.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+					hrStore.employees.push({ id: nextId, ...rec });
+					showHrToast(`Added ${rec.name} (${rec.category})`);
+				}
+				saveHrStore();
+				renderCategoryTabs();
+				renderEmployees();
+				renderPayroll();
+			}, existing ? 'Save Changes' : 'Add Personnel');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		/* ---------------- Daily Campus Security Duty Roster ---------------- */
+		function renderSecurityRoster() {
+			const grid = $('securityRosterGrid');
+			if (!hrStore.securityRoster.length) {
+				grid.innerHTML = '<div style="color:#64748b; font-size:13px;">No duty posts configured yet.</div>';
+				return;
+			}
+
+			grid.innerHTML = hrStore.securityRoster.map(r => {
+				const statusCls = r.status === 'On Duty' || r.status === 'Verified' ? 'acad-status-active' : 'acad-status-pending';
+				return `
+					<article class="hr-roster-post">
+						<div class="hr-roster-post-head">
+							<div>
+								<h3>${esc(r.post)}</h3>
+								<span class="acad-status-text ${statusCls}">${esc(r.status)}</span>
+							</div>
+							<button type="button" class="acad-btn-outline" onclick="openRosterModal(${r.id})">Edit Shift</button>
+						</div>
+						<div class="hr-roster-shifts">
+							<div class="hr-roster-slot">
+								<span>Day Shift (06:00 AM &ndash; 06:00 PM)</span>
+								<strong>${esc(r.dayGuard)}</strong>
+								<small>${esc(r.dayPhone)}</small>
+							</div>
+							<div class="hr-roster-slot">
+								<span>Night Shift (06:00 PM &ndash; 06:00 AM)</span>
+								<strong>${esc(r.nightGuard)}</strong>
+								<small>${esc(r.nightPhone)}</small>
+							</div>
+						</div>
+					</article>
+				`;
+			}).join('');
+		}
+
+		function openRosterModal(id) {
+			const existing = id ? hrStore.securityRoster.find(r => r.id === id) : null;
+			const guards = hrStore.employees.filter(e => e.category === 'Campus Security Guards');
+			const guardSuggestions = guards.map(g => `<option value="${esc(g.name)} (${esc(g.empId)})">`).join('');
+
+			const r = existing || {
+				post: '',
+				dayGuard: guards[0] ? `${guards[0].name} (${guards[0].empId})` : '',
+				dayPhone: guards[0] ? guards[0].phone : '',
+				nightGuard: guards[1] ? `${guards[1].name} (${guards[1].empId})` : '',
+				nightPhone: guards[1] ? guards[1].phone : '',
+				status: 'On Duty'
+			};
+
+			const html = `
+				<datalist id="guardList">${guardSuggestions}</datalist>
+				<div class="acad-form-grid">
+					<label class="acad-span-2">Campus Duty Post
+						<input name="post" value="${esc(r.post)}" placeholder="e.g. Main Gate Security, Library Wing" required>
+					</label>
+					<label>Day Shift Guard (06:00 AM - 06:00 PM)
+						<input name="dayGuard" list="guardList" value="${esc(r.dayGuard)}" required>
+					</label>
+					<label>Day Guard Contact
+						<input name="dayPhone" value="${esc(r.dayPhone)}" placeholder="+8801911-000000" required>
+					</label>
+					<label>Night Shift Guard (06:00 PM - 06:00 AM)
+						<input name="nightGuard" list="guardList" value="${esc(r.nightGuard)}" required>
+					</label>
+					<label>Night Guard Contact
+						<input name="nightPhone" value="${esc(r.nightPhone)}" placeholder="+8801911-000000" required>
+					</label>
+					<label class="acad-span-2">Roster Status
+						<select name="status">
+							<option value="On Duty" ${r.status === 'On Duty' ? 'selected' : ''}>On Duty</option>
+							<option value="Verified" ${r.status === 'Verified' ? 'selected' : ''}>Verified</option>
+							<option value="Scheduled" ${r.status === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+						</select>
+					</label>
+				</div>
+			`;
+
+			openModal(existing ? `Edit Security Post: ${esc(existing.post)}` : 'Add Campus Security Duty Post', html, async d => {
+				const rec = {
+					post: d.post.trim(),
+					dayGuard: d.dayGuard.trim(),
+					dayPhone: d.dayPhone.trim(),
+					nightGuard: d.nightGuard.trim(),
+					nightPhone: d.nightPhone.trim(),
+					status: d.status
+				};
+				if (existing) {
+					Object.assign(existing, rec);
+					showHrToast(`Updated security roster for ${rec.post}`);
+				} else {
+					const nextId = hrStore.securityRoster.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+					hrStore.securityRoster.push({ id: nextId, ...rec });
+					showHrToast(`Added duty post: ${rec.post}`);
+				}
+				saveHrStore();
+				renderSecurityRoster();
+			}, 'Save Roster');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		/* ---------------- 2. Officer & Employee Salaries (Payroll) ---------------- */
+		function currentPayrollKey() {
+			return `${$('payMonth').value}|${$('payYear').value}`;
+		}
+
+		function getPaymentStatus(empId) {
+			const key = currentPayrollKey();
+			const map = hrStore.payrollStatus[key] || {};
+			return map[empId] || 'Pending';
+		}
+
+		function setPaymentStatus(empId, status) {
+			const key = currentPayrollKey();
+			if (!hrStore.payrollStatus[key]) hrStore.payrollStatus[key] = {};
+			hrStore.payrollStatus[key][empId] = status;
+			saveHrStore();
+			renderPayroll();
+			const emp = hrStore.employees.find(e => e.empId === empId);
+			showHrToast(`${emp ? emp.name : empId} marked ${status} for ${$('payMonth').value} ${$('payYear').value}`);
+		}
+
+		function markAllPendingPaid() {
+			const key = currentPayrollKey();
+			if (!hrStore.payrollStatus[key]) hrStore.payrollStatus[key] = {};
+			let changed = 0;
+			hrStore.employees.forEach(e => {
+				if ((hrStore.payrollStatus[key][e.empId] || 'Pending') !== 'Paid') {
+					hrStore.payrollStatus[key][e.empId] = 'Paid';
+					changed++;
+				}
+			});
+			saveHrStore();
+			renderPayroll();
+			showHrToast(changed ? `Marked ${changed} pending salary record(s) as Paid` : 'All staff salaries are already Paid for this period');
+		}
+
+		function renderPayroll() {
+			const month = $('payMonth').value;
+			const year = $('payYear').value;
+			const catFilter = $('payCatFilter').value;
+
+			const list = hrStore.employees.filter(e => catFilter === 'all' || e.category === catFilter);
+
+			let totalNet = 0;
+			let paidCount = 0;
+			let paidAmount = 0;
+			let pendingCount = 0;
+			let pendingAmount = 0;
+
+			list.forEach(e => {
+				const net = netSalary(e);
+				const st = getPaymentStatus(e.empId);
+				totalNet += net;
+				if (st === 'Paid') {
+					paidCount++;
+					paidAmount += net;
+				} else {
+					pendingCount++;
+					pendingAmount += net;
+				}
+			});
+
+			$('sumTotalPayroll').textContent = formatBDT(totalNet);
+			$('sumPeriodLabel').textContent = `${month} ${year} · ${list.length} staff included`;
+			$('sumPaidCount').textContent = `${paidCount} / ${list.length}`;
+			$('sumPaidAmount').textContent = `${formatBDT(paidAmount)} disbursed`;
+			$('sumPendingAmount').textContent = formatBDT(pendingAmount);
+			$('sumPendingCount').textContent = `${pendingCount} staff awaiting disbursement`;
+
+			const tbody = $('payrollTableBody');
+			if (!list.length) {
+				tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">No employees found in this role category.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = list.map(e => {
+				const net = netSalary(e);
+				const st = getPaymentStatus(e.empId);
+				const isPaid = st === 'Paid';
+				return `
+					<tr>
+						<td class="acad-mono"><strong>${esc(e.empId)}</strong></td>
+						<td>
+							<strong>${esc(e.name)}</strong>
+							<div class="acad-meta-line">${esc(e.designation)}</div>
+						</td>
+						<td>${esc(e.category)}</td>
+						<td class="hr-num">${formatBDT(e.basicSalary)}</td>
+						<td class="hr-num">${formatBDT(e.allowance)}</td>
+						<td class="hr-num">-${formatBDT(e.deductions)}</td>
+						<td class="hr-num"><strong>${formatBDT(net)}</strong></td>
+						<td><span class="hr-pay-badge ${isPaid ? 'paid' : 'pending'}">${esc(st)}</span></td>
+						<td>
+							<div class="acad-actions-cell">
+								${isPaid
+									? `<button type="button" class="acad-btn-outline" onclick="setPaymentStatus('${esc(e.empId)}', 'Pending')">Mark Pending</button>`
+									: `<button type="button" class="acad-btn-approve" onclick="setPaymentStatus('${esc(e.empId)}', 'Paid')">Mark Paid</button>`
+								}
+								<button type="button" class="acad-btn-outline" onclick="openPayslipModal(${e.id})">Download Payslip</button>
+							</div>
+						</td>
+					</tr>
+				`;
+			}).join('');
+		}
+
+		function openPayslipModal(id) {
+			const emp = hrStore.employees.find(e => e.id === id);
+			if (!emp) return;
+			const month = $('payMonth').value;
+			const year = $('payYear').value;
+			const status = getPaymentStatus(emp.empId);
+			const gross = Number(emp.basicSalary || 0) + Number(emp.allowance || 0);
+			const net = netSalary(emp);
+			const slipRef = `PSL-${year}-${emp.empId}`;
+
+			const html = `
+				<div id="printablePayslip" class="hr-payslip">
+					<div class="hr-payslip-head">
+						<div>
+							<h4>Project250 School &amp; College</h4>
+							<small>Official Monthly Salary Payslip &middot; ${esc(month)} ${esc(year)}</small>
+						</div>
+						<span class="hr-pay-badge ${status === 'Paid' ? 'paid' : 'pending'}">${esc(status)}</span>
+					</div>
+					<div class="hr-payslip-body">
+						<div class="hr-payslip-meta">
+							<div><span>Employee Name</span><strong>${esc(emp.name)}</strong></div>
+							<div><span>Employee ID</span><strong class="acad-mono">${esc(emp.empId)}</strong></div>
+							<div><span>Designation</span><strong>${esc(emp.designation)}</strong></div>
+							<div><span>Role Category</span><strong>${esc(emp.category)}</strong></div>
+							<div><span>Department / Duty Post</span><strong>${esc(emp.department)}</strong></div>
+							<div><span>Payslip Reference</span><strong class="acad-mono">${esc(slipRef)}</strong></div>
+						</div>
+						<table class="hr-payslip-table">
+							<thead>
+								<tr>
+									<th>Salary Component</th>
+									<th style="text-align:right;">Amount (BDT)</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr><td>Basic Salary</td><td class="hr-num">${formatBDT(emp.basicSalary)}</td></tr>
+								<tr><td>House &amp; Medical Allowance</td><td class="hr-num">${formatBDT(emp.allowance)}</td></tr>
+								<tr><td><strong>Gross Earnings</strong></td><td class="hr-num"><strong>${formatBDT(gross)}</strong></td></tr>
+								<tr><td>Deductions (Provident / Tax / Leave)</td><td class="hr-num" style="color:#b91c1c;">-${formatBDT(emp.deductions)}</td></tr>
+							</tbody>
+						</table>
+						<div class="hr-payslip-net">
+							<span>Net Payable Salary</span>
+							<span>${formatBDT(net)}</span>
+						</div>
+						<div style="margin-top:12px; display:flex; justify-content:space-between; font-size:11px; color:#64748b;">
+							<span>Prepared by Accounts Desk</span>
+							<span>Approved by Principal</span>
+						</div>
+					</div>
+				</div>
+				<div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end;">
+					<button type="button" class="acad-btn-outline" onclick="downloadPayslipFile(${emp.id})">Save .txt Receipt</button>
+				</div>
+			`;
+
+			openModal(`Salary Payslip — ${esc(emp.name)}`, html, async () => {
+				window.print();
+			}, 'Print / Download PDF');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function downloadPayslipFile(id) {
+			const emp = hrStore.employees.find(e => e.id === id);
+			if (!emp) return;
+			const month = $('payMonth').value;
+			const year = $('payYear').value;
+			const status = getPaymentStatus(emp.empId);
+			const net = netSalary(emp);
+			const lines = [
+				'PROJECT250 SCHOOL & COLLEGE',
+				`OFFICIAL SALARY PAYSLIP - ${month.toUpperCase()} ${year}`,
+				'----------------------------------------------',
+				`Employee ID    : ${emp.empId}`,
+				`Employee Name  : ${emp.name}`,
+				`Designation    : ${emp.designation}`,
+				`Role Category  : ${emp.category}`,
+				`Department     : ${emp.department}`,
+				`Payment Status : ${status}`,
+				'----------------------------------------------',
+				`Basic Salary             : BDT ${emp.basicSalary}`,
+				`House/Medical Allowance  : BDT ${emp.allowance}`,
+				`Deductions               : -BDT ${emp.deductions}`,
+				'----------------------------------------------',
+				`NET PAYABLE SALARY       : BDT ${net}`,
+				'----------------------------------------------'
+			].join('\n');
+
+			const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `Payslip_${emp.empId}_${month}_${year}.txt`;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+			showHrToast(`Downloaded payslip for ${emp.name}`);
+		}
+
+		// Initialize defaults
+		$('rosterDate').value = new Date().toISOString().slice(0, 10);
+		renderCategoryTabs();
+		renderEmployees();
+		renderSecurityRoster();
+		renderPayroll();
+	</script>
+</body>
+
+</html>
