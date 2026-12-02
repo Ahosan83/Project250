@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Security &amp; Governance - School Management</title>
+	<link rel="stylesheet" href="css/style.css">
+	<script src="js/api.js"></script>
+	<script>
+		requireAuth();
+		const _u = Auth.user();
+		if (_u && _u.role !== 'admin') {
+			location.href = _u.role === 'student' ? 'attendance.html' : 'dashboard.html';
+		}
+	</script>
+</head>
+
+<body>
+	<div class="layout">
+		<aside id="sidebar"></aside>
+		<main>
+			<div class="sec-page-head">
+				<div>
+					<h1>Security, Governance &amp; Role Hierarchy</h1>
+					<p class="sec-subtitle">Manage institutional authority tiers, admin access permissions, audit trails, and personal 2FA settings.</p>
+				</div>
+				<div class="sec-btn-row">
+					<button type="button" class="btn" onclick="openAddAdminModal()">+ Add Admin User</button>
+				</div>
+			</div>
+
+			<script>renderSidebar('admin_security')</script>
+
+			<!-- 1. Governance & Role Hierarchy Cards -->
+			<h2 class="sec-section-title">1. Governance &amp; Role Hierarchy</h2>
+			<section class="sec-hierarchy-grid" aria-label="Governance Role Hierarchy">
+				<article class="sec-role-card tier-chairman">
+					<div class="sec-role-card-head">
+						<div class="sec-role-title">
+							<div class="sec-role-icon">🏛️</div>
+							<div>
+								<h3>Board Chairman / Governing Body</h3>
+								<small>Executive Oversight &amp; Policy Authority</small>
+							</div>
+						</div>
+						<span class="sec-tier-tag">Tier 1</span>
+					</div>
+					<ul class="sec-scope-list">
+						<li>Full financial oversight &amp; budget review</li>
+						<li>Funding approvals &amp; capital disbursements</li>
+						<li>Executive meetings &amp; governance resolutions</li>
+						<li>System-wide audit logs &amp; compliance inspection</li>
+						<li>Institutional policy &amp; role charter control</li>
+					</ul>
+				</article>
+
+				<article class="sec-role-card tier-principal">
+					<div class="sec-role-card-head">
+						<div class="sec-role-title">
+							<div class="sec-role-icon">🎓</div>
+							<div>
+								<h3>Principal</h3>
+								<small>Academic &amp; Faculty Executive</small>
+							</div>
+						</div>
+						<span class="sec-tier-tag">Tier 2</span>
+					</div>
+					<ul class="sec-scope-list">
+						<li>Full academic curriculum &amp; class control</li>
+						<li>HR &amp; monthly payroll approval sign-off</li>
+						<li>Official exam result publishing &amp; moderation</li>
+						<li>Teacher &amp; staff leave approvals</li>
+						<li>Student certificates &amp; transcripts sign-off</li>
+					</ul>
+				</article>
+
+				<article class="sec-role-card tier-office">
+					<div class="sec-role-card-head">
+						<div class="sec-role-title">
+							<div class="sec-role-icon">🗂️</div>
+							<div>
+								<h3>Office Admin</h3>
+								<small>Daily Operations &amp; Records Desk</small>
+							</div>
+						</div>
+						<span class="sec-tier-tag">Tier 3</span>
+					</div>
+					<ul class="sec-scope-list">
+						<li>Student admission &amp; profile registration</li>
+						<li>Tuition fee collection &amp; receipt entry</li>
+						<li>Class routine &amp; schedule updates</li>
+						<li>Campus notice board posting</li>
+					</ul>
+				</article>
+			</section>
+
+			<!-- 2. Admin Users & Permissions Table -->
+			<section class="card" aria-label="Admin Users and Permissions">
+				<div class="sec-section-title">
+					<span>2. Admin Users &amp; Permissions</span>
+					<div class="sec-btn-row">
+						<select id="roleFilter" onchange="renderAdmins()" aria-label="Filter by governance role">
+							<option value="all">All Governance Roles</option>
+							<option value="Chairman">Chairman</option>
+							<option value="Principal">Principal</option>
+							<option value="Office Admin">Office Admin</option>
+						</select>
+					</div>
+				</div>
+				<table>
+					<thead>
+						<tr>
+							<th>Admin Name</th>
+							<th>Role</th>
+							<th>Email</th>
+							<th>Module Access</th>
+							<th>2FA Status</th>
+							<th>Actions</th>
+						</tr>
+					</thead>
+					<tbody id="adminUsersBody"></tbody>
+				</table>
+			</section>
+
+			<!-- 3. Security Audit Logs & My Security Settings -->
+			<section class="sec-bottom-grid" aria-label="Security Audit Logs and My Security Settings">
+				<!-- System Audit Log -->
+				<div class="card">
+					<div class="sec-section-title">
+						<span>3. System Audit Log</span>
+						<select id="logFilter" onchange="renderLogs()" aria-label="Filter audit logs">
+							<option value="all">All Events</option>
+							<option value="Verified">Verified</option>
+							<option value="Success">Success</option>
+							<option value="Flagged">Flagged</option>
+						</select>
+					</div>
+					<table>
+						<thead>
+							<tr>
+								<th>Timestamp</th>
+								<th>Actor Name &amp; Role</th>
+								<th>Action Taken</th>
+								<th>IP / Device</th>
+								<th>Status</th>
+							</tr>
+						</thead>
+						<tbody id="auditLogBody"></tbody>
+					</table>
+				</div>
+
+				<!-- Account Security & 2FA -->
+				<div class="card">
+					<h2 class="sec-section-title">Account Security &amp; 2FA</h2>
+
+					<div class="sec-toggle-row">
+						<div>
+							<strong>Two-Factor Authentication (2FA)</strong>
+							<small id="twoFaLabel">Status: Enabled via Authenticator App</small>
+						</div>
+						<label class="sec-switch" aria-label="Toggle Two-Factor Authentication">
+							<input type="checkbox" id="twoFaToggle" onchange="toggleMy2FA()">
+							<span class="sec-slider"></span>
+						</label>
+					</div>
+
+					<hr class="sec-divider">
+
+					<form class="sec-form-stack" onsubmit="handlePasswordChange(event)">
+						<h3 style="margin:0 0 10px; font-size:15px;">Change Password</h3>
+						<label>
+							Current Password
+							<input type="password" id="curPw" placeholder="Enter current password" required>
+						</label>
+						<label>
+							New Password
+							<input type="password" id="newPw" placeholder="Minimum 6 characters" minlength="6" required>
+						</label>
+						<label>
+							Confirm New Password
+							<input type="password" id="confirmPw" placeholder="Re-enter new password" minlength="6" required>
+						</label>
+						<div id="pwFeedback" class="sec-feedback"></div>
+						<button type="submit" class="btn" style="width:100%;">Update Password</button>
+					</form>
+
+					<hr class="sec-divider">
+
+					<div>
+						<div class="sec-section-title" style="font-size:15px; margin-bottom:10px;">
+							<span>Active Login Sessions</span>
+							<span class="badge" id="sessionCountBadge">0 active</span>
+						</div>
+						<div class="sec-session-list" id="sessionsList"></div>
+						<div id="sessionFeedback" class="sec-feedback"></div>
+						<button type="button" class="btn red" style="width:100%;" id="logoutOthersBtn" onclick="logoutOtherDevices()">Log out all other devices</button>
+					</div>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<script>
+		const STORAGE_KEY = 'sust_admin_security_state_v1';
+
+		const ALL_PERMISSIONS = [
+			'Financial Oversight',
+			'Funding Approvals',
+			'Audit Logs',
+			'Policy Control',
+			'Academic Control',
+			'HR & Payroll',
+			'Exam Publishing',
+			'Leave Approvals',
+			'Certificate Sign-off',
+			'Student Admission',
+			'Fee Collection',
+			'Class Routines',
+			'Notice Posting'
+		];
+
+		const ROLE_DEFAULT_PERMS = {
+			'Chairman': ['Financial Oversight', 'Funding Approvals', 'Audit Logs', 'Policy Control'],
+			'Principal': ['Academic Control', 'HR & Payroll', 'Exam Publishing', 'Leave Approvals', 'Certificate Sign-off'],
+			'Office Admin': ['Student Admission', 'Fee Collection', 'Class Routines', 'Notice Posting']
+		};
+
+		const DEFAULT_STATE = {
+			admins: [
+				{
+					id: 1,
+					name: 'Prof. Anwarul Karim',
+					role: 'Chairman',
+					email: 'chairman@school.com',
+					permissions: ['Financial Oversight', 'Funding Approvals', 'Audit Logs', 'Policy Control'],
+					twoFA: true,
+					status: 'active'
+				},
+				{
+					id: 2,
+					name: 'Dr. Taslima Begum',
+					role: 'Principal',
+					email: 'principal@school.com',
+					permissions: ['Academic Control', 'HR & Payroll', 'Exam Publishing', 'Leave Approvals', 'Certificate Sign-off'],
+					twoFA: true,
+					status: 'active'
+				},
+				{
+					id: 3,
+					name: 'Rafiqul Islam',
+					role: 'Office Admin',
+					email: 'admin@school.com',
+					permissions: ['Student Admission', 'Fee Collection', 'Class Routines', 'Notice Posting'],
+					twoFA: false,
+					status: 'active'
+				},
+				{
+					id: 4,
+					name: 'Sabina Yasmin',
+					role: 'Office Admin',
+					email: 'accounts.desk@school.com',
+					permissions: ['Fee Collection', 'Student Admission', 'Notice Posting'],
+					twoFA: true,
+					status: 'active'
+				}
+			],
+			logs: [
+				{
+					timestamp: '2026-12-01 09:42 AM',
+					actorName: 'Dr. Taslima Begum',
+					actorRole: 'Principal',
+					action: 'Approved Salary Sheet (November Payroll)',
+					device: '103.48.18.21 · Chrome / Windows 11',
+					status: 'Verified'
+				},
+				{
+					timestamp: '2026-12-01 09:15 AM',
+					actorName: 'Dr. Taslima Begum',
+					actorRole: 'Principal',
+					action: 'Published Class 10 Result (Midterm)',
+					device: '103.48.18.21 · Chrome / Windows 11',
+					status: 'Success'
+				},
+				{
+					timestamp: '2026-11-30 04:50 PM',
+					actorName: 'Rafiqul Islam',
+					actorRole: 'Office Admin',
+					action: 'Updated Fee Structure (Term 2 Tuition)',
+					device: '103.48.19.44 · Edge / Windows 10',
+					status: 'Success'
+				},
+				{
+					timestamp: '2026-11-30 02:18 PM',
+					actorName: 'Prof. Anwarul Karim',
+					actorRole: 'Chairman',
+					action: 'Approved Science Lab Equipment Funding',
+					device: '27.147.204.9 · Safari / macOS',
+					status: 'Verified'
+				},
+				{
+					timestamp: '2026-11-29 11:05 AM',
+					actorName: 'Sabina Yasmin',
+					actorRole: 'Office Admin',
+					action: 'Failed 2FA verification attempt before retry',
+					device: '118.179.42.16 · Mobile Chrome / Android',
+					status: 'Flagged'
+				}
+			],
+			my2FA: true,
+			sessions: [
+				{
+					id: 'sess-current',
+					device: 'Chrome on Windows 11 (This Device)',
+					ip: '103.48.19.44 · Sylhet, BD',
+					lastActive: 'Active now',
+					current: true
+				},
+				{
+					id: 'sess-mac',
+					device: 'Safari on MacBook Air',
+					ip: '27.147.204.9 · Dhaka, BD',
+					lastActive: '2 hours ago',
+					current: false
+				},
+				{
+					id: 'sess-mobile',
+					device: 'Chrome Mobile on Android',
+					ip: '118.179.42.16 · Sylhet, BD',
+					lastActive: 'Yesterday, 8:14 PM',
+					current: false
+				}
+			]
+		};
+
+		function loadState() {
+			try {
+				const raw = localStorage.getItem(STORAGE_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (parsed && Array.isArray(parsed.admins) && Array.isArray(parsed.logs) && Array.isArray(parsed.sessions)) {
+						return parsed;
+					}
+				}
+			} catch (e) {}
+			return JSON.parse(JSON.stringify(DEFAULT_STATE));
+		}
+
+		let state = loadState();
+
+		function saveState() {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+		}
+
+		function nowTimestamp() {
+			const d = new Date();
+			const pad = n => String(n).padStart(2, '0');
+			const h24 = d.getHours();
+			const ampm = h24 >= 12 ? 'PM' : 'AM';
+			const h12 = h24 % 12 || 12;
+			return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(h12)}:${pad(d.getMinutes())} ${ampm}`;
+		}
+
+		function addAuditLog(action, status = 'Success') {
+			const actor = Auth.user() || { name: 'Administrator', role: 'admin' };
+			state.logs.unshift({
+				timestamp: nowTimestamp(),
+				actorName: actor.name || 'Administrator',
+				actorRole: actor.role === 'admin' ? 'Administrator' : actor.role,
+				action,
+				device: '103.48.19.44 · Current Browser',
+				status
+			});
+			if (state.logs.length > 25) state.logs.length = 25;
+			saveState();
+			renderLogs();
+		}
+
+		function rolePillClass(role) {
+			if (role === 'Chairman') return 'chairman';
+			if (role === 'Principal') return 'principal';
+			return 'office';
+		}
+
+		function renderAdmins() {
+			const filter = $('roleFilter').value;
+			const rows = state.admins.filter(a => filter === 'all' || a.role === filter);
+			const tbody = $('adminUsersBody');
+
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">No admin users found for this role.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(a => {
+				const badges = a.permissions.map(p => `<span class="sec-perm-chip">${esc(p)}</span>`).join('');
+				const twoFaBadge = a.twoFA
+					? '<span class="badge ok">Enabled</span>'
+					: '<span class="badge no">Disabled</span>';
+				return `
+					<tr>
+						<td><strong>${esc(a.name)}</strong></td>
+						<td><span class="sec-role-pill ${rolePillClass(a.role)}">${esc(a.role)}</span></td>
+						<td>${esc(a.email)}</td>
+						<td><div class="sec-badge-list">${badges || '<span class="sec-perm-chip">Read Only</span>'}</div></td>
+						<td>${twoFaBadge}</td>
+						<td>
+							<div class="sec-btn-row">
+								<button type="button" class="btn sm" onclick="editAdminPermissions(${a.id})">Edit Permissions</button>
+								<button type="button" class="btn sm red" onclick="confirmRevokeAdmin(${a.id})">Revoke</button>
+							</div>
+						</td>
+					</tr>
+				`;
+			}).join('');
+		}
+
+		function renderLogs() {
+			const filter = $('logFilter').value;
+			const rows = state.logs.filter(l => filter === 'all' || l.status === filter);
+			const tbody = $('auditLogBody');
+
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b;">No audit records match this filter.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(l => {
+				const cls = l.status === 'Flagged' ? 'no' : 'ok';
+				return `
+					<tr>
+						<td style="white-space:nowrap;">${esc(l.timestamp)}</td>
+						<td><strong>${esc(l.actorName)}</strong><br><small style="color:#64748b;">${esc(l.actorRole)}</small></td>
+						<td>${esc(l.action)}</td>
+						<td><small style="color:#475569;">${esc(l.device)}</small></td>
+						<td><span class="badge ${cls}">${esc(l.status)}</span></td>
+					</tr>
+				`;
+			}).join('');
+		}
+
+		function renderMySecurity() {
+			$('twoFaToggle').checked = !!state.my2FA;
+			$('twoFaLabel').textContent = state.my2FA
+				? 'Status: Enabled via Authenticator App'
+				: 'Status: Disabled (Recommended to enable)';
+
+			const list = $('sessionsList');
+			$('sessionCountBadge').textContent = `${state.sessions.length} active`;
+
+			list.innerHTML = state.sessions.map(s => `
+				<div class="sec-session-item">
+					<div>
+						<strong>${esc(s.device)}</strong>
+						<small>${esc(s.ip)} · ${esc(s.lastActive)}</small>
+					</div>
+					${s.current ? '<span class="badge ok">Current</span>' : '<span class="badge">Active</span>'}
+				</div>
+			`).join('');
+
+			const hasOthers = state.sessions.some(s => !s.current);
+			$('logoutOthersBtn').disabled = !hasOthers;
+			$('logoutOthersBtn').style.opacity = hasOthers ? '1' : '0.55';
+		}
+
+		function editAdminPermissions(id) {
+			const adminUser = state.admins.find(a => a.id === id);
+			if (!adminUser) return;
+
+			const permBoxes = ALL_PERMISSIONS.map(p => {
+				const checked = adminUser.permissions.includes(p) ? 'checked' : '';
+				return `<label><input type="checkbox" name="perm" value="${esc(p)}" ${checked}><span>${esc(p)}</span></label>`;
+			}).join('');
+
+			const html = `
+				<label>Admin Name
+					<input type="text" name="name" value="${esc(adminUser.name)}" required>
+				</label>
+				<label>Governance Role
+					<select name="role">
+						<option value="Chairman" ${adminUser.role === 'Chairman' ? 'selected' : ''}>Chairman</option>
+						<option value="Principal" ${adminUser.role === 'Principal' ? 'selected' : ''}>Principal</option>
+						<option value="Office Admin" ${adminUser.role === 'Office Admin' ? 'selected' : ''}>Office Admin</option>
+					</select>
+				</label>
+				<label>2FA Requirement
+					<select name="twoFA">
+						<option value="true" ${adminUser.twoFA ? 'selected' : ''}>Enabled</option>
+						<option value="false" ${!adminUser.twoFA ? 'selected' : ''}>Disabled</option>
+					</select>
+				</label>
+				<div style="margin-bottom:8px;">
+					<span style="font-size:13px; color:#475569; display:block; margin-bottom:4px;">Module Access Permissions</span>
+					<div class="sec-perm-checks">${permBoxes}</div>
+				</div>
+			`;
+
+			openModal(`Edit Permissions: ${esc(adminUser.name)}`, html, async () => {
+				const form = document.querySelector('#modal form');
+				const name = form.querySelector('[name="name"]').value.trim();
+				const role = form.querySelector('[name="role"]').value;
+				const twoFA = form.querySelector('[name="twoFA"]').value === 'true';
+				const selectedPerms = Array.from(form.querySelectorAll('input[name="perm"]:checked')).map(el => el.value);
+
+				adminUser.name = name || adminUser.name;
+				adminUser.role = role;
+				adminUser.twoFA = twoFA;
+				adminUser.permissions = selectedPerms;
+				saveState();
+				renderAdmins();
+				addAuditLog(`Updated permissions & role (${role}) for ${adminUser.name}`, 'Verified');
+			}, 'Save Permissions');
+		}
+
+		function openAddAdminModal() {
+			const html = `
+				<label>Full Name
+					<input type="text" name="name" placeholder="e.g. Tariqul Hasan" required>
+				</label>
+				<label>Email Address
+					<input type="email" name="email" placeholder="e.g. office@school.com" required>
+				</label>
+				<label>Governance Role
+					<select name="role">
+						<option value="Office Admin">Office Admin</option>
+						<option value="Principal">Principal</option>
+						<option value="Chairman">Chairman</option>
+					</select>
+				</label>
+				<label>Two-Factor Authentication (2FA)
+					<select name="twoFA">
+						<option value="true">Enabled</option>
+						<option value="false">Disabled</option>
+					</select>
+				</label>
+			`;
+
+			openModal('Add Governance Admin User', html, async d => {
+				const nextId = state.admins.reduce((m, a) => Math.max(m, a.id), 0) + 1;
+				const perms = ROLE_DEFAULT_PERMS[d.role] || [];
+				state.admins.push({
+					id: nextId,
+					name: d.name.trim(),
+					role: d.role,
+					email: d.email.trim(),
+					permissions: [...perms],
+					twoFA: d.twoFA === 'true',
+					status: 'active'
+				});
+				saveState();
+				renderAdmins();
+				addAuditLog(`Granted ${d.role} access to ${d.name.trim()}`, 'Verified');
+			}, 'Grant Access');
+		}
+
+		function confirmRevokeAdmin(id) {
+			const target = state.admins.find(a => a.id === id);
+			if (!target) return;
+
+			openModal(
+				'Revoke Admin Access',
+				`<p style="margin:0; font-size:14px; color:#334155; line-height:1.5;">Are you sure you want to revoke administrative privileges for <strong>${esc(target.name)}</strong> (${esc(target.role)})?</p>`,
+				async () => {
+					state.admins = state.admins.filter(a => a.id !== id);
+					saveState();
+					renderAdmins();
+					addAuditLog(`Revoked admin privileges for ${target.name} (${target.role})`, 'Flagged');
+				},
+				'Revoke Access'
+			);
+		}
+
+		function toggleMy2FA() {
+			state.my2FA = $('twoFaToggle').checked;
+			saveState();
+			renderMySecurity();
+			addAuditLog(
+				state.my2FA ? 'Enabled Two-Factor Authentication (2FA) on account' : 'Disabled Two-Factor Authentication (2FA) on account',
+				state.my2FA ? 'Verified' : 'Flagged'
+			);
+		}
+
+		function handlePasswordChange(e) {
+			e.preventDefault();
+			const cur = $('curPw').value;
+			const next = $('newPw').value;
+			const conf = $('confirmPw').value;
+			const fb = $('pwFeedback');
+
+			if (!cur || next.length < 6) {
+				fb.textContent = 'New password must be at least 6 characters.';
+				fb.className = 'sec-feedback err';
+				return;
+			}
+			if (next !== conf) {
+				fb.textContent = 'New password and confirmation do not match.';
+				fb.className = 'sec-feedback err';
+				return;
+			}
+
+			$('curPw').value = '';
+			$('newPw').value = '';
+			$('confirmPw').value = '';
+			fb.textContent = 'Password updated successfully.';
+			fb.className = 'sec-feedback ok';
+			addAuditLog('Changed account password via Security Settings', 'Verified');
+			setTimeout(() => { fb.className = 'sec-feedback'; fb.textContent = ''; }, 4000);
+		}
+
+		function logoutOtherDevices() {
+			const otherCount = state.sessions.filter(s => !s.current).length;
+			if (!otherCount) return;
+
+			state.sessions = state.sessions.filter(s => s.current);
+			saveState();
+			renderMySecurity();
+
+			const fb = $('sessionFeedback');
+			fb.textContent = `Logged out ${otherCount} other device session${otherCount > 1 ? 's' : ''}.`;
+			fb.className = 'sec-feedback ok';
+			addAuditLog(`Terminated ${otherCount} active login session(s) on other devices`, 'Verified');
+			setTimeout(() => { fb.className = 'sec-feedback'; fb.textContent = ''; }, 4000);
+		}
+
+		renderAdmins();
+		renderLogs();
+		renderMySecurity();
+	</script>
+</body>
+
+</html>
