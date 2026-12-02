@@ -1609,3 +1609,315 @@ aside.admin-sidebar .admin-logout-link:hover {
 		box-shadow: none;
 	}
 }
+
+/* ---------- Module 3: Employees, Campus Security & Payroll ---------- */
+.hr-summary-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+	margin-bottom: 18px;
+}
+
+.hr-summary-card {
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 10px;
+	padding: 16px 18px;
+}
+
+.hr-summary-card span {
+	display: block;
+	font-size: 12px;
+	font-weight: 600;
+	color: #64748b;
+}
+
+.hr-summary-card b {
+	display: block;
+	margin-top: 6px;
+	font-size: 24px;
+	font-weight: 700;
+	color: #0f172a;
+	font-variant-numeric: tabular-nums;
+}
+
+.hr-summary-card small {
+	display: block;
+	margin-top: 4px;
+	font-size: 12px;
+	color: #64748b;
+}
+
+.hr-summary-card.paid b {
+	color: #15803d;
+}
+
+.hr-summary-card.pending b {
+	color: #b45309;
+}
+
+.hr-filter-tabs {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-bottom: 14px;
+	border-bottom: 1px solid #e2e8f0;
+	padding-bottom: 10px;
+}
+
+.hr-cat-tab {
+	border: 1px solid #e2e8f0;
+	background: #f8fafc;
+	color: #334155;
+	font-size: 13px;
+	font-weight: 600;
+	padding: 7px 13px;
+	border-radius: 7px;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+	white-space: nowrap;
+}
+
+.hr-cat-tab:hover {
+	border-color: #0A3622;
+	color: #0A3622;
+}
+
+.hr-cat-tab.active {
+	background: #0A3622;
+	border-color: #0A3622;
+	color: #ffffff;
+}
+
+.hr-cat-count {
+	font-size: 11px;
+	opacity: 0.85;
+	margin-left: 4px;
+	font-variant-numeric: tabular-nums;
+}
+
+.hr-num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.acad-table th.hr-num-head {
+	text-align: right;
+}
+
+.hr-shift-label {
+	font-size: 12px;
+	font-weight: 600;
+	color: #0f172a;
+}
+
+.hr-shift-sub {
+	display: block;
+	font-size: 11px;
+	color: #64748b;
+	margin-top: 2px;
+	font-variant-numeric: tabular-nums;
+}
+
+.hr-roster-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+.hr-roster-post {
+	border: 1px solid #e2e8f0;
+	border-radius: 9px;
+	padding: 14px 16px;
+	background: #fafcfb;
+}
+
+.hr-roster-post-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 10px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.hr-roster-post-head h3 {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 700;
+	color: #0A3622;
+}
+
+.hr-roster-shifts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	font-size: 12px;
+}
+
+.hr-roster-slot {
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 7px;
+	padding: 9px 10px;
+}
+
+.hr-roster-slot span {
+	display: block;
+	font-size: 11px;
+	font-weight: 600;
+	color: #64748b;
+	margin-bottom: 3px;
+}
+
+.hr-roster-slot strong {
+	display: block;
+	font-size: 13px;
+	color: #0f172a;
+}
+
+.hr-roster-slot small {
+	display: block;
+	margin-top: 2px;
+	font-size: 11px;
+	color: #475569;
+	font-variant-numeric: tabular-nums;
+}
+
+.hr-pay-badge {
+	display: inline-block;
+	padding: 3px 9px;
+	border-radius: 6px;
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.hr-pay-badge.paid {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.hr-pay-badge.pending {
+	background: #fef3c7;
+	color: #92400e;
+}
+
+.hr-payslip {
+	border: 1px solid #cbd5e1;
+	border-radius: 10px;
+	overflow: hidden;
+	background: #ffffff;
+}
+
+.hr-payslip-head {
+	background: #0A3622;
+	color: #ffffff;
+	padding: 16px 20px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.hr-payslip-head h4 {
+	margin: 0;
+	font-size: 16px;
+}
+
+.hr-payslip-head small {
+	display: block;
+	color: #a7f3d0;
+	font-size: 12px;
+	margin-top: 2px;
+}
+
+.hr-payslip-body {
+	padding: 16px 20px;
+}
+
+.hr-payslip-meta {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px 16px;
+	padding-bottom: 12px;
+	margin-bottom: 14px;
+	border-bottom: 1px solid #e2e8f0;
+	font-size: 12px;
+}
+
+.hr-payslip-meta span {
+	display: block;
+	color: #64748b;
+	font-size: 11px;
+}
+
+.hr-payslip-meta strong {
+	color: #0f172a;
+}
+
+.hr-payslip-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+	margin-bottom: 14px;
+}
+
+.hr-payslip-table th,
+.hr-payslip-table td {
+	padding: 8px 10px;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.hr-payslip-table th {
+	background: #f8fafc;
+	color: #334155;
+	font-size: 12px;
+}
+
+.hr-payslip-net {
+	background: #f0fdf4;
+	border: 1px solid #bbf7d0;
+	border-radius: 8px;
+	padding: 12px 14px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 14px;
+	font-weight: 700;
+	color: #0A3622;
+	font-variant-numeric: tabular-nums;
+}
+
+@media(max-width: 1024px) {
+	.hr-summary-grid,
+	.hr-roster-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media(max-width: 640px) {
+	.hr-roster-shifts,
+	.hr-payslip-meta {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media print {
+	#printablePayslip,
+	#printablePayslip * {
+		visibility: visible;
+	}
+	#printablePayslip {
+		position: fixed;
+		left: 50%;
+		top: 24px;
+		transform: translateX(-50%);
+		width: 540px;
+		box-shadow: none;
+	}
+}
