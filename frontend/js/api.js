@@ -32,6 +32,13 @@ async function api(path, method = 'GET', body) {
 
 function requireAuth() { if (!Auth.token()) location.href = 'index.html'; }
 
+const ADMIN_MODULES = [
+  ['dashboard', 'dashboard.html', 'Academic Operations'],
+  ['admin_hr', 'admin_hr.html', 'Employees & Payroll'],
+  ['admin_accounts', 'admin_accounts.html', 'Accounts & Meetings'],
+  ['admin_security', 'admin_security.html', 'Security & Governance'],
+];
+
 const MENU = [
   ['dashboard', 'dashboard.html', '📊 Dashboard', ['admin', 'teacher', 'librarian']],
   ['students', 'students.html', '🎓 Students', ['admin', 'teacher']],
@@ -41,13 +48,34 @@ const MENU = [
   ['exams', 'exams.html', '📝 Exams', ['admin', 'teacher', 'student']],
   ['fees', 'fees.html', '💰 Fees', ['admin', 'teacher', 'student']],
   ['notices', 'notices.html', '📢 Notices', ['admin', 'teacher', 'student', 'librarian']],
+  ['admin_security', 'admin_security.html', '🛡️ Security & Governance', ['admin']],
 ];
 
 function renderSidebar(active) {
   const u = Auth.user() || {};
-  $('sidebar').innerHTML = '<h2>🏫 School MS</h2>' +
+  const sb = $('sidebar');
+  if (u.role === 'admin') {
+    sb.classList.add('admin-sidebar');
+    const primaryLinks = ADMIN_MODULES.map(m =>
+      `<a href="${m[1]}" class="${m[0] === active ? 'active' : ''}">${m[2]}</a>`
+    ).join('');
+    const quickLinks = MENU
+      .filter(m => m[3].includes('admin') && !['dashboard', 'admin_security'].includes(m[0]))
+      .map(m => `<a href="${m[1]}" class="admin-sub-link ${m[0] === active ? 'active' : ''}">${m[2].replace(/^[^\s]+\s/, '')}</a>`)
+      .join('');
+    sb.innerHTML =
+      `<div class="admin-brand"><h2>Project250</h2><small>School &amp; College Admin</small></div>` +
+      `<div class="admin-nav-group-label">Admin Modules</div>` +
+      primaryLinks +
+      `<div class="admin-nav-group-label">School Records</div>` +
+      quickLinks +
+      `<div class="user admin-sidebar-user"><strong>${esc(u.name || 'Administrator')}</strong><span>Administrator</span><a href="#" onclick="Auth.logout();return false;" class="admin-logout-link">Sign Out</a></div>`;
+    return;
+  }
+  sb.classList.remove('admin-sidebar');
+  sb.innerHTML = '<h2>🏫 School MS</h2>' +
     MENU.filter(m => m[3].includes(u.role)).map(m => `<a href="${m[1]}" class="${m[0] === active ? 'active' : ''}">${m[2]}</a>`).join('') +
-    `<div class="user">${esc(u.name)} (${esc(u.role)})<br><a href="#" onclick="Auth.logout()" style="padding:6px 0">Logout</a></div>`;
+    `<div class="user">${esc(u.name)} (${esc(u.role)})<br><a href="#" onclick="Auth.logout();return false;" style="padding:6px 0">Logout</a></div>`;
 }
 
 function openModal(title, html, onSave, saveText = 'Save') {
