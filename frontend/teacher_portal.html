@@ -4,341 +4,1715 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Teacher Portal - SUST School MS</title>
+	<title>Teacher Portal - Project250 School &amp; College</title>
 	<link rel="stylesheet" href="css/style.css">
-	<style>
-		body {
-			background: #f1f5f9;
-			margin: 0;
-			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	<script src="js/api.js"></script>
+	<script>
+		const _tpUser = Auth.user();
+		if (!Auth.token() || !_tpUser || (_tpUser.role !== 'teacher' && _tpUser.role !== 'admin')) {
+			location.href = 'teacher_login.html';
 		}
-
-		.layout-wrap {
-			display: flex;
-			min-height: 100vh;
-		}
-
-		.sidebar {
-			width: 250px;
-			background: #1e293b;
-			color: #fff;
-			display: flex;
-			flex-direction: column;
-			padding: 20px;
-			box-sizing: border-box;
-		}
-
-		.brand-title {
-			font-size: 18px;
-			font-weight: bold;
-			margin-bottom: 25px;
-			padding-bottom: 15px;
-			border-bottom: 1px solid #334155;
-			display: flex;
-			align-items: center;
-			gap: 10px;
-		}
-
-		.nav-list {
-			list-style: none;
-			padding: 0;
-			margin: 0;
-			flex: 1;
-		}
-
-		.nav-list li {
-			margin-bottom: 8px;
-		}
-
-		.nav-list a {
-			display: flex;
-			align-items: center;
-			gap: 10px;
-			padding: 10px 14px;
-			color: #94a3b8;
-			text-decoration: none;
-			border-radius: 8px;
-			font-size: 14px;
-			font-weight: 500;
-			transition: all 0.2s;
-		}
-
-		.nav-list a:hover,
-		.nav-list a.active {
-			background: #2563eb;
-			color: #fff;
-		}
-
-		.content-area {
-			flex: 1;
-			padding: 30px;
-			overflow-y: auto;
-		}
-
-		.top-bar {
-			display: flex;
-			justify-content: space-between;
-			align-items: center;
-			margin-bottom: 24px;
-			background: #fff;
-			padding: 16px 24px;
-			border-radius: 12px;
-			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-		}
-
-		.user-profile {
-			display: flex;
-			align-items: center;
-			gap: 12px;
-		}
-
-		.user-avatar {
-			width: 44px;
-			height: 44px;
-			border-radius: 50%;
-			object-fit: cover;
-			border: 2px solid #2563eb;
-			box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-		}
-
-		.default-avatar {
-			width: 44px;
-			height: 44px;
-			border-radius: 50%;
-			background: #e2e8f0;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			font-size: 20px;
-			border: 2px solid #cbd5e1;
-		}
-
-		.stats-grid {
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-			gap: 16px;
-			margin-bottom: 24px;
-		}
-
-		.stat-card {
-			background: #fff;
-			padding: 20px;
-			border-radius: 12px;
-			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-			border-left: 4px solid #2563eb;
-		}
-
-		.stat-card h4 {
-			margin: 0;
-			font-size: 13px;
-			color: #64748b;
-			text-transform: uppercase;
-		}
-
-		.stat-card .val {
-			font-size: 26px;
-			font-weight: bold;
-			color: #0f172a;
-			margin-top: 8px;
-		}
-
-		.card-panel {
-			background: #fff;
-			padding: 24px;
-			border-radius: 12px;
-			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-			margin-bottom: 24px;
-		}
-
-		.card-panel h3 {
-			margin-top: 0;
-			margin-bottom: 16px;
-			font-size: 17px;
-			color: #0f172a;
-		}
-
-		table {
-			width: 100%;
-			border-collapse: collapse;
-			text-align: left;
-		}
-
-		th,
-		td {
-			padding: 12px;
-			border-bottom: 1px solid #e2e8f0;
-			font-size: 14px;
-		}
-
-		th {
-			background: #f8fafc;
-			color: #475569;
-			font-weight: 600;
-		}
-
-		.btn-action {
-			background: #2563eb;
-			color: white;
-			border: none;
-			padding: 8px 14px;
-			border-radius: 6px;
-			font-size: 13px;
-			cursor: pointer;
-		}
-
-		.logout-btn {
-			background: #ef4444;
-			color: #fff;
-			border: none;
-			padding: 8px 14px;
-			border-radius: 6px;
-			cursor: pointer;
-			font-size: 13px;
-			font-weight: 500;
-		}
-	</style>
+	</script>
 </head>
 
 <body>
+	<div class="layout">
+		<!-- Unified Dark Forest-Green Sidebar (#0A3622) -->
+		<aside id="sidebar" class="admin-sidebar" aria-label="Teacher Portal Navigation">
+			<div class="admin-brand">
+				<h2>Project250</h2>
+				<small>Teacher Portal &middot; School &amp; College</small>
+			</div>
+			<div class="admin-nav-group-label">Teacher Workspace</div>
+			<a href="#dashboard" id="tpNav-dashboard" class="active" onclick="switchSection('dashboard');return false;">Dashboard</a>
+			<a href="#schedule" id="tpNav-schedule" onclick="switchSection('schedule');return false;">My Schedule &amp; Work</a>
+			<a href="#attendance" id="tpNav-attendance" onclick="switchSection('attendance');return false;">Student Attendance</a>
+			<a href="#exams" id="tpNav-exams" onclick="switchSection('exams');return false;">Exams &amp; Marks</a>
+			<a href="#materials" id="tpNav-materials" onclick="switchSection('materials');return false;">Study Materials</a>
+			<a href="#leave" id="tpNav-leave" onclick="switchSection('leave');return false;">Leave Requests</a>
+			<a href="#notices" id="tpNav-notices" onclick="switchSection('notices');return false;">Notices &amp; Meetings</a>
+			<a href="#profile" id="tpNav-profile" onclick="switchSection('profile');return false;">My Profile &amp; Security</a>
+			<div class="user admin-sidebar-user">
+				<strong id="sidebarTeacherName">Teacher</strong>
+				<span id="sidebarTeacherRole">Senior Assistant Teacher</span>
+				<a href="#" onclick="Auth.logout();return false;" class="admin-logout-link">Sign Out</a>
+			</div>
+		</aside>
 
-	<div class="layout-wrap">
-		<!-- Sidebar -->
-		<div class="sidebar">
-			<div class="brand-badge" style="color:#60a5fa; font-weight:bold; font-size:12px; margin-bottom:8px;">SUST
-				CSE 250</div>
-			<div class="brand-title">👨‍🏫 Teacher Portal</div>
-			<ul class="nav-list">
-				<li><a href="teacher_portal.html" class="active">📊 Overview</a></li>
-				<li><a href="attendance.html">📝 Student Attendance</a></li>
-				<li><a href="classes.html">🏫 Class Lists</a></li>
-			</ul>
-			<button class="logout-btn" onclick="logout()">Sign Out</button>
-		</div>
-
-		<!-- Main Content Area -->
-		<div class="content-area">
-			<div class="top-bar">
+		<main class="acad-main">
+			<!-- Institutional Top Bar -->
+			<div class="acad-topbar">
 				<div>
-					<h2 style="margin: 0; font-size: 20px; color: #0f172a;">Faculty Dashboard</h2>
-					<p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">Welcome to your academic teaching
-						console</p>
+					<h1 id="pageHeading">Teacher Dashboard</h1>
+					<p id="pageSubheading">Project250 School &amp; College &middot; Daily class schedule, attendance, GPA 5.00 marks entry, study materials, and leave tracking.</p>
 				</div>
-				<div class="user-profile">
-					<img id="teacherAvatar" class="user-avatar" src="" alt="Teacher Profile" style="display: none;">
-					<div id="defaultAvatar" class="default-avatar">👨‍🏫</div>
+				<div class="tp-teacher-badge">
+					<img id="teacherAvatarImg" class="tp-avatar-img" src="" alt="Teacher photo" style="display:none;">
+					<div id="teacherAvatarInitials" class="tp-avatar-initials">TR</div>
 					<div>
-						<span style="font-weight: 600; color: #1e293b; display: block;" id="teacherName">Teacher</span>
-						<small style="color: #64748b; font-size: 11px;">Faculty Member</small>
+						<strong id="headerTeacherName" style="display:block;font-size:14px;color:#0f172a;">Teacher</strong>
+						<small id="headerTeacherMeta" style="color:#64748b;font-size:12px;">Class Teacher &middot; Class 10 (A)</small>
 					</div>
 				</div>
 			</div>
 
-			<!-- Quick Metrics -->
-			<div class="stats-grid">
-				<div class="stat-card">
-					<h4>Classes Assigned</h4>
-					<div class="val" id="statClasses">-</div>
+			<!-- ==================== VIEW 1: DASHBOARD ==================== -->
+			<section id="tpView-dashboard" aria-label="Teacher Dashboard">
+				<div class="tp-kpi-grid">
+					<div class="tp-kpi-card">
+						<span>Today's Classes</span>
+						<b id="kpiTodayClasses">0</b>
+						<small id="kpiTodayDayLabel">Sunday &middot; Scheduled periods</small>
+					</div>
+					<div class="tp-kpi-card forest">
+						<span>Assigned Class Teacher Role</span>
+						<b id="kpiClassTeacher">Class 10 &middot; Sec A</b>
+						<small>Science Group &middot; 42 Students</small>
+					</div>
+					<div class="tp-kpi-card warn">
+						<span>Pending Marks Entry</span>
+						<b id="kpiPendingMarks">0</b>
+						<small id="kpiPendingMarksSub">Active exam sheets awaiting submission</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Upcoming Meetings</span>
+						<b id="kpiUpcomingMeetings">0</b>
+						<small>Teachers' Council &amp; committee briefings</small>
+					</div>
 				</div>
-				<div class="stat-card" style="border-left-color: #10b981;">
-					<h4>Total Students</h4>
-					<div class="val" id="statStudents">-</div>
-				</div>
-				<div class="stat-card" style="border-left-color: #f59e0b;">
-					<h4>Today's Lectures</h4>
-					<div class="val" id="statToday">-</div>
-				</div>
-				<div class="stat-card" style="border-left-color: #8b5cf6;">
-					<h4>Pending Tasks</h4>
-					<div class="val" id="statTasks">0</div>
-				</div>
-			</div>
 
-			<!-- Assigned Classes List -->
-			<div class="card-panel">
-				<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-					<h3>Your Assigned Classes & Subjects</h3>
-					<a href="attendance.html" class="btn-action" style="text-decoration:none;">Take Attendance</a>
-				</div>
-				<table>
-					<thead>
-						<tr>
-							<th>Class Name</th>
-							<th>Section</th>
-							<th>Subject</th>
-							<th>Total Students</th>
-							<th>Action</th>
-						</tr>
-					</thead>
-					<tbody id="assignedClassesTable">
-						<tr>
-							<td colspan="5" style="text-align:center; color:#94a3b8;">Loading classes...</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
+				<div class="tp-two-col">
+					<!-- Quick View: Today's Class Schedule -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Today's Class Schedule</h2>
+								<p>Sunday&ndash;Thursday teaching timetable with class, section, subject, and room.</p>
+							</div>
+							<div class="acad-filter-bar" style="margin-bottom:0;">
+								<select id="dashDaySelect" onchange="renderDashboardSchedule()" aria-label="Select weekday">
+									<option value="Sunday">Sunday</option>
+									<option value="Monday">Monday</option>
+									<option value="Tuesday">Tuesday</option>
+									<option value="Wednesday">Wednesday</option>
+									<option value="Thursday">Thursday</option>
+								</select>
+								<button type="button" class="acad-btn-outline" onclick="switchSection('schedule')">Full Timetable</button>
+							</div>
+						</div>
+						<div class="tp-schedule-list" id="dashScheduleList"></div>
+					</div>
 
-		</div>
+					<!-- Quick View: My Assigned Work / Committees -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>My Assigned Work &amp; Committees</h2>
+								<p>Official academic responsibilities and institutional committees.</p>
+							</div>
+							<button type="button" class="acad-btn-outline" onclick="switchSection('schedule')">View All</button>
+						</div>
+						<div class="tp-committee-list" id="dashCommitteeList"></div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== VIEW 2: MY SCHEDULE & WORK ==================== -->
+			<section id="tpView-schedule" style="display:none;" aria-label="My Schedule and Work">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Weekly Teaching Timetable (Sunday &ndash; Thursday)</h2>
+							<p>Complete institutional class routine across Classes 6 to 12. Friday and Saturday are weekly holidays.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="switchSection('attendance')">Take Student Attendance</button>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Day</th>
+									<th>Period &amp; Timing</th>
+									<th>Class &amp; Section</th>
+									<th>Group</th>
+									<th>Subject</th>
+									<th>Room / Lab</th>
+								</tr>
+							</thead>
+							<tbody id="fullTimetableBody"></tbody>
+						</table>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Assigned Institutional Work &amp; Committees</h2>
+							<p>Ongoing committee duties approved by the Principal for the 2026 academic year.</p>
+						</div>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Committee / Role</th>
+									<th>Position</th>
+									<th>Assigned Scope &amp; Duties</th>
+									<th>Reporting Authority</th>
+									<th>Status</th>
+								</tr>
+							</thead>
+							<tbody id="fullCommitteeBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== VIEW 3: STUDENT ATTENDANCE ==================== -->
+			<section id="tpView-attendance" style="display:none;" aria-label="Student Attendance and My Attendance">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Attendance Management</h2>
+							<p>Record daily student attendance by class and section, or review your personal monthly teacher attendance log.</p>
+						</div>
+					</div>
+
+					<div class="acc-subtabs" role="tablist" aria-label="Attendance Tabs">
+						<button type="button" class="acc-subtab-btn active" id="attSubTab-students" onclick="setAttendanceSubTab('students')">Class Attendance Sheet</button>
+						<button type="button" class="acc-subtab-btn" id="attSubTab-self" onclick="setAttendanceSubTab('self')">My Attendance</button>
+					</div>
+
+					<!-- Tab 1: Student Attendance Sheet -->
+					<div id="attPanelStudents">
+						<div class="acad-filter-bar">
+							<select id="attClass" onchange="renderStudentAttendance()" aria-label="Select Class">
+								<option value="Class 6">Class 6</option>
+								<option value="Class 7">Class 7</option>
+								<option value="Class 8">Class 8</option>
+								<option value="Class 9">Class 9</option>
+								<option value="Class 10" selected>Class 10</option>
+								<option value="Class 11">Class 11</option>
+								<option value="Class 12">Class 12</option>
+							</select>
+							<select id="attSection" onchange="renderStudentAttendance()" aria-label="Select Section">
+								<option value="A" selected>Section A</option>
+								<option value="B">Section B</option>
+								<option value="C">Section C</option>
+							</select>
+							<input type="date" id="attDate" onchange="renderStudentAttendance()" aria-label="Attendance Date">
+							<button type="button" class="acad-btn-outline" onclick="markAllStudents('Present')">Mark All Present</button>
+							<button type="button" class="acad-btn-forest" onclick="submitStudentAttendance()">Submit Attendance</button>
+						</div>
+
+						<div class="tp-att-summary">
+							<div class="tp-att-counters">
+								<span>Total: <strong id="attCountTotal">0</strong></span>
+								<span style="color:#15803d;">Present: <strong id="attCountPresent">0</strong></span>
+								<span style="color:#b91c1c;">Absent: <strong id="attCountAbsent">0</strong></span>
+								<span style="color:#b45309;">Late: <strong id="attCountLate">0</strong></span>
+							</div>
+							<span id="attSheetStatus" class="acc-status-badge pending">Not Submitted Yet</span>
+						</div>
+
+						<div class="acad-table-wrap">
+							<table class="acad-table">
+								<thead>
+									<tr>
+										<th>Roll</th>
+										<th>Student ID</th>
+										<th>Student Name</th>
+										<th>Group</th>
+										<th>Attendance Status</th>
+									</tr>
+								</thead>
+								<tbody id="studentAttendanceBody"></tbody>
+							</table>
+						</div>
+					</div>
+
+					<!-- Tab 2: My Attendance (Teacher Monthly Log) -->
+					<div id="attPanelSelf" style="display:none;">
+						<div class="acad-filter-bar">
+							<select id="selfAttMonth" onchange="renderSelfAttendance()" aria-label="Select Month">
+								<option value="2026-12" selected>December 2026</option>
+								<option value="2026-11">November 2026</option>
+							</select>
+						</div>
+
+						<div class="tp-att-summary">
+							<div class="tp-att-counters">
+								<span>Working Days: <strong id="selfDaysTotal">0</strong></span>
+								<span style="color:#15803d;">Present: <strong id="selfDaysPresent">0</strong></span>
+								<span style="color:#b45309;">Late: <strong id="selfDaysLate">0</strong></span>
+								<span style="color:#334155;">On Leave: <strong id="selfDaysLeave">0</strong></span>
+							</div>
+							<strong id="selfAttRate" style="color:#0A3622;">0% Attendance</strong>
+						</div>
+
+						<div class="acad-table-wrap">
+							<table class="acad-table">
+								<thead>
+									<tr>
+										<th>Date</th>
+										<th>Day</th>
+										<th>Check-In</th>
+										<th>Check-Out</th>
+										<th>Status</th>
+										<th>Remarks</th>
+									</tr>
+								</thead>
+								<tbody id="selfAttendanceBody"></tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== VIEW 4: EXAMS & MARKS (GPA 5.00 SCALE) ==================== -->
+			<section id="tpView-exams" style="display:none;" aria-label="Exams and Marks Entry">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Exams &amp; Marks Entry (GPA 5.00 Scale)</h2>
+							<p>Enter Written, MCQ, and Practical marks for each student. Total, Letter Grade, and GPA (5.00 scale) calculate automatically.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="submitExamMarks()">Save / Submit Marks</button>
+					</div>
+
+					<div class="acad-filter-bar">
+						<select id="examTerm" onchange="renderMarksTable()" aria-label="Select Exam Term">
+							<option value="Annual Final Examination 2026" selected>Annual Final Examination 2026</option>
+							<option value="Half-Yearly Examination 2026">Half-Yearly Examination 2026</option>
+							<option value="HSC Pre-Test Examination 2026">HSC Pre-Test Examination 2026</option>
+							<option value="Class Test — Term 2">Class Test &mdash; Term 2</option>
+						</select>
+						<select id="examClass" onchange="renderMarksTable()" aria-label="Select Exam Class">
+							<option value="Class 6">Class 6</option>
+							<option value="Class 7">Class 7</option>
+							<option value="Class 8">Class 8</option>
+							<option value="Class 9">Class 9</option>
+							<option value="Class 10" selected>Class 10</option>
+							<option value="Class 11">Class 11</option>
+							<option value="Class 12">Class 12</option>
+						</select>
+						<select id="examSection" onchange="renderMarksTable()" aria-label="Select Exam Section">
+							<option value="A" selected>Section A</option>
+							<option value="B">Section B</option>
+							<option value="C">Section C</option>
+						</select>
+						<select id="examSubject" onchange="renderMarksTable()" aria-label="Select Subject">
+							<option value="Physics" selected>Physics (50W / 25M / 25P)</option>
+							<option value="Chemistry">Chemistry (50W / 25M / 25P)</option>
+							<option value="Higher Mathematics">Higher Mathematics (50W / 25M / 25P)</option>
+							<option value="ICT">ICT (50W / 25M / 25P)</option>
+							<option value="Mathematics">Mathematics (70W / 30M / 0P)</option>
+							<option value="General Science">General Science (70W / 30M / 0P)</option>
+							<option value="English">English (100W / 0M / 0P)</option>
+						</select>
+					</div>
+
+					<div class="tp-att-summary">
+						<div class="tp-att-counters">
+							<span>Students: <strong id="marksCount">0</strong></span>
+							<span>Class Avg Total: <strong id="marksAvgTotal">0.0</strong></span>
+							<span>Class Avg GPA: <strong id="marksAvgGpa">0.00</strong></span>
+							<span style="color:#15803d;">Passed: <strong id="marksPassCount">0</strong></span>
+						</div>
+						<span id="marksSheetStatus" class="acc-status-badge pending">Draft &mdash; Pending Submission</span>
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Roll</th>
+									<th>Student Name</th>
+									<th class="hr-num-head" id="colWrittenHead">Written (50)</th>
+									<th class="hr-num-head" id="colMcqHead">MCQ (25)</th>
+									<th class="hr-num-head" id="colPracHead">Practical (25)</th>
+									<th class="hr-num-head">Total (100)</th>
+									<th>Letter Grade</th>
+									<th class="hr-num-head">GPA (5.00)</th>
+								</tr>
+							</thead>
+							<tbody id="marksEntryBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== VIEW 5: STUDY MATERIALS ==================== -->
+			<section id="tpView-materials" style="display:none;" aria-label="Study Materials">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Study Materials &amp; Homework Assignments</h2>
+							<p>Upload and manage class notes, syllabus PDFs, and homework assignments filtered by Class and Subject.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="openMaterialModal()">+ Upload Study Material</button>
+					</div>
+
+					<div class="acad-filter-bar">
+						<select id="matClassFilter" onchange="renderMaterials()" aria-label="Filter materials by class">
+							<option value="all">All Classes</option>
+							<option value="Class 6">Class 6</option>
+							<option value="Class 7">Class 7</option>
+							<option value="Class 8">Class 8</option>
+							<option value="Class 9">Class 9</option>
+							<option value="Class 10">Class 10</option>
+							<option value="Class 11">Class 11</option>
+							<option value="Class 12">Class 12</option>
+						</select>
+						<select id="matSubjectFilter" onchange="renderMaterials()" aria-label="Filter materials by subject">
+							<option value="all">All Subjects</option>
+							<option value="Physics">Physics</option>
+							<option value="Mathematics">Mathematics</option>
+							<option value="Higher Mathematics">Higher Mathematics</option>
+							<option value="General Science">General Science</option>
+							<option value="ICT">ICT</option>
+							<option value="Chemistry">Chemistry</option>
+						</select>
+						<select id="matTypeFilter" onchange="renderMaterials()" aria-label="Filter materials by type">
+							<option value="all">All Material Types</option>
+							<option value="Class Notes">Class Notes</option>
+							<option value="Syllabus PDF">Syllabus PDF</option>
+							<option value="Homework Assignment">Homework Assignment</option>
+						</select>
+						<input type="search" id="matSearch" oninput="renderMaterials()" placeholder="Search title, file name, or chapter..." aria-label="Search study materials">
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Title &amp; File</th>
+									<th>Type</th>
+									<th>Class</th>
+									<th>Subject</th>
+									<th>Uploaded On</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id="materialsTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== VIEW 6: LEAVE REQUESTS ==================== -->
+			<section id="tpView-leave" style="display:none;" aria-label="Leave Requests">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Apply for Casual / Medical Leave</h2>
+							<p>Submit a leave application to the Principal with dates and coverage details.</p>
+						</div>
+					</div>
+					<form id="leaveApplyForm" onsubmit="submitLeaveRequest(event)">
+						<div class="tp-leave-form-grid">
+							<div>
+								<label for="leaveType">Leave Type</label>
+								<select id="leaveType" required>
+									<option value="Casual Leave">Casual Leave</option>
+									<option value="Medical Leave">Medical Leave</option>
+									<option value="Earned Leave">Earned Leave</option>
+									<option value="Official Duty Leave">Official Duty Leave</option>
+								</select>
+							</div>
+							<div>
+								<label for="leaveFrom">From Date</label>
+								<input id="leaveFrom" type="date" required onchange="updateLeaveDaysHint()">
+							</div>
+							<div>
+								<label for="leaveTo">To Date</label>
+								<input id="leaveTo" type="date" required onchange="updateLeaveDaysHint()">
+							</div>
+							<div class="full">
+								<label for="leaveReason">Reason &amp; Class Coverage Note</label>
+								<textarea id="leaveReason" rows="2" placeholder="Describe the reason for leave and any substitute class arrangement..." required></textarea>
+							</div>
+						</div>
+						<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:12px;flex-wrap:wrap;">
+							<small id="leaveDaysHint" style="color:#475569;font-size:12px;">Select dates to calculate total leave days.</small>
+							<button type="submit" class="acad-btn-forest">Submit Leave Application</button>
+						</div>
+					</form>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>My Leave Status Tracking</h2>
+							<p>Track approval decisions from the Principal's office.</p>
+						</div>
+						<select id="leaveStatusFilter" onchange="renderLeaveRequests()" aria-label="Filter leave requests by status" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="all">All Statuses</option>
+							<option value="Pending">Pending</option>
+							<option value="Approved">Approved</option>
+							<option value="Rejected">Rejected</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Request ID</th>
+									<th>Leave Type</th>
+									<th>From Date</th>
+									<th>To Date</th>
+									<th>Days</th>
+									<th>Reason</th>
+									<th>Status</th>
+								</tr>
+							</thead>
+							<tbody id="leaveTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== VIEW 7: NOTICES & MEETINGS (READ-ONLY) ==================== -->
+			<section id="tpView-notices" style="display:none;" aria-label="Notices and Meetings for Teachers">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Official Notices &amp; Meetings (Teachers)</h2>
+							<p>Read-only institutional circulars and meeting schedules filtered for teachers and academic staff.</p>
+						</div>
+						<span class="acc-status-badge archived">Read-Only Feed</span>
+					</div>
+
+					<div class="acc-subtabs" role="tablist" aria-label="Teacher Notices and Meetings">
+						<button type="button" class="acc-subtab-btn active" id="tpCommTab-notices" onclick="setTeacherCommTab('notices')">Official Notices <span class="hr-cat-count" id="tpNoticeCount">(0)</span></button>
+						<button type="button" class="acc-subtab-btn" id="tpCommTab-meetings" onclick="setTeacherCommTab('meetings')">Meetings Schedule <span class="hr-cat-count" id="tpMeetingCount">(0)</span></button>
+					</div>
+
+					<div id="tpCommNotices">
+						<div class="acc-notice-list" id="teacherNoticeList"></div>
+					</div>
+					<div id="tpCommMeetings" style="display:none;">
+						<div class="acc-meeting-list" id="teacherMeetingList"></div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== VIEW 8: MY PROFILE & SECURITY ==================== -->
+			<section id="tpView-profile" style="display:none;" aria-label="My Profile and Security">
+				<div class="tp-profile-grid">
+					<!-- Personal & Academic Information -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Personal &amp; Academic Information</h2>
+								<p>Verified institutional profile. You may update your phone number and residential address below.</p>
+							</div>
+						</div>
+
+						<div class="tp-readonly-meta">
+							<div><span>Teacher ID</span><strong class="acad-mono" id="profTeacherId">TCH-2021-014</strong></div>
+							<div><span>Full Name</span><strong id="profName">Teacher</strong></div>
+							<div><span>Designation</span><strong id="profDesignation">Senior Assistant Teacher (Physics)</strong></div>
+							<div><span>Assigned Class Teacher</span><strong id="profClassRole">Class 10 &middot; Section A (Science)</strong></div>
+							<div><span>Subject Specialization</span><strong id="profSubjects">Physics, Higher Mathematics &amp; General Science</strong></div>
+							<div><span>Academic Qualification</span><strong id="profQualification">M.Sc. in Physics, B.Ed. (First Class)</strong></div>
+							<div><span>Joining Date</span><strong class="acad-mono" id="profJoining">2021-01-12</strong></div>
+							<div><span>Official Email</span><strong class="acad-mono" id="profEmail">teacher@project250.edu.bd</strong></div>
+						</div>
+
+						<form class="tp-form-stack" onsubmit="saveTeacherProfile(event)">
+							<div>
+								<label for="profPhone">Mobile Phone Number</label>
+								<input id="profPhone" type="tel" required placeholder="+880 17XX-XXXXXX">
+							</div>
+							<div>
+								<label for="profEmergency">Emergency Contact</label>
+								<input id="profEmergency" type="tel" placeholder="+880 18XX-XXXXXX">
+							</div>
+							<div>
+								<label for="profAddress">Present Residential Address</label>
+								<textarea id="profAddress" rows="2" required placeholder="House, Road, Area, City"></textarea>
+							</div>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Save Contact Information</button>
+							</div>
+						</form>
+					</div>
+
+					<!-- Dedicated Change Password Card -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Change Password &amp; Account Security</h2>
+								<p>Keep your teacher portal account protected with a strong password.</p>
+							</div>
+						</div>
+
+						<div id="pwFeedback" class="tp-pw-feedback" role="alert"></div>
+
+						<form id="changePasswordForm" class="tp-form-stack" onsubmit="handleChangePassword(event)">
+							<div>
+								<label for="pwCurrent">Current Password</label>
+								<input id="pwCurrent" type="password" autocomplete="current-password" placeholder="Enter current password" required>
+							</div>
+							<div>
+								<label for="pwNew">New Password</label>
+								<input id="pwNew" type="password" autocomplete="new-password" placeholder="Minimum 8 characters with letters &amp; numbers" required>
+							</div>
+							<div>
+								<label for="pwConfirm">Confirm New Password</label>
+								<input id="pwConfirm" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
+							</div>
+							<small id="pwLastUpdated" style="color:#64748b;font-size:12px;">Password status: Active</small>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Update Password</button>
+							</div>
+						</form>
+					</div>
+				</div>
+			</section>
+		</main>
 	</div>
 
-	<script src="js/api.js"></script>
+	<div class="acad-toast" id="tpToast" role="status" aria-live="polite"></div>
+
 	<script>
-		// Role Authorization Guard & Picture Display
-		const user = Auth.user();
-		if (!user || user.role !== 'teacher') {
-			alert('Access restricted to teachers only!');
-			location.href = 'teacher_login.html';
-		} else {
-			document.getElementById('teacherName').textContent = user.name || user.email;
+		const TP_STORE_KEY = 'p250_teacher_portal_v1';
+		const ACCOUNTS_SHARED_KEY = 'p250_accounts_meetings_v1';
 
-			// Profile Picture Setup
-			if (user.photo && user.photo.length > 50) {
-				const avatar = document.getElementById('teacherAvatar');
-				avatar.src = user.photo;
-				avatar.style.display = 'block';
-				document.getElementById('defaultAvatar').style.display = 'none';
+		const SECTION_META = {
+			dashboard: ['Teacher Dashboard', 'Project250 School & College · Daily class schedule, assigned responsibilities, pending marks, and upcoming meetings.'],
+			schedule: ['My Schedule & Work', 'Sunday–Thursday weekly teaching routine and official institutional committee duties.'],
+			attendance: ['Student Attendance & My Attendance', 'Mark daily class attendance with one-click toggles or review your monthly teacher attendance log.'],
+			exams: ['Exams & Marks Entry (GPA 5.00 Scale)', 'Record Written, MCQ, and Practical scores with automatic Letter Grade and 5.00 GPA calculation.'],
+			materials: ['Study Materials & Homework', 'Upload and organize class notes, syllabus PDFs, and homework assignments by Class and Subject.'],
+			leave: ['Leave Requests', 'Apply for Casual or Medical Leave and monitor approval status from the Principal.'],
+			notices: ['Notices & Meetings', 'Read-only official notices and meeting schedules curated for teachers.'],
+			profile: ['My Profile & Security', 'Review personal and academic details, update contact information, and change your account password.']
+		};
+
+		const SUBJECT_LIMITS = {
+			'Physics': { w: 50, m: 25, p: 25 },
+			'Chemistry': { w: 50, m: 25, p: 25 },
+			'Higher Mathematics': { w: 50, m: 25, p: 25 },
+			'ICT': { w: 50, m: 25, p: 25 },
+			'Mathematics': { w: 70, m: 30, p: 0 },
+			'General Science': { w: 70, m: 30, p: 0 },
+			'English': { w: 100, m: 0, p: 0 }
+		};
+
+		const WEEKLY_TIMETABLE = [
+			{ day: 'Sunday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 204' },
+			{ day: 'Sunday', period: '3rd Period', time: '10:05–10:50', className: 'Class 12', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
+			{ day: 'Sunday', period: '5th Period', time: '11:55–12:40', className: 'Class 9', section: 'A', group: 'Science', subject: 'Higher Mathematics', room: 'Room 201' },
+			{ day: 'Sunday', period: '6th Period', time: '12:45–01:30', className: 'Class 8', section: 'B', group: 'General', subject: 'General Science', room: 'Room 108' },
+
+			{ day: 'Monday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
+			{ day: 'Monday', period: '2nd Period', time: '09:20–10:05', className: 'Class 11', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 302' },
+			{ day: 'Monday', period: '4th Period', time: '11:05–11:50', className: 'Class 9', section: 'B', group: 'Science', subject: 'Physics', room: 'Room 203' },
+
+			{ day: 'Tuesday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Higher Mathematics', room: 'Room 204' },
+			{ day: 'Tuesday', period: '3rd Period', time: '10:05–10:50', className: 'Class 12', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 305' },
+			{ day: 'Tuesday', period: '5th Period', time: '11:55–12:40', className: 'Class 11', section: 'A', group: 'Science', subject: 'ICT', room: 'ICT Lab 2' },
+			{ day: 'Tuesday', period: '6th Period', time: '12:45–01:30', className: 'Class 7', section: 'A', group: 'General', subject: 'General Science', room: 'Room 104' },
+
+			{ day: 'Wednesday', period: '2nd Period', time: '09:20–10:05', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 204' },
+			{ day: 'Wednesday', period: '3rd Period', time: '10:05–10:50', className: 'Class 9', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
+			{ day: 'Wednesday', period: '5th Period', time: '11:55–12:40', className: 'Class 12', section: 'A', group: 'Science', subject: 'Higher Mathematics', room: 'Room 305' },
+
+			{ day: 'Thursday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 204' },
+			{ day: 'Thursday', period: '2nd Period', time: '09:20–10:05', className: 'Class 11', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
+			{ day: 'Thursday', period: '4th Period', time: '11:05–11:50', className: 'Class 8', section: 'B', group: 'General', subject: 'General Science', room: 'Room 108' }
+		];
+
+		const ASSIGNED_COMMITTEES = [
+			{
+				name: 'Class Teacher — Class 10 (Section A, Science)',
+				position: 'Class Teacher',
+				duties: 'Daily morning assembly attendance, guardian coordination, monthly progress report sign-off, and discipline mentoring for 42 students.',
+				authority: 'Principal',
+				status: 'Active'
+			},
+			{
+				name: 'Annual Examination Committee',
+				position: 'Member & Science Coordinator',
+				duties: 'Question paper moderation for Classes 9–12 Physics, practical lab viva scheduling, and answer script verification.',
+				authority: 'Exam Controller / Principal',
+				status: 'Active'
+			},
+			{
+				name: 'Project250 Science & Robotics Club',
+				position: 'Lead Moderator',
+				duties: 'Weekly Thursday afternoon lab mentoring and district science fair project supervision for Classes 7–12.',
+				authority: 'Principal',
+				status: 'Active'
+			},
+			{
+				name: 'Campus Library & Lab Safety Audit Panel',
+				position: 'Physics Lab Custodian',
+				duties: 'Quarterly calibration and inventory log of optical benches, meters, and laboratory safety equipment.',
+				authority: 'Office Admin & Principal',
+				status: 'Active'
 			}
-		}
+		];
 
-		function logout() {
-			Auth.clear();
-			location.href = 'index.html';
-		}
+		const SELF_ATTENDANCE_LOGS = {
+			'2026-12': [
+				{ date: '2026-12-02', day: 'Wednesday', checkIn: '08:08 AM', checkOut: '02:35 PM', status: 'Present', remarks: 'Regular academic schedule' },
+				{ date: '2026-12-01', day: 'Tuesday', checkIn: '08:12 AM', checkOut: '02:40 PM', status: 'Present', remarks: 'Exam committee briefing after 6th period' }
+			],
+			'2026-11': [
+				{ date: '2026-11-30', day: 'Monday', checkIn: '08:14 AM', checkOut: '02:30 PM', status: 'Present', remarks: 'Physics Lab 1 practical supervision' },
+				{ date: '2026-11-29', day: 'Sunday', checkIn: '08:09 AM', checkOut: '02:32 PM', status: 'Present', remarks: 'Morning assembly duty' },
+				{ date: '2026-11-26', day: 'Thursday', checkIn: '08:34 AM', checkOut: '02:45 PM', status: 'Late', remarks: 'Traffic delay (4 mins past grace window)' },
+				{ date: '2026-11-25', day: 'Wednesday', checkIn: '08:10 AM', checkOut: '02:30 PM', status: 'Present', remarks: 'Regular academic schedule' },
+				{ date: '2026-11-24', day: 'Tuesday', checkIn: '—', checkOut: '—', status: 'On Leave', remarks: 'Approved Casual Leave (LVR-2026-031)' },
+				{ date: '2026-11-23', day: 'Monday', checkIn: '08:07 AM', checkOut: '02:35 PM', status: 'Present', remarks: 'Regular academic schedule' },
+				{ date: '2026-11-22', day: 'Sunday', checkIn: '08:11 AM', checkOut: '02:30 PM', status: 'Present', remarks: 'Regular academic schedule' },
+				{ date: '2026-11-19', day: 'Thursday', checkIn: '08:13 AM', checkOut: '03:15 PM', status: 'Present', remarks: 'Science Club project review' }
+			]
+		};
 
-		async function loadTeacherData() {
-			try {
-				const summary = await api('/teacher/dashboard');
-				document.getElementById('statClasses').textContent = summary.assigned_classes || 0;
-				document.getElementById('statStudents').textContent = summary.assigned_students || 0;
-				document.getElementById('statToday').textContent = summary.today_classes || 0;
-				document.getElementById('statTasks').textContent = summary.pending_reviews || 0;
-			} catch (e) {
-				document.getElementById('statClasses').textContent = '0';
-				document.getElementById('statStudents').textContent = '0';
-				document.getElementById('statToday').textContent = '0';
+		const STUDENT_ROSTER_NAMES = [
+			'Arafat Hossain', 'Nusrat Jahan Mim', 'Tanvir Ahmed Chowdhury', 'Farhana Akter',
+			'Mehedi Hasan Rifat', 'Sadia Afrin Orpa', 'Mahmudul Hasan', 'Tasnim Tabassum',
+			'Rafiqul Islam Fahim', 'Maliha Rahman'
+		];
+
+		const DEFAULT_MATERIALS = [
+			{
+				id: 'MAT-01',
+				title: 'Chapter 7: Waves & Sound — Formula Sheet and Board Practice Problems',
+				type: 'Class Notes',
+				className: 'Class 10',
+				subject: 'Physics',
+				fileName: 'Class10_Physics_Ch7_Waves_Notes.pdf',
+				uploadedDate: '2026-12-01',
+				notes: 'Covers longitudinal waves, echo calculation, and 15 creative questions for Annual Final revision.'
+			},
+			{
+				id: 'MAT-02',
+				title: 'HSC Annual & Pre-Test Official Physics Practical Syllabus 2026',
+				type: 'Syllabus PDF',
+				className: 'Class 12',
+				subject: 'Physics',
+				fileName: 'HSC_2026_Physics_Practical_Syllabus.pdf',
+				uploadedDate: '2026-11-28',
+				notes: 'Includes Vernier calipers, spherometer, meter bridge, and optics viva checklist.'
+			},
+			{
+				id: 'MAT-03',
+				title: 'Homework Set #8: Quadratic Equations & Graph Plotting',
+				type: 'Homework Assignment',
+				className: 'Class 9',
+				subject: 'Higher Mathematics',
+				fileName: 'Class9_HigherMath_HW08.pdf',
+				uploadedDate: '2026-11-29',
+				notes: 'Submission deadline: Sunday, December 6 during 5th period.'
+			},
+			{
+				id: 'MAT-04',
+				title: 'Chapter 5: Acids, Bases & Indicators — Illustrated Summary',
+				type: 'Class Notes',
+				className: 'Class 8',
+				subject: 'General Science',
+				fileName: 'Class8_GenScience_Acids_Bases.pdf',
+				uploadedDate: '2026-11-25',
+				notes: 'Prepared for Section A & B revision ahead of Annual Final Examination.'
+			},
+			{
+				id: 'MAT-05',
+				title: 'Boolean Algebra & Logic Gates Practice Worksheet',
+				type: 'Homework Assignment',
+				className: 'Class 11',
+				subject: 'ICT',
+				fileName: 'Class11_ICT_LogicGates_Worksheet.pdf',
+				uploadedDate: '2026-11-30',
+				notes: 'Complete truth tables for NAND and NOR universal gate circuits.'
 			}
+		];
 
+		const DEFAULT_LEAVES = [
+			{
+				id: 'LVR-2026-031',
+				type: 'Casual Leave',
+				fromDate: '2026-11-24',
+				toDate: '2026-11-24',
+				days: 1,
+				reason: 'Personal family legal documentation; Mr. Kamal Hossain covered 1st period.',
+				status: 'Approved'
+			},
+			{
+				id: 'LVR-2026-026',
+				type: 'Medical Leave',
+				fromDate: '2026-10-12',
+				toDate: '2026-10-13',
+				days: 2,
+				reason: 'Seasonal viral fever with physician consultation note submitted to Office Admin.',
+				status: 'Approved'
+			},
+			{
+				id: 'LVR-2026-038',
+				type: 'Casual Leave',
+				fromDate: '2026-12-10',
+				toDate: '2026-12-10',
+				days: 1,
+				reason: 'Attending sibling convocation ceremony in Sylhet; morning period swap arranged.',
+				status: 'Pending'
+			}
+		];
+
+		const DEFAULT_TEACHER_NOTICES = [
+			{
+				id: 'TNTC-01',
+				refNo: 'P250/NTC/2026/142',
+				title: 'Annual Examination 2026 Seat Plan & Admit Card Collection Schedule',
+				audience: 'All Students & Staff',
+				date: '2026-12-01',
+				postedBy: 'Principal',
+				body: 'Admit cards for Annual Examinations (Classes 6 to 11) will be distributed from the Academic Office starting Sunday, December 6, 2026 between 09:00 AM and 02:00 PM.'
+			},
+			{
+				id: 'TNTC-02',
+				refNo: 'P250/NTC/2026/140',
+				title: 'Mandatory Question Paper Custody & Invigilation Briefing for Teachers',
+				audience: 'Teachers & Officers',
+				date: '2026-11-29',
+				postedBy: 'Principal',
+				body: 'All class teachers and hall invigilators are requested to attend the briefing in the Conference Hall regarding sealed question paper handover protocols and OMR script packing guidelines.'
+			},
+			{
+				id: 'TNTC-03',
+				refNo: 'P250/NTC/2026/137',
+				title: 'Deadline for Entering Annual Exam Marks in Teacher Portal',
+				audience: 'Teachers & Officers',
+				date: '2026-11-26',
+				postedBy: 'Principal',
+				body: 'Subject teachers must complete Written, MCQ, and Practical marks entry on the 5.00 GPA scale within 7 working days of each examination paper.'
+			}
+		];
+
+		const DEFAULT_TEACHER_MEETINGS = [
+			{
+				id: 'TMTG-01',
+				title: "Teachers' Council: Annual Exam Evaluation & Result Publishing Timeline",
+				category: "Teachers' Council",
+				date: '2026-12-09',
+				time: '14:15',
+				venue: 'Teachers Conference Hall (Block A)',
+				agenda: '1. Answer script distribution & moderation deadlines. 2. Class 10 & Class 12 board preparation remedial plan. 3. Assignment of invigilation reserve duties.',
+				status: 'Upcoming',
+				attachmentName: 'Teachers_Council_Exam_Schedule_Dec2026.docx',
+				minutesNotes: 'Principal will chair; all subject coordinators must bring syllabus completion reports.'
+			},
+			{
+				id: 'TMTG-02',
+				title: 'Admin, Accounts & Teaching Staff Operational Coordination',
+				category: 'Admin & Staff',
+				date: '2026-11-28',
+				time: '11:00',
+				venue: 'Principal Office Meeting Room',
+				agenda: '1. Exam week invigilation rotation. 2. Science lab practical schedule verification. 3. Timely submission of student progress reports.',
+				status: 'Completed',
+				attachmentName: 'Admin_Staff_Minutes_Nov28_2026.pdf',
+				minutesNotes: 'Resolved: Practical notebooks must be signed by subject teachers 3 days before exam start.'
+			}
+		];
+
+		const currentUser = Auth.user() || { name: 'Md. Mahmudur Rahman', email: 'teacher@project250.edu.bd', role: 'teacher' };
+		let state = loadState();
+		let currentSection = 'dashboard';
+
+		function loadState() {
 			try {
-				const classes = await api('/teacher/classes');
-				const tbody = document.getElementById('assignedClassesTable');
-				if (classes && classes.length > 0) {
-					tbody.innerHTML = classes.map(c => `
-            <tr>
-              <td><strong>${c.name}</strong></td>
-              <td>${c.section}</td>
-              <td><span style="background:#e0e7ff; color:#3730a3; padding:3px 8px; border-radius:4px; font-size:12px;">${c.subject || 'General'}</span></td>
-              <td>${c.student_count || 0}</td>
-              <td><a href="attendance.html" class="btn-action" style="text-decoration:none;">Attendance</a></td>
-            </tr>
-          `).join('');
-				} else {
-					tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b;">No classes assigned yet.</td></tr>';
+				const raw = localStorage.getItem(TP_STORE_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (parsed && typeof parsed === 'object') {
+						return {
+							attendanceSheets: parsed.attendanceSheets || {},
+							marksSheets: parsed.marksSheets || buildDefaultMarksSheets(),
+							materials: Array.isArray(parsed.materials) ? parsed.materials : DEFAULT_MATERIALS.map(m => ({ ...m })),
+							leaves: Array.isArray(parsed.leaves) ? parsed.leaves : DEFAULT_LEAVES.map(l => ({ ...l })),
+							profile: parsed.profile || defaultProfile(),
+							passwordMeta: parsed.passwordMeta || { lastUpdated: '2026-09-15', currentPass: '' }
+						};
+					}
 				}
-			} catch (e) {
-				document.getElementById('assignedClassesTable').innerHTML = '<tr><td colspan="5" style="text-align:center; color:#ef4444;">Could not load class records.</td></tr>';
+			} catch (e) { }
+			return {
+				attendanceSheets: {},
+				marksSheets: buildDefaultMarksSheets(),
+				materials: DEFAULT_MATERIALS.map(m => ({ ...m })),
+				leaves: DEFAULT_LEAVES.map(l => ({ ...l })),
+				profile: defaultProfile(),
+				passwordMeta: { lastUpdated: '2026-09-15', currentPass: '' }
+			};
+		}
+
+		function defaultProfile() {
+			return {
+				teacherId: 'TCH-2021-014',
+				name: currentUser.name || 'Md. Mahmudur Rahman',
+				designation: 'Senior Assistant Teacher (Physics)',
+				classRole: 'Class 10 · Section A (Science)',
+				subjects: 'Physics, Higher Mathematics & General Science',
+				qualification: 'M.Sc. in Physics, B.Ed. (First Class)',
+				joiningDate: '2021-01-12',
+				email: currentUser.email || 'teacher@project250.edu.bd',
+				phone: '+880 1714-552890',
+				emergency: '+880 1819-441023',
+				address: 'House 18, Road 4, Zindabazar Residential Area, Sylhet'
+			};
+		}
+
+		function buildDefaultMarksSheets() {
+			const key = 'Annual Final Examination 2026|Class 10|A|Physics';
+			const sampleRows = [
+				{ roll: '1001', w: 44, m: 23, p: 24 },
+				{ roll: '1002', w: 39, m: 21, p: 23 },
+				{ roll: '1003', w: 34, m: 18, p: 22 },
+				{ roll: '1004', w: 46, m: 24, p: 25 },
+				{ roll: '1005', w: 28, m: 15, p: 20 },
+				{ roll: '1006', w: 41, m: 20, p: 23 },
+				{ roll: '1007', w: 22, m: 12, p: 18 },
+				{ roll: '1008', w: 36, m: 19, p: 22 },
+				{ roll: '1009', w: 14, m: 8, p: 9 },
+				{ roll: '1010', w: 42, m: 22, p: 24 }
+			];
+			const scores = {};
+			sampleRows.forEach(r => { scores[r.roll] = { w: r.w, m: r.m, p: r.p }; });
+			return {
+				[key]: { submitted: false, updatedAt: '', scores }
+			};
+		}
+
+		function saveState() {
+			try { localStorage.setItem(TP_STORE_KEY, JSON.stringify(state)); } catch (e) { }
+		}
+
+		function showToast(msg) {
+			const el = $('tpToast');
+			el.textContent = msg;
+			el.classList.add('show');
+			clearTimeout(el._timer);
+			el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+		}
+
+		function fmtTime12(hhmm) {
+			if (!hhmm || !hhmm.includes(':')) return hhmm || '—';
+			const parts = hhmm.split(':');
+			let h = parseInt(parts[0], 10);
+			const m = parts[1];
+			const ampm = h >= 12 ? 'PM' : 'AM';
+			h = h % 12 || 12;
+			return `${String(h).padStart(2, '0')}:${m} ${ampm}`;
+		}
+
+		/* ================= NAVIGATION ================= */
+		function switchSection(sectionKey) {
+			if (!SECTION_META[sectionKey]) sectionKey = 'dashboard';
+			currentSection = sectionKey;
+
+			Object.keys(SECTION_META).forEach(k => {
+				const nav = $('tpNav-' + k);
+				const view = $('tpView-' + k);
+				if (nav) nav.classList.toggle('active', k === sectionKey);
+				if (view) view.style.display = k === sectionKey ? '' : 'none';
+			});
+
+			$('pageHeading').textContent = SECTION_META[sectionKey][0];
+			$('pageSubheading').textContent = SECTION_META[sectionKey][1];
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+
+		/* ================= TEACHER IDENTITY & DASHBOARD ================= */
+		function hydrateHeader() {
+			const displayName = state.profile.name || currentUser.name || 'Teacher';
+			$('sidebarTeacherName').textContent = displayName;
+			$('sidebarTeacherRole').textContent = state.profile.designation || 'Teacher';
+			$('headerTeacherName').textContent = displayName;
+			$('headerTeacherMeta').textContent = state.profile.classRole || 'Class Teacher';
+
+			const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('') || 'TR';
+			$('teacherAvatarInitials').textContent = initials;
+
+			if (currentUser.photo && currentUser.photo.length > 50) {
+				$('teacherAvatarImg').src = currentUser.photo;
+				$('teacherAvatarImg').style.display = 'block';
+				$('teacherAvatarInitials').style.display = 'none';
 			}
 		}
 
-		loadTeacherData();
+		function getDefaultWeekday() {
+			const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+			const todayName = names[new Date().getDay()];
+			return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'].includes(todayName) ? todayName : 'Sunday';
+		}
+
+		function countPendingMarksSheets() {
+			const expectedKeys = [
+				'Annual Final Examination 2026|Class 10|A|Physics',
+				'Annual Final Examination 2026|Class 12|A|Physics',
+				'Annual Final Examination 2026|Class 9|A|Higher Mathematics'
+			];
+			let pending = 0;
+			expectedKeys.forEach(k => {
+				if (!state.marksSheets[k] || !state.marksSheets[k].submitted) pending++;
+			});
+			return pending;
+		}
+
+		function renderDashboardKPIs() {
+			const day = $('dashDaySelect').value || getDefaultWeekday();
+			const todayPeriods = WEEKLY_TIMETABLE.filter(p => p.day === day);
+			$('kpiTodayClasses').textContent = todayPeriods.length;
+			$('kpiTodayDayLabel').textContent = `${day} · ${todayPeriods.length} scheduled period${todayPeriods.length === 1 ? '' : 's'}`;
+			$('kpiClassTeacher').textContent = state.profile.classRole.split('(')[0].trim();
+
+			const pendingCount = countPendingMarksSheets();
+			$('kpiPendingMarks').textContent = pendingCount;
+			$('kpiPendingMarksSub').textContent = pendingCount === 0
+				? 'All assigned exam sheets submitted'
+				: `${pendingCount} exam sheet${pendingCount === 1 ? '' : 's'} awaiting final submission`;
+
+			const meetings = getTeacherMeetings();
+			const upcoming = meetings.filter(m => m.status === 'Upcoming').length;
+			$('kpiUpcomingMeetings').textContent = upcoming;
+		}
+
+		function renderDashboardSchedule() {
+			const day = $('dashDaySelect').value;
+			const list = WEEKLY_TIMETABLE.filter(p => p.day === day);
+			const el = $('dashScheduleList');
+			if (!list.length) {
+				el.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">No classes scheduled on this day.</div>';
+			} else {
+				el.innerHTML = list.map(p => `
+					<div class="tp-period-row">
+						<div class="tp-period-time">${esc(p.time)}</div>
+						<div class="tp-period-info">
+							<strong>${esc(p.subject)} &mdash; ${esc(p.className)} (Section ${esc(p.section)})</strong>
+							<small>${esc(p.period)} &middot; ${esc(p.group)} Group</small>
+						</div>
+						<span class="tp-period-room">${esc(p.room)}</span>
+					</div>`).join('');
+			}
+			renderDashboardKPIs();
+		}
+
+		function renderCommittees() {
+			$('dashCommitteeList').innerHTML = ASSIGNED_COMMITTEES.slice(0, 3).map(c => `
+				<div class="tp-committee-item">
+					<div class="tp-committee-head">
+						<strong>${esc(c.name)}</strong>
+						<span class="acc-status-badge approved">${esc(c.position)}</span>
+					</div>
+					<p>${esc(c.duties)}</p>
+				</div>`).join('');
+
+			$('fullTimetableBody').innerHTML = WEEKLY_TIMETABLE.map(p => `
+				<tr>
+					<td><strong>${esc(p.day)}</strong></td>
+					<td class="acad-mono">${esc(p.period)} (${esc(p.time)})</td>
+					<td><strong>${esc(p.className)}</strong> &middot; Section ${esc(p.section)}</td>
+					<td>${esc(p.group)}</td>
+					<td>${esc(p.subject)}</td>
+					<td>${esc(p.room)}</td>
+				</tr>`).join('');
+
+			$('fullCommitteeBody').innerHTML = ASSIGNED_COMMITTEES.map(c => `
+				<tr>
+					<td><strong>${esc(c.name)}</strong></td>
+					<td>${esc(c.position)}</td>
+					<td>${esc(c.duties)}</td>
+					<td>${esc(c.authority)}</td>
+					<td><span class="acc-status-badge approved">${esc(c.status)}</span></td>
+				</tr>`).join('');
+		}
+
+		/* ================= STUDENT ATTENDANCE & MY ATTENDANCE ================= */
+		function setAttendanceSubTab(tab) {
+			$('attSubTab-students').classList.toggle('active', tab === 'students');
+			$('attSubTab-self').classList.toggle('active', tab === 'self');
+			$('attPanelStudents').style.display = tab === 'students' ? '' : 'none';
+			$('attPanelSelf').style.display = tab === 'self' ? '' : 'none';
+		}
+
+		function getRosterForClass(className, section) {
+			const classNum = parseInt(className.replace(/\D/g, ''), 10) || 10;
+			const secOffset = section === 'B' ? 20 : (section === 'C' ? 40 : 0);
+			const groupName = classNum <= 8 ? 'General' : (section === 'A' ? 'Science' : (section === 'B' ? 'Business Studies' : 'Humanities'));
+			return STUDENT_ROSTER_NAMES.map((name, idx) => {
+				const rollNum = classNum * 100 + secOffset + idx + 1;
+				return {
+					roll: String(rollNum),
+					studentId: `P250-${classNum}${section}-${String(idx + 1).padStart(2, '0')}`,
+					name,
+					group: groupName
+				};
+			});
+		}
+
+		function getAttendanceKey() {
+			return `${$('attClass').value}|${$('attSection').value}|${$('attDate').value}`;
+		}
+
+		function ensureAttendanceSheet() {
+			const key = getAttendanceKey();
+			const roster = getRosterForClass($('attClass').value, $('attSection').value);
+			if (!state.attendanceSheets[key]) {
+				const records = {};
+				roster.forEach(s => { records[s.roll] = 'Present'; });
+				state.attendanceSheets[key] = { submitted: false, submittedAt: '', records };
+			}
+			return { key, roster, sheet: state.attendanceSheets[key] };
+		}
+
+		function renderStudentAttendance() {
+			const { roster, sheet } = ensureAttendanceSheet();
+			let present = 0, absent = 0, late = 0;
+
+			$('studentAttendanceBody').innerHTML = roster.map(s => {
+				const st = sheet.records[s.roll] || 'Present';
+				if (st === 'Present') present++;
+				else if (st === 'Absent') absent++;
+				else if (st === 'Late') late++;
+
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(s.roll)}</strong></td>
+					<td class="acad-mono">${esc(s.studentId)}</td>
+					<td><strong>${esc(s.name)}</strong></td>
+					<td>${esc(s.group)}</td>
+					<td>
+						<div class="tp-att-toggle" role="group" aria-label="Attendance for ${esc(s.name)}">
+							<button type="button" class="tp-att-btn${st === 'Present' ? ' active-present' : ''}" onclick="setStudentStatus('${esc(s.roll)}','Present')">Present</button>
+							<button type="button" class="tp-att-btn${st === 'Absent' ? ' active-absent' : ''}" onclick="setStudentStatus('${esc(s.roll)}','Absent')">Absent</button>
+							<button type="button" class="tp-att-btn${st === 'Late' ? ' active-late' : ''}" onclick="setStudentStatus('${esc(s.roll)}','Late')">Late</button>
+						</div>
+					</td>
+				</tr>`;
+			}).join('');
+
+			$('attCountTotal').textContent = roster.length;
+			$('attCountPresent').textContent = present;
+			$('attCountAbsent').textContent = absent;
+			$('attCountLate').textContent = late;
+
+			const badge = $('attSheetStatus');
+			if (sheet.submitted) {
+				badge.className = 'acc-status-badge approved';
+				badge.textContent = `Submitted (${sheet.submittedAt})`;
+			} else {
+				badge.className = 'acc-status-badge pending';
+				badge.textContent = 'Draft — Not Submitted';
+			}
+		}
+
+		function setStudentStatus(roll, status) {
+			const { sheet } = ensureAttendanceSheet();
+			sheet.records[roll] = status;
+			sheet.submitted = false;
+			renderStudentAttendance();
+		}
+
+		function markAllStudents(status) {
+			const { roster, sheet } = ensureAttendanceSheet();
+			roster.forEach(s => { sheet.records[s.roll] = status; });
+			sheet.submitted = false;
+			renderStudentAttendance();
+			showToast(`All students marked ${status}. Click Submit Attendance to save.`);
+		}
+
+		function submitStudentAttendance() {
+			const { sheet } = ensureAttendanceSheet();
+			sheet.submitted = true;
+			sheet.submittedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+			saveState();
+			renderStudentAttendance();
+			showToast(`Attendance submitted for ${$('attClass').value} (Section ${$('attSection').value}) on ${$('attDate').value}.`);
+		}
+
+		function renderSelfAttendance() {
+			const monthKey = $('selfAttMonth').value;
+			const logs = SELF_ATTENDANCE_LOGS[monthKey] || [];
+			const total = logs.length;
+			const present = logs.filter(l => l.status === 'Present').length;
+			const late = logs.filter(l => l.status === 'Late').length;
+			const leave = logs.filter(l => l.status === 'On Leave').length;
+			const rate = total ? Math.round(((present + late) / total) * 100) : 0;
+
+			$('selfDaysTotal').textContent = total;
+			$('selfDaysPresent').textContent = present;
+			$('selfDaysLate').textContent = late;
+			$('selfDaysLeave').textContent = leave;
+			$('selfAttRate').textContent = `${rate}% Attendance Rate`;
+
+			$('selfAttendanceBody').innerHTML = logs.map(l => {
+				const cls = l.status === 'Present' ? 'approved' : (l.status === 'Late' ? 'pending' : 'archived');
+				return `<tr>
+					<td class="acad-mono">${esc(l.date)}</td>
+					<td>${esc(l.day)}</td>
+					<td class="acad-mono">${esc(l.checkIn)}</td>
+					<td class="acad-mono">${esc(l.checkOut)}</td>
+					<td><span class="acc-status-badge ${cls}">${esc(l.status)}</span></td>
+					<td>${esc(l.remarks)}</td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= EXAMS & MARKS ENTRY (GPA 5.00 SCALE) ================= */
+		function calcGradeAndGpa(total) {
+			const t = Number(total) || 0;
+			if (t >= 80) return { grade: 'A+', gpa: 5.00 };
+			if (t >= 70) return { grade: 'A', gpa: 4.00 };
+			if (t >= 60) return { grade: 'A-', gpa: 3.50 };
+			if (t >= 50) return { grade: 'B', gpa: 3.00 };
+			if (t >= 40) return { grade: 'C', gpa: 2.00 };
+			if (t >= 33) return { grade: 'D', gpa: 1.00 };
+			return { grade: 'F', gpa: 0.00 };
+		}
+
+		function getMarksKey() {
+			return `${$('examTerm').value}|${$('examClass').value}|${$('examSection').value}|${$('examSubject').value}`;
+		}
+
+		function ensureMarksSheet() {
+			const key = getMarksKey();
+			const roster = getRosterForClass($('examClass').value, $('examSection').value);
+			const subject = $('examSubject').value;
+			const lim = SUBJECT_LIMITS[subject] || { w: 70, m: 30, p: 0 };
+
+			if (!state.marksSheets[key]) {
+				const scores = {};
+				roster.forEach((s, i) => {
+					const w = Math.min(lim.w, Math.max(0, Math.round(lim.w * (0.62 + ((i * 7) % 30) / 100))));
+					const m = lim.m > 0 ? Math.min(lim.m, Math.max(0, Math.round(lim.m * (0.65 + ((i * 5) % 28) / 100)))) : 0;
+					const p = lim.p > 0 ? Math.min(lim.p, Math.max(0, Math.round(lim.p * (0.78 + ((i * 3) % 20) / 100)))) : 0;
+					scores[s.roll] = { w, m, p };
+				});
+				state.marksSheets[key] = { submitted: false, updatedAt: '', scores };
+			}
+			return { key, roster, lim, sheet: state.marksSheets[key] };
+		}
+
+		function renderMarksTable() {
+			const { roster, lim, sheet } = ensureMarksSheet();
+			$('colWrittenHead').textContent = `Written (${lim.w})`;
+			$('colMcqHead').textContent = `MCQ (${lim.m})`;
+			$('colPracHead').textContent = `Practical (${lim.p})`;
+
+			$('marksEntryBody').innerHTML = roster.map(s => {
+				const sc = sheet.scores[s.roll] || { w: 0, m: 0, p: 0 };
+				const w = Math.min(lim.w, Math.max(0, Number(sc.w) || 0));
+				const m = lim.m > 0 ? Math.min(lim.m, Math.max(0, Number(sc.m) || 0)) : 0;
+				const p = lim.p > 0 ? Math.min(lim.p, Math.max(0, Number(sc.p) || 0)) : 0;
+				const total = w + m + p;
+				const { grade, gpa } = calcGradeAndGpa(total);
+				const failCls = grade === 'F' ? ' fail' : '';
+
+				return `<tr data-roll="${esc(s.roll)}">
+					<td class="acad-mono"><strong>${esc(s.roll)}</strong></td>
+					<td><strong>${esc(s.name)}</strong></td>
+					<td class="hr-num">
+						<input type="number" class="tp-mark-input" min="0" max="${lim.w}" value="${w}" aria-label="Written marks for ${esc(s.name)}" oninput="onMarkInput('${esc(s.roll)}','w',this)">
+					</td>
+					<td class="hr-num">
+						<input type="number" class="tp-mark-input" min="0" max="${lim.m}" value="${m}" ${lim.m === 0 ? 'disabled' : ''} aria-label="MCQ marks for ${esc(s.name)}" oninput="onMarkInput('${esc(s.roll)}','m',this)">
+					</td>
+					<td class="hr-num">
+						<input type="number" class="tp-mark-input" min="0" max="${lim.p}" value="${p}" ${lim.p === 0 ? 'disabled' : ''} aria-label="Practical marks for ${esc(s.name)}" oninput="onMarkInput('${esc(s.roll)}','p',this)">
+					</td>
+					<td class="hr-num"><strong id="mkTotal-${esc(s.roll)}">${total}</strong></td>
+					<td><span id="mkGrade-${esc(s.roll)}" class="tp-grade-pill${failCls}">${grade}</span></td>
+					<td class="hr-num"><strong id="mkGpa-${esc(s.roll)}">${gpa.toFixed(2)}</strong></td>
+				</tr>`;
+			}).join('');
+
+			updateMarksSummary();
+		}
+
+		function onMarkInput(roll, field, inputEl) {
+			const { lim, sheet } = ensureMarksSheet();
+			const maxVal = field === 'w' ? lim.w : (field === 'm' ? lim.m : lim.p);
+			let num = parseInt(inputEl.value, 10);
+			if (isNaN(num) || num < 0) num = 0;
+			if (num > maxVal) {
+				num = maxVal;
+				inputEl.value = String(maxVal);
+			}
+			if (!sheet.scores[roll]) sheet.scores[roll] = { w: 0, m: 0, p: 0 };
+			sheet.scores[roll][field] = num;
+			sheet.submitted = false;
+
+			const sc = sheet.scores[roll];
+			const total = (Number(sc.w) || 0) + (lim.m > 0 ? (Number(sc.m) || 0) : 0) + (lim.p > 0 ? (Number(sc.p) || 0) : 0);
+			const { grade, gpa } = calcGradeAndGpa(total);
+
+			const tEl = $('mkTotal-' + roll);
+			const gEl = $('mkGrade-' + roll);
+			const pEl = $('mkGpa-' + roll);
+			if (tEl) tEl.textContent = total;
+			if (gEl) {
+				gEl.textContent = grade;
+				gEl.className = 'tp-grade-pill' + (grade === 'F' ? ' fail' : '');
+			}
+			if (pEl) pEl.textContent = gpa.toFixed(2);
+
+			updateMarksSummary();
+		}
+
+		function updateMarksSummary() {
+			const { roster, lim, sheet } = ensureMarksSheet();
+			let sumTotal = 0;
+			let sumGpa = 0;
+			let passCount = 0;
+
+			roster.forEach(s => {
+				const sc = sheet.scores[s.roll] || { w: 0, m: 0, p: 0 };
+				const total = (Number(sc.w) || 0) + (lim.m > 0 ? (Number(sc.m) || 0) : 0) + (lim.p > 0 ? (Number(sc.p) || 0) : 0);
+				const { grade, gpa } = calcGradeAndGpa(total);
+				sumTotal += total;
+				sumGpa += gpa;
+				if (grade !== 'F') passCount++;
+			});
+
+			const n = roster.length || 1;
+			$('marksCount').textContent = roster.length;
+			$('marksAvgTotal').textContent = (sumTotal / n).toFixed(1);
+			$('marksAvgGpa').textContent = (sumGpa / n).toFixed(2);
+			$('marksPassCount').textContent = `${passCount} / ${roster.length}`;
+
+			const badge = $('marksSheetStatus');
+			if (sheet.submitted) {
+				badge.className = 'acc-status-badge approved';
+				badge.textContent = `Submitted (${sheet.updatedAt})`;
+			} else {
+				badge.className = 'acc-status-badge pending';
+				badge.textContent = 'Draft — Pending Submission';
+			}
+		}
+
+		function submitExamMarks() {
+			const { sheet } = ensureMarksSheet();
+			sheet.submitted = true;
+			sheet.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+			saveState();
+			updateMarksSummary();
+			renderDashboardKPIs();
+			showToast(`Marks saved & submitted for ${$('examClass').value} (${$('examSection').value}) — ${$('examSubject').value}.`);
+		}
+
+		/* ================= STUDY MATERIALS ================= */
+		function renderMaterials() {
+			const clsF = $('matClassFilter').value;
+			const subF = $('matSubjectFilter').value;
+			const typeF = $('matTypeFilter').value;
+			const q = $('matSearch').value.trim().toLowerCase();
+
+			const rows = state.materials
+				.filter(m => {
+					if (clsF !== 'all' && m.className !== clsF) return false;
+					if (subF !== 'all' && m.subject !== subF) return false;
+					if (typeF !== 'all' && m.type !== typeF) return false;
+					if (q) {
+						const hay = `${m.title} ${m.fileName} ${m.subject} ${m.className} ${m.notes || ''}`.toLowerCase();
+						if (!hay.includes(q)) return false;
+					}
+					return true;
+				})
+				.sort((a, b) => (b.uploadedDate || '').localeCompare(a.uploadedDate || ''));
+
+			const tbody = $('materialsTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No study materials match the selected Class and Subject filters.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(m => `
+				<tr>
+					<td>
+						<strong>${esc(m.title)}</strong>
+						<span class="hr-shift-sub">${esc(m.fileName)}${m.notes ? ' · ' + esc(m.notes) : ''}</span>
+					</td>
+					<td><span class="acc-cert-type">${esc(m.type)}</span></td>
+					<td>${esc(m.className)}</td>
+					<td>${esc(m.subject)}</td>
+					<td class="acad-mono">${esc(m.uploadedDate)}</td>
+					<td>
+						<div class="sec-btn-row">
+							<button type="button" class="acad-btn-outline" onclick="downloadMaterialInfo('${esc(m.id)}')">Download</button>
+							<button type="button" class="acc-btn-reject" onclick="deleteMaterial('${esc(m.id)}')">Remove</button>
+						</div>
+					</td>
+				</tr>`).join('');
+		}
+
+		function openMaterialModal() {
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div class="full">
+						<label for="matTitle">Material Title</label>
+						<input id="matTitle" name="title" placeholder="e.g., Chapter 9: Light & Refraction Class Notes" required>
+					</div>
+					<div>
+						<label for="matType">Material Type</label>
+						<select id="matType" name="type" required>
+							<option value="Class Notes">Class Notes</option>
+							<option value="Syllabus PDF">Syllabus PDF</option>
+							<option value="Homework Assignment">Homework Assignment</option>
+						</select>
+					</div>
+					<div>
+						<label for="matClass">Class</label>
+						<select id="matClass" name="className" required>
+							<option value="Class 6">Class 6</option>
+							<option value="Class 7">Class 7</option>
+							<option value="Class 8">Class 8</option>
+							<option value="Class 9">Class 9</option>
+							<option value="Class 10" selected>Class 10</option>
+							<option value="Class 11">Class 11</option>
+							<option value="Class 12">Class 12</option>
+						</select>
+					</div>
+					<div>
+						<label for="matSubject">Subject</label>
+						<select id="matSubject" name="subject" required>
+							<option value="Physics">Physics</option>
+							<option value="Mathematics">Mathematics</option>
+							<option value="Higher Mathematics">Higher Mathematics</option>
+							<option value="General Science">General Science</option>
+							<option value="ICT">ICT</option>
+							<option value="Chemistry">Chemistry</option>
+						</select>
+					</div>
+					<div>
+						<label for="matFile">Attachment File (PDF / DOCX / PPTX)</label>
+						<input id="matFile" name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt">
+					</div>
+					<div class="full">
+						<label for="matNotes">Student Instructions / Due Date</label>
+						<textarea id="matNotes" name="notes" rows="2" placeholder="Optional chapter notes or homework submission instructions..."></textarea>
+					</div>
+				</div>`;
+
+			openModal('Upload Study Material', formHtml, async (data) => {
+				const fInput = $('matFile');
+				const pickedName = fInput && fInput.files && fInput.files[0]
+					? fInput.files[0].name
+					: `${data.className.replace(/\s+/g, '')}_${data.subject.replace(/\s+/g, '_')}_Material.pdf`;
+
+				const item = {
+					id: 'MAT-' + Date.now(),
+					title: data.title.trim(),
+					type: data.type,
+					className: data.className,
+					subject: data.subject,
+					fileName: pickedName,
+					uploadedDate: new Date().toISOString().slice(0, 10),
+					notes: (data.notes || '').trim()
+				};
+				state.materials.unshift(item);
+				saveState();
+				renderMaterials();
+				showToast(`Uploaded "${item.title}" for ${item.className}.`);
+			}, 'Upload Material');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function downloadMaterialInfo(id) {
+			const item = state.materials.find(m => m.id === id);
+			if (!item) return;
+			const content = [
+				'PROJECT250 SCHOOL & COLLEGE — STUDY MATERIAL SHEET',
+				'==================================================',
+				`Title:         ${item.title}`,
+				`Category:      ${item.type}`,
+				`Class:         ${item.className}`,
+				`Subject:       ${item.subject}`,
+				`File Name:     ${item.fileName}`,
+				`Uploaded Date: ${item.uploadedDate}`,
+				`Teacher:       ${state.profile.name}`,
+				'--------------------------------------------------',
+				'NOTES & INSTRUCTIONS:',
+				item.notes || 'Please review before the next scheduled class.'
+			].join('\n');
+			const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = item.fileName.replace(/\.[^.]+$/, '') + '_sheet.txt';
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+			showToast(`Downloaded study material sheet for ${item.className}.`);
+		}
+
+		function deleteMaterial(id) {
+			state.materials = state.materials.filter(m => m.id !== id);
+			saveState();
+			renderMaterials();
+			showToast('Study material removed.');
+		}
+
+		/* ================= LEAVE REQUESTS ================= */
+		function calcInclusiveDays(fromStr, toStr) {
+			if (!fromStr || !toStr) return 0;
+			const d1 = new Date(fromStr + 'T00:00:00');
+			const d2 = new Date(toStr + 'T00:00:00');
+			const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+			return diff;
+		}
+
+		function updateLeaveDaysHint() {
+			const f = $('leaveFrom').value;
+			const t = $('leaveTo').value;
+			const hint = $('leaveDaysHint');
+			if (!f || !t) {
+				hint.textContent = 'Select dates to calculate total leave days.';
+				return;
+			}
+			const days = calcInclusiveDays(f, t);
+			if (days <= 0) {
+				hint.textContent = 'To Date must be on or after From Date.';
+				hint.style.color = '#b91c1c';
+			} else {
+				hint.textContent = `Duration: ${days} day${days === 1 ? '' : 's'} (submitted to Principal for approval).`;
+				hint.style.color = '#0A3622';
+			}
+		}
+
+		function submitLeaveRequest(ev) {
+			ev.preventDefault();
+			const type = $('leaveType').value;
+			const fromDate = $('leaveFrom').value;
+			const toDate = $('leaveTo').value;
+			const reason = $('leaveReason').value.trim();
+			const days = calcInclusiveDays(fromDate, toDate);
+
+			if (days <= 0) {
+				showToast('To Date must be on or after From Date.');
+				return;
+			}
+
+			const req = {
+				id: `LVR-2026-0${40 + state.leaves.length}`,
+				type,
+				fromDate,
+				toDate,
+				days,
+				reason,
+				status: 'Pending'
+			};
+			state.leaves.unshift(req);
+			saveState();
+			$('leaveApplyForm').reset();
+			updateLeaveDaysHint();
+			renderLeaveRequests();
+			showToast(`Leave request ${req.id} submitted to Principal (${req.days} day${req.days === 1 ? '' : 's'}).`);
+		}
+
+		function renderLeaveRequests() {
+			const stF = $('leaveStatusFilter').value;
+			const rows = state.leaves.filter(l => stF === 'all' || l.status === stF);
+			const tbody = $('leaveTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No leave applications match this filter.</td></tr>';
+				return;
+			}
+			tbody.innerHTML = rows.map(l => {
+				const cls = (l.status || 'pending').toLowerCase();
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(l.id)}</strong></td>
+					<td>${esc(l.type)}</td>
+					<td class="acad-mono">${esc(l.fromDate)}</td>
+					<td class="acad-mono">${esc(l.toDate)}</td>
+					<td class="acad-mono">${esc(l.days)}</td>
+					<td>${esc(l.reason)}</td>
+					<td><span class="acc-status-badge ${cls}">${esc(l.status)}</span></td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= NOTICES & MEETINGS (READ-ONLY FOR TEACHERS) ================= */
+		function getTeacherNotices() {
+			try {
+				const raw = localStorage.getItem(ACCOUNTS_SHARED_KEY);
+				if (raw) {
+					const shared = JSON.parse(raw);
+					if (Array.isArray(shared.notices)) {
+						const filtered = shared.notices.filter(n =>
+							['Teachers & Officers', 'All Students & Staff'].includes(n.audience)
+						);
+						if (filtered.length) return filtered;
+					}
+				}
+			} catch (e) { }
+			return DEFAULT_TEACHER_NOTICES;
+		}
+
+		function getTeacherMeetings() {
+			try {
+				const raw = localStorage.getItem(ACCOUNTS_SHARED_KEY);
+				if (raw) {
+					const shared = JSON.parse(raw);
+					if (Array.isArray(shared.meetings)) {
+						const filtered = shared.meetings.filter(m =>
+							["Teachers' Council", 'Admin & Staff'].includes(m.category)
+						);
+						if (filtered.length) return filtered;
+					}
+				}
+			} catch (e) { }
+			return DEFAULT_TEACHER_MEETINGS;
+		}
+
+		function setTeacherCommTab(tab) {
+			$('tpCommTab-notices').classList.toggle('active', tab === 'notices');
+			$('tpCommTab-meetings').classList.toggle('active', tab === 'meetings');
+			$('tpCommNotices').style.display = tab === 'notices' ? '' : 'none';
+			$('tpCommMeetings').style.display = tab === 'meetings' ? '' : 'none';
+		}
+
+		function renderTeacherNoticesAndMeetings() {
+			const notices = getTeacherNotices().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+			const meetings = getTeacherMeetings().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+			$('tpNoticeCount').textContent = `(${notices.length})`;
+			$('tpMeetingCount').textContent = `(${meetings.length})`;
+
+			$('teacherNoticeList').innerHTML = notices.map(n => `
+				<article class="acc-notice-card">
+					<div>
+						<div class="acc-notice-meta">
+							<span class="acad-mono">${esc(n.refNo)}</span>
+							<span class="acc-meeting-cat">${esc(n.audience)}</span>
+						</div>
+						<h3>${esc(n.title)}</h3>
+						<p>${esc(n.body)}</p>
+					</div>
+					<div class="acc-notice-foot">
+						<span>Issued by <strong>${esc(n.postedBy)}</strong></span>
+						<span class="acad-mono">${esc(n.date)}</span>
+					</div>
+				</article>`).join('');
+
+			$('teacherMeetingList').innerHTML = meetings.map(m => {
+				const stCls = (m.status || 'upcoming').toLowerCase();
+				return `<article class="acc-meeting-card">
+					<div class="acc-meeting-date">
+						<strong>${esc(m.date)}</strong>
+						<span>${esc(fmtTime12(m.time))}</span>
+					</div>
+					<div class="acc-meeting-body">
+						<div class="acc-meeting-meta">
+							<span class="acc-meeting-cat">${esc(m.category)}</span>
+							<span class="acc-status-badge ${stCls}">${esc(m.status)}</span>
+							<span>Venue: <strong>${esc(m.venue)}</strong></span>
+						</div>
+						<h3>${esc(m.title)}</h3>
+						<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda)}</p>
+						${m.attachmentName ? `<div class="acc-attachment-bar"><span>Attachment: <strong>${esc(m.attachmentName)}</strong></span></div>` : ''}
+					</div>
+					<div class="acc-meeting-actions">
+						<span style="font-size:11px;color:#64748b;">Read-Only</span>
+					</div>
+				</article>`;
+			}).join('');
+		}
+
+		/* ================= MY PROFILE & SECURITY ================= */
+		function renderProfile() {
+			const p = state.profile;
+			$('profTeacherId').textContent = p.teacherId;
+			$('profName').textContent = p.name;
+			$('profDesignation').textContent = p.designation;
+			$('profClassRole').textContent = p.classRole;
+			$('profSubjects').textContent = p.subjects;
+			$('profQualification').textContent = p.qualification;
+			$('profJoining').textContent = p.joiningDate;
+			$('profEmail').textContent = p.email;
+			$('profPhone').value = p.phone || '';
+			$('profEmergency').value = p.emergency || '';
+			$('profAddress').value = p.address || '';
+
+			$('pwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated || '2026-09-15'}`;
+		}
+
+		function saveTeacherProfile(ev) {
+			ev.preventDefault();
+			state.profile.phone = $('profPhone').value.trim();
+			state.profile.emergency = $('profEmergency').value.trim();
+			state.profile.address = $('profAddress').value.trim();
+			saveState();
+			showToast('Contact phone and residential address updated.');
+		}
+
+		function handleChangePassword(ev) {
+			ev.preventDefault();
+			const curr = $('pwCurrent').value;
+			const next = $('pwNew').value;
+			const conf = $('pwConfirm').value;
+			const fb = $('pwFeedback');
+			fb.className = 'tp-pw-feedback';
+
+			if (!curr || curr.length < 4) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'Please enter your current password.';
+				return;
+			}
+			if (state.passwordMeta.currentPass && curr !== state.passwordMeta.currentPass) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'Current password does not match your saved password.';
+				return;
+			}
+			if (next.length < 8 || !/[A-Za-z]/.test(next) || !/[0-9]/.test(next)) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be at least 8 characters and include both letters and numbers.';
+				return;
+			}
+			if (next !== conf) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New Password and Confirm Password do not match.';
+				return;
+			}
+			if (next === curr) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be different from your current password.';
+				return;
+			}
+
+			state.passwordMeta.currentPass = next;
+			state.passwordMeta.lastUpdated = new Date().toISOString().slice(0, 10);
+			saveState();
+			$('changePasswordForm').reset();
+			$('pwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated}`;
+			fb.className = 'tp-pw-feedback ok';
+			fb.textContent = 'Password updated successfully for your Teacher Portal account.';
+			showToast('Account password updated successfully.');
+		}
+
+		/* ================= INITIALIZATION ================= */
+		function init() {
+			hydrateHeader();
+			$('dashDaySelect').value = getDefaultWeekday();
+			$('attDate').value = new Date().toISOString().slice(0, 10);
+			renderDashboardSchedule();
+			renderCommittees();
+			renderStudentAttendance();
+			renderSelfAttendance();
+			renderMarksTable();
+			renderMaterials();
+			renderLeaveRequests();
+			renderTeacherNoticesAndMeetings();
+			renderProfile();
+			renderDashboardKPIs();
+		}
+
+		init();
 	</script>
 </body>
 
