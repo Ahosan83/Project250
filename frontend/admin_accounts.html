@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Accounts, Funding, Paperwork &amp; Meetings - Project250 School &amp; College</title>
+	<link rel="stylesheet" href="css/style.css">
+	<script src="js/api.js"></script>
+	<script>
+		requireAuth();
+		const _u = Auth.user();
+		if (_u && _u.role !== 'admin') {
+			location.href = _u.role === 'student' ? 'attendance.html' : 'dashboard.html';
+		}
+	</script>
+</head>
+
+<body>
+	<div class="layout">
+		<aside id="sidebar"></aside>
+		<main class="acad-main">
+			<script>renderSidebar('admin_accounts')</script>
+
+			<div class="acad-topbar">
+				<div>
+					<h1>Accounts, Funding, Paperwork &amp; Meetings</h1>
+					<p>Project250 School &amp; College &middot; Institutional financial ledgers, exam accounts, grant tracking, official paperwork, student certificates, notices, and governance meetings.</p>
+				</div>
+				<div class="sec-btn-row">
+					<button type="button" class="acad-btn-forest" onclick="openTransactionModal()">+ Add Transaction / Funding Record</button>
+					<button type="button" class="acad-btn-outline" onclick="openMeetingModal()">+ Schedule Meeting</button>
+				</div>
+			</div>
+
+			<!-- Module Section Switcher -->
+			<div class="acad-tabs" role="tablist" aria-label="Accounts and Meetings Sections">
+				<button type="button" class="acad-tab-btn active" id="accTab-all" onclick="setAccView('all')">All Sections</button>
+				<button type="button" class="acad-tab-btn" id="accTab-accounts" onclick="setAccView('accounts')">1. Accounts &amp; Funding</button>
+				<button type="button" class="acad-tab-btn" id="accTab-paperwork" onclick="setAccView('paperwork')">2. Paperwork &amp; Certificates</button>
+				<button type="button" class="acad-tab-btn" id="accTab-meetings" onclick="setAccView('meetings')">3. Notices &amp; Meetings</button>
+			</div>
+
+			<!-- SECTION 1: Accounts, Exam Accounts & Funding -->
+			<section id="accSecAccounts" aria-label="Accounts, Exam Accounts and Funding">
+				<!-- Top Financial Summary Cards -->
+				<div class="acc-summary-grid">
+					<div class="acc-kpi-card income">
+						<span>Tuition Fee Collection</span>
+						<b id="kpiTuition">৳0</b>
+						<small id="kpiTuitionSub">0 cleared &amp; approved receipts</small>
+					</div>
+					<div class="acc-kpi-card">
+						<span>Exam Accounts Balance</span>
+						<b id="kpiExamBalance">৳0</b>
+						<small id="kpiExamSub">Exam fees less hall &amp; paper costs</small>
+					</div>
+					<div class="acc-kpi-card income">
+						<span>Govt / Donor Funding &amp; Grants</span>
+						<b id="kpiFunding">৳0</b>
+						<small id="kpiFundingSub">0 verified grant vouchers</small>
+					</div>
+					<div class="acc-kpi-card expense">
+						<span>Total Expenses (Payroll + Maintenance)</span>
+						<b id="kpiExpenses">৳0</b>
+						<small id="kpiExpensesSub">Payroll, utilities &amp; exam costs</small>
+					</div>
+					<div class="acc-kpi-card net">
+						<span>Net Institutional Balance</span>
+						<b id="kpiNetBalance">৳0</b>
+						<small id="kpiNetSub">Combined institutional treasury</small>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>1. Accounts, Exam Accounts &amp; Funding Ledger</h2>
+							<p>Track tuition collections, examination fees, question paper &amp; hall expenses, government grants, donor funding, and operational disbursements.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="openTransactionModal()">+ Add Transaction / Funding Record</button>
+					</div>
+
+					<!-- Tabbed Ledger Switcher -->
+					<div class="hr-filter-tabs" id="ledgerTabs" role="tablist" aria-label="Account Ledgers"></div>
+
+					<!-- Ledger Filters -->
+					<div class="acad-filter-bar">
+						<select id="ledgerTypeFilter" onchange="renderLedger()" aria-label="Filter by transaction type">
+							<option value="all">All Types</option>
+							<option value="Income">Income</option>
+							<option value="Expense">Expense</option>
+						</select>
+						<select id="ledgerStatusFilter" onchange="renderLedger()" aria-label="Filter by approval status">
+							<option value="all">All Statuses</option>
+							<option value="Cleared">Cleared</option>
+							<option value="Approved">Approved</option>
+							<option value="Pending">Pending</option>
+						</select>
+						<input type="search" id="ledgerSearch" oninput="renderLedger()" placeholder="Search by Voucher No, category, description, or approver..." aria-label="Search ledger entries">
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Date</th>
+									<th>Voucher No</th>
+									<th>Category</th>
+									<th>Description</th>
+									<th>Type</th>
+									<th class="hr-num-head">Amount</th>
+									<th>Approved By</th>
+									<th>Status</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id="ledgerTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- SECTION 2: Official Paperwork & Certificate Approvals -->
+			<section id="accSecPaperwork" aria-label="Official Paperwork and Certificate Approvals">
+				<div class="acc-split-grid">
+					<!-- Paperwork Tracker -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>2A. Official Paperwork Tracker</h2>
+								<p>Monitor Governing Body board approvals, annual audit reports, exam paper custody logs, and official correspondence.</p>
+							</div>
+							<button type="button" class="acad-btn-forest" onclick="openPaperworkModal()">+ Log Official Paperwork</button>
+						</div>
+
+						<div class="hr-filter-tabs" id="paperworkCategoryTabs" role="tablist" aria-label="Paperwork Categories"></div>
+
+						<div class="acad-filter-bar">
+							<select id="pwStatusFilter" onchange="renderPaperwork()" aria-label="Filter paperwork by status">
+								<option value="all">All Statuses</option>
+								<option value="Approved">Approved</option>
+								<option value="Pending">Pending</option>
+								<option value="Archived">Archived</option>
+							</select>
+							<input type="search" id="pwSearch" oninput="renderPaperwork()" placeholder="Search by title, reference no, or category..." aria-label="Search official paperwork">
+						</div>
+
+						<div class="acad-table-wrap">
+							<table class="acad-table">
+								<thead>
+									<tr>
+										<th>Title</th>
+										<th>Reference No</th>
+										<th>Category</th>
+										<th>Date</th>
+										<th>Status</th>
+										<th>Actions</th>
+									</tr>
+								</thead>
+								<tbody id="paperworkTableBody"></tbody>
+							</table>
+						</div>
+					</div>
+
+					<!-- Student Document Requests Queue -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>2B. Student Document Requests Queue</h2>
+								<p>Review, approve, or reject student applications for Transfer Certificate (TC), Testimonial, and Character Certificate.</p>
+							</div>
+							<div class="acad-filter-bar" style="margin-bottom:0;">
+								<select id="certTypeFilter" onchange="renderCertRequests()" aria-label="Filter by certificate type">
+									<option value="all">All Certificate Types</option>
+									<option value="Transfer Certificate (TC)">Transfer Certificate (TC)</option>
+									<option value="Testimonial">Testimonial</option>
+									<option value="Character Certificate">Character Certificate</option>
+								</select>
+								<select id="certStatusFilter" onchange="renderCertRequests()" aria-label="Filter by request status">
+									<option value="all">All Statuses</option>
+									<option value="Pending">Pending</option>
+									<option value="Approved">Approved</option>
+									<option value="Rejected">Rejected</option>
+								</select>
+							</div>
+						</div>
+
+						<div class="acad-table-wrap">
+							<table class="acad-table">
+								<thead>
+									<tr>
+										<th>Request ID</th>
+										<th>Student &amp; Class</th>
+										<th>Certificate Type</th>
+										<th>Applied Date</th>
+										<th>Reason / Remarks</th>
+										<th>Status</th>
+										<th>Actions</th>
+									</tr>
+								</thead>
+								<tbody id="certRequestsTableBody"></tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- SECTION 3: Notice Board & Meeting Information -->
+			<section id="accSecMeetings" aria-label="Notice Board and Meeting Information">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>3. Notice Board &amp; Meeting Information</h2>
+							<p>Publish official circulars for students and staff, and coordinate Governing Body, Teachers' Council, and administrative meetings.</p>
+						</div>
+						<div class="sec-btn-row">
+							<button type="button" class="acad-btn-outline" onclick="openNoticeModal()">+ Post Official Notice</button>
+							<button type="button" class="acad-btn-forest" onclick="openMeetingModal()">+ Schedule Meeting</button>
+						</div>
+					</div>
+
+					<!-- Two Tabs: Official Notices | Meeting Schedule -->
+					<div class="acc-subtabs" role="tablist" aria-label="Notices and Meetings Tabs">
+						<button type="button" class="acc-subtab-btn active" id="commTab-notices" onclick="setCommTab('notices')">Official Notices <span class="hr-cat-count" id="noticeTabCount">(0)</span></button>
+						<button type="button" class="acc-subtab-btn" id="commTab-meetings" onclick="setCommTab('meetings')">Meeting Schedule <span class="hr-cat-count" id="meetingTabCount">(0)</span></button>
+					</div>
+
+					<!-- Tab Panel 1: Official Notices -->
+					<div id="commPanelNotices">
+						<div class="acad-filter-bar">
+							<select id="noticeAudienceFilter" onchange="renderNotices()" aria-label="Filter notices by audience">
+								<option value="all">All Audiences</option>
+								<option value="All Students & Staff">All Students &amp; Staff</option>
+								<option value="Teachers & Officers">Teachers &amp; Officers</option>
+								<option value="Classes 9–12">Classes 9&ndash;12</option>
+								<option value="Governing Body">Governing Body</option>
+							</select>
+							<input type="search" id="noticeSearch" oninput="renderNotices()" placeholder="Search notices by title, reference no, or keyword..." aria-label="Search official notices">
+						</div>
+						<div class="acc-notice-list" id="noticeList"></div>
+					</div>
+
+					<!-- Tab Panel 2: Meeting Schedule -->
+					<div id="commPanelMeetings" style="display:none;">
+						<div class="acad-filter-bar">
+							<select id="meetingCatFilter" onchange="renderMeetings()" aria-label="Filter meetings by category">
+								<option value="all">All Meeting Categories</option>
+								<option value="Governing Body / Chairman Meeting">Governing Body / Chairman Meeting</option>
+								<option value="Teachers' Council">Teachers' Council</option>
+								<option value="Admin & Staff">Admin &amp; Staff</option>
+								<option value="Student Representatives">Student Representatives</option>
+							</select>
+							<select id="meetingStatusFilter" onchange="renderMeetings()" aria-label="Filter meetings by status">
+								<option value="all">All Statuses</option>
+								<option value="Upcoming">Upcoming</option>
+								<option value="Completed">Completed</option>
+							</select>
+							<input type="search" id="meetingSearch" oninput="renderMeetings()" placeholder="Search meetings by title, venue, or agenda..." aria-label="Search meetings">
+						</div>
+						<div class="acc-meeting-list" id="meetingList"></div>
+					</div>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<div class="acad-toast" id="accToast" role="status" aria-live="polite"></div>
+
+	<script>
+		const ACC_STORE_KEY = 'p250_accounts_meetings_v1';
+
+		const LEDGER_TABS = [
+			'General Accounts',
+			'Exam Accounts',
+			'Funding & Grants'
+		];
+
+		const LEDGER_CATEGORIES = [
+			'Tuition Fee',
+			'Exam Fee',
+			'Question Paper & Hall Cost',
+			'Govt Grant',
+			'Donor Funding',
+			'Utility/Maintenance',
+			'Staff Payroll'
+		];
+
+		const PAPERWORK_CATEGORIES = [
+			'All Documents',
+			'Board Approvals',
+			'Annual Audit Reports',
+			'Exam Paper Custody Logs',
+			'Official Letters'
+		];
+
+		const MEETING_CATEGORIES = [
+			'Governing Body / Chairman Meeting',
+			"Teachers' Council",
+			'Admin & Staff',
+			'Student Representatives'
+		];
+
+		const DEFAULT_TRANSACTIONS = [
+			{
+				id: 'TXN-01',
+				ledger: 'General Accounts',
+				date: '2026-12-01',
+				voucherNo: 'VCH-2026-0401',
+				category: 'Tuition Fee',
+				description: 'December monthly tuition fee collection — Classes 6 to 10 (Batch A)',
+				type: 'Income',
+				amount: 485000,
+				approvedBy: 'Principal',
+				status: 'Cleared'
+			},
+			{
+				id: 'TXN-02',
+				ledger: 'General Accounts',
+				date: '2026-12-01',
+				voucherNo: 'VCH-2026-0402',
+				category: 'Tuition Fee',
+				description: 'December monthly tuition fee collection — HSC Classes 11 & 12',
+				type: 'Income',
+				amount: 342000,
+				approvedBy: 'Principal',
+				status: 'Cleared'
+			},
+			{
+				id: 'TXN-03',
+				ledger: 'General Accounts',
+				date: '2026-11-30',
+				voucherNo: 'VCH-2026-0398',
+				category: 'Staff Payroll',
+				description: 'November institutional staff, officers & campus security payroll disbursement',
+				type: 'Expense',
+				amount: 518000,
+				approvedBy: 'Board Chairman',
+				status: 'Cleared'
+			},
+			{
+				id: 'TXN-04',
+				ledger: 'General Accounts',
+				date: '2026-11-28',
+				voucherNo: 'VCH-2026-0395',
+				category: 'Utility/Maintenance',
+				description: 'DESCO electricity bill, water pump servicing & Science Building generator fuel',
+				type: 'Expense',
+				amount: 64500,
+				approvedBy: 'Principal',
+				status: 'Approved'
+			},
+			{
+				id: 'TXN-05',
+				ledger: 'General Accounts',
+				date: '2026-12-02',
+				voucherNo: 'VCH-2026-0406',
+				category: 'Utility/Maintenance',
+				description: 'Classroom bench repairs & laboratory safety extinguisher refilling',
+				type: 'Expense',
+				amount: 28500,
+				approvedBy: 'Principal',
+				status: 'Pending'
+			},
+			{
+				id: 'TXN-06',
+				ledger: 'Exam Accounts',
+				date: '2026-11-25',
+				voucherNo: 'EXM-2026-0114',
+				category: 'Exam Fee',
+				description: 'Annual Final Examination fee collection — Classes 6 to 10 (610 students)',
+				type: 'Income',
+				amount: 274500,
+				approvedBy: 'Principal',
+				status: 'Cleared'
+			},
+			{
+				id: 'TXN-07',
+				ledger: 'Exam Accounts',
+				date: '2026-11-27',
+				voucherNo: 'EXM-2026-0118',
+				category: 'Exam Fee',
+				description: 'HSC Pre-Test & Year-Final exam registration fee — Classes 11 & 12',
+				type: 'Income',
+				amount: 168000,
+				approvedBy: 'Principal',
+				status: 'Cleared'
+			},
+			{
+				id: 'TXN-08',
+				ledger: 'Exam Accounts',
+				date: '2026-11-29',
+				voucherNo: 'EXM-2026-0121',
+				category: 'Question Paper & Hall Cost',
+				description: 'Confidential question paper offset printing, OMR answer scripts & seat-plan stickers',
+				type: 'Expense',
+				amount: 92400,
+				approvedBy: 'Principal',
+				status: 'Approved'
+			},
+			{
+				id: 'TXN-09',
+				ledger: 'Exam Accounts',
+				date: '2026-12-01',
+				voucherNo: 'EXM-2026-0124',
+				category: 'Question Paper & Hall Cost',
+				description: 'Exam hall invigilation refreshment, sealed steel trunks & script custody logistics',
+				type: 'Expense',
+				amount: 31200,
+				approvedBy: 'Principal',
+				status: 'Pending'
+			},
+			{
+				id: 'TXN-10',
+				ledger: 'Funding & Grants',
+				date: '2026-11-20',
+				voucherNo: 'FND-2026-0042',
+				category: 'Govt Grant',
+				description: 'Ministry of Education Secondary & Higher Secondary ICT Lab Development Grant (Q4)',
+				type: 'Income',
+				amount: 450000,
+				approvedBy: 'Board Chairman',
+				status: 'Cleared'
+			},
+			{
+				id: 'TXN-11',
+				ledger: 'Funding & Grants',
+				date: '2026-11-26',
+				voucherNo: 'FND-2026-0045',
+				category: 'Donor Funding',
+				description: 'Project250 Alumni Trust Merit Scholarship & Library Book Endowment Fund',
+				type: 'Income',
+				amount: 220000,
+				approvedBy: 'Board Chairman',
+				status: 'Cleared'
+			},
+			{
+				id: 'TXN-12',
+				ledger: 'Funding & Grants',
+				date: '2026-12-01',
+				voucherNo: 'FND-2026-0048',
+				category: 'Utility/Maintenance',
+				description: 'ICT Lab workstation UPS & optical fiber upgrade funded from Govt Grant',
+				type: 'Expense',
+				amount: 145000,
+				approvedBy: 'Board Chairman',
+				status: 'Approved'
+			}
+		];
+
+		const DEFAULT_PAPERWORK = [
+			{
+				id: 'PW-01',
+				title: 'Governing Body Resolution: FY 2026–27 Annual Institutional Budget Approval',
+				refNo: 'P250/GB/2026/088',
+				category: 'Board Approvals',
+				date: '2026-11-24',
+				status: 'Approved',
+				notes: 'Unanimously ratified by the Board Chairman and Governing Body members during the Q4 session.'
+			},
+			{
+				id: 'PW-02',
+				title: 'Chartered Accountant Statutory Annual Audit Report (FY 2025–26)',
+				refNo: 'P250/AUD/2026/019',
+				category: 'Annual Audit Reports',
+				date: '2026-11-18',
+				status: 'Approved',
+				notes: 'Clean audit opinion filed with Education Board and archived in institutional vault.'
+			},
+			{
+				id: 'PW-03',
+				title: 'Annual Exam Question Paper Vault Seal & Handover Custody Register (Classes 6–12)',
+				refNo: 'P250/EXM-CUS/2026/104',
+				category: 'Exam Paper Custody Logs',
+				date: '2026-12-01',
+				status: 'Pending',
+				notes: 'Awaiting Principal and Exam Controller dual-signature verification for Mathematics & Physics packets.'
+			},
+			{
+				id: 'PW-04',
+				title: 'Official Letter to Dhaka Education Board: HSC 2027 Science Lab Seat Enhancement',
+				refNo: 'P250/OFF/2026/312',
+				category: 'Official Letters',
+				date: '2026-11-29',
+				status: 'Pending',
+				notes: 'Drafted by Office Admin; pending final counter-signature by the Principal prior to dispatch.'
+			},
+			{
+				id: 'PW-05',
+				title: 'Board Approval: Solar Backup Procurement for Academic Building B',
+				refNo: 'P250/GB/2026/079',
+				category: 'Board Approvals',
+				date: '2026-10-15',
+				status: 'Archived',
+				notes: 'Installation completed and vendor handover certificate placed in permanent asset archive.'
+			},
+			{
+				id: 'PW-06',
+				title: 'Half-Yearly Exam Script Custody & Script Verification Closure Log',
+				refNo: 'P250/EXM-CUS/2026/062',
+				category: 'Exam Paper Custody Logs',
+				date: '2026-08-22',
+				status: 'Archived',
+				notes: 'All evaluated scripts verified and archived after result publication.'
+			}
+		];
+
+		const DEFAULT_CERT_REQUESTS = [
+			{
+				id: 'CERT-2026-101',
+				studentName: 'Tanvir Ahmed Chowdhury',
+				className: 'Class 10',
+				section: 'A',
+				group: 'Science',
+				roll: '1004',
+				certType: 'Transfer Certificate (TC)',
+				appliedDate: '2026-12-01',
+				reason: 'Guardian transferred to Chattogram; all tuition dues cleared through November.',
+				status: 'Pending'
+			},
+			{
+				id: 'CERT-2026-102',
+				studentName: 'Nusrat Jahan Mim',
+				className: 'Class 12',
+				section: 'A',
+				group: 'Science',
+				roll: '1209',
+				certType: 'Testimonial',
+				appliedDate: '2026-11-30',
+				reason: 'Required for HSC public examination board scholarship and merit portfolio.',
+				status: 'Pending'
+			},
+			{
+				id: 'CERT-2026-103',
+				studentName: 'Rafiqul Islam Fahim',
+				className: 'Class 11',
+				section: 'B',
+				group: 'Business Studies',
+				roll: '1122',
+				certType: 'Character Certificate',
+				appliedDate: '2026-11-29',
+				reason: 'National Debate Olympiad regional team verification.',
+				status: 'Approved'
+			},
+			{
+				id: 'CERT-2026-104',
+				studentName: 'Maliha Tabassum',
+				className: 'Class 9',
+				section: 'B',
+				group: 'Humanities',
+				roll: '915',
+				certType: 'Transfer Certificate (TC)',
+				appliedDate: '2026-11-27',
+				reason: 'Family relocation; pending library book clearance.',
+				status: 'Rejected'
+			},
+			{
+				id: 'CERT-2026-105',
+				studentName: 'Sadia Afrin Orpa',
+				className: 'Class 12',
+				section: 'B',
+				group: 'Business Studies',
+				roll: '1234',
+				certType: 'Character Certificate',
+				appliedDate: '2026-12-02',
+				reason: 'Required for District Youth Science & Commerce Fair participation.',
+				status: 'Pending'
+			}
+		];
+
+		const DEFAULT_NOTICES = [
+			{
+				id: 'NTC-01',
+				refNo: 'P250/NTC/2026/142',
+				title: 'Annual Examination 2026 Seat Plan & Admit Card Collection Schedule',
+				audience: 'All Students & Staff',
+				date: '2026-12-01',
+				postedBy: 'Principal',
+				body: 'Admit cards for Annual Examinations (Classes 6 to 11) will be distributed from the Academic Office starting Sunday, December 6, 2026 between 09:00 AM and 02:00 PM upon clearance of December tuition and exam fees.'
+			},
+			{
+				id: 'NTC-02',
+				refNo: 'P250/NTC/2026/140',
+				title: 'Mandatory Question Paper Custody & Invigilation Briefing for Teachers',
+				audience: 'Teachers & Officers',
+				date: '2026-11-29',
+				postedBy: 'Principal',
+				body: 'All class teachers and hall invigilators are requested to attend the briefing in the Conference Hall regarding sealed question paper handover protocols and OMR script packing guidelines.'
+			},
+			{
+				id: 'NTC-03',
+				refNo: 'P250/NTC/2026/138',
+				title: 'HSC Pre-Test Practical Examination Schedule (Physics, Chemistry, Biology & ICT)',
+				audience: 'Classes 9–12',
+				date: '2026-11-27',
+				postedBy: 'Office Admin',
+				body: 'Class 12 Science and Humanities (ICT) practical assessments will commence on December 14, 2026. Students must bring signed laboratory notebooks and college ID cards to their assigned labs.'
+			},
+			{
+				id: 'NTC-04',
+				refNo: 'P250/NTC/2026/135',
+				title: 'Q4 Institutional Audit Sign-Off & Grant Allocation Review Circular',
+				audience: 'Governing Body',
+				date: '2026-11-25',
+				postedBy: 'Board Chairman',
+				body: 'The audited FY 2025–26 financial ledger and ICT Lab Grant utilization dossier have been circulated to all Governing Body members ahead of the December Executive Session.'
+			}
+		];
+
+		const DEFAULT_MEETINGS = [
+			{
+				id: 'MTG-01',
+				title: 'Governing Body Q4 Budget & Campus Expansion Review',
+				category: 'Governing Body / Chairman Meeting',
+				date: '2026-12-07',
+				time: '10:30',
+				venue: 'Board Room, Administrative Building (2nd Floor)',
+				agenda: '1. Review Q4 tuition & grant balances. 2. Approve ICT Lab hardware disbursement. 3. Ratify December staff payroll & campus security shift allowance.',
+				status: 'Upcoming',
+				attachmentName: 'GB_Q4_Agenda_Briefing_2026.pdf',
+				minutesNotes: 'Pre-meeting financial summary attached by Senior Accounts Officer; Board Chairman presiding.'
+			},
+			{
+				id: 'MTG-02',
+				title: "Teachers' Council: Annual Exam Evaluation & Result Publishing Timeline",
+				category: "Teachers' Council",
+				date: '2026-12-09',
+				time: '14:15',
+				venue: 'Teachers Conference Hall (Block A)',
+				agenda: '1. Answer script distribution & moderation deadlines. 2. Class 10 & Class 12 board preparation remedial plan. 3. Assignment of invigilation reserve duties.',
+				status: 'Upcoming',
+				attachmentName: 'Teachers_Council_Exam_Schedule_Dec2026.docx',
+				minutesNotes: 'Principal will chair; all subject coordinators must submit syllabus completion reports.'
+			},
+			{
+				id: 'MTG-03',
+				title: 'Admin, Accounts & Campus Security Operational Coordination',
+				category: 'Admin & Staff',
+				date: '2026-11-28',
+				time: '11:00',
+				venue: 'Principal Office Meeting Room',
+				agenda: '1. Monthly fee collection reconciliation. 2. Winter night-shift security roster verification. 3. Student TC & Testimonial turnaround SLA (48 hours).',
+				status: 'Completed',
+				attachmentName: 'Admin_Staff_Minutes_Nov28_2026.pdf',
+				minutesNotes: 'Resolved: Accounts counter will remain open until 03:30 PM during exam week; night security patrol checklist updated.'
+			},
+			{
+				id: 'MTG-04',
+				title: 'Student Representatives Council: Annual Sports & Cultural Week Planning',
+				category: 'Student Representatives',
+				date: '2026-12-13',
+				time: '13:30',
+				venue: 'College Auditorium Seminar Room',
+				agenda: '1. Class captains (Classes 6–12) event proposals. 2. Debate & Science Fair volunteer teams. 3. Campus cleanliness & library reading club schedule.',
+				status: 'Upcoming',
+				attachmentName: '',
+				minutesNotes: 'Class captains from Classes 6–12 requested to submit team rosters by December 10.'
+			}
+		];
+
+		let state = loadState();
+		let activeAccView = 'all';
+		let activeLedgerTab = 'General Accounts';
+		let activePaperworkCat = 'All Documents';
+		let activeCommTab = 'notices';
+
+		function loadState() {
+			try {
+				const raw = localStorage.getItem(ACC_STORE_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (Array.isArray(parsed.transactions) && Array.isArray(parsed.paperwork)) {
+						return {
+							transactions: parsed.transactions,
+							paperwork: parsed.paperwork,
+							certRequests: Array.isArray(parsed.certRequests) ? parsed.certRequests : DEFAULT_CERT_REQUESTS.map(c => ({ ...c })),
+							notices: Array.isArray(parsed.notices) ? parsed.notices : DEFAULT_NOTICES.map(n => ({ ...n })),
+							meetings: Array.isArray(parsed.meetings) ? parsed.meetings : DEFAULT_MEETINGS.map(m => ({ ...m }))
+						};
+					}
+				}
+			} catch (e) { }
+			return {
+				transactions: DEFAULT_TRANSACTIONS.map(t => ({ ...t })),
+				paperwork: DEFAULT_PAPERWORK.map(p => ({ ...p })),
+				certRequests: DEFAULT_CERT_REQUESTS.map(c => ({ ...c })),
+				notices: DEFAULT_NOTICES.map(n => ({ ...n })),
+				meetings: DEFAULT_MEETINGS.map(m => ({ ...m }))
+			};
+		}
+
+		function saveState() {
+			try { localStorage.setItem(ACC_STORE_KEY, JSON.stringify(state)); } catch (e) { }
+		}
+
+		function showToast(msg) {
+			const el = $('accToast');
+			el.textContent = msg;
+			el.classList.add('show');
+			clearTimeout(el._timer);
+			el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+		}
+
+		function fmtMoney(n) {
+			const val = Number(n) || 0;
+			const abs = Math.abs(val).toLocaleString('en-US');
+			return (val < 0 ? '-৳' : '৳') + abs;
+		}
+
+		function fmtTime12(hhmm) {
+			if (!hhmm || !hhmm.includes(':')) return hhmm || '—';
+			const parts = hhmm.split(':');
+			let h = parseInt(parts[0], 10);
+			const m = parts[1];
+			const ampm = h >= 12 ? 'PM' : 'AM';
+			h = h % 12 || 12;
+			return `${String(h).padStart(2, '0')}:${m} ${ampm}`;
+		}
+
+		function setAccView(view) {
+			activeAccView = view;
+			['all', 'accounts', 'paperwork', 'meetings'].forEach(v => {
+				const btn = $('accTab-' + v);
+				if (btn) btn.classList.toggle('active', v === view);
+			});
+			$('accSecAccounts').style.display = (view === 'all' || view === 'accounts') ? '' : 'none';
+			$('accSecPaperwork').style.display = (view === 'all' || view === 'paperwork') ? '' : 'none';
+			$('accSecMeetings').style.display = (view === 'all' || view === 'meetings') ? '' : 'none';
+		}
+
+		/* ================= SECTION 1: ACCOUNTS, EXAM ACCOUNTS & FUNDING ================= */
+		function renderFinancialSummary() {
+			const txns = state.transactions;
+			const tuitionList = txns.filter(t => t.category === 'Tuition Fee' && t.type === 'Income');
+			const tuitionTotal = tuitionList.reduce((s, t) => s + Number(t.amount || 0), 0);
+
+			const examTxns = txns.filter(t => t.ledger === 'Exam Accounts');
+			const examIncome = examTxns.filter(t => t.type === 'Income').reduce((s, t) => s + Number(t.amount || 0), 0);
+			const examExpense = examTxns.filter(t => t.type === 'Expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+			const examBalance = examIncome - examExpense;
+
+			const fundingList = txns.filter(t => (t.category === 'Govt Grant' || t.category === 'Donor Funding') && t.type === 'Income');
+			const fundingTotal = fundingList.reduce((s, t) => s + Number(t.amount || 0), 0);
+
+			const totalExpenses = txns.filter(t => t.type === 'Expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+			const totalIncome = txns.filter(t => t.type === 'Income').reduce((s, t) => s + Number(t.amount || 0), 0);
+			const netBalance = totalIncome - totalExpenses;
+
+			const payrollAndMaint = txns.filter(t => t.type === 'Expense' && (t.category === 'Staff Payroll' || t.category === 'Utility/Maintenance')).reduce((s, t) => s + Number(t.amount || 0), 0);
+
+			$('kpiTuition').textContent = fmtMoney(tuitionTotal);
+			$('kpiTuitionSub').textContent = `${tuitionList.length} tuition receipt voucher${tuitionList.length === 1 ? '' : 's'}`;
+
+			$('kpiExamBalance').textContent = fmtMoney(examBalance);
+			$('kpiExamSub').textContent = `Fees ${fmtMoney(examIncome)} less Costs ${fmtMoney(examExpense)}`;
+
+			$('kpiFunding').textContent = fmtMoney(fundingTotal);
+			$('kpiFundingSub').textContent = `${fundingList.length} Govt & donor grant record${fundingList.length === 1 ? '' : 's'}`;
+
+			$('kpiExpenses').textContent = fmtMoney(totalExpenses);
+			$('kpiExpensesSub').textContent = `Payroll & Maint: ${fmtMoney(payrollAndMaint)}`;
+
+			$('kpiNetBalance').textContent = fmtMoney(netBalance);
+			$('kpiNetSub').textContent = `Total Income ${fmtMoney(totalIncome)} across 3 ledgers`;
+		}
+
+		function renderLedgerTabs() {
+			$('ledgerTabs').innerHTML = LEDGER_TABS.map(tab => {
+				const count = state.transactions.filter(t => t.ledger === tab).length;
+				const active = activeLedgerTab === tab ? ' active' : '';
+				return `<button type="button" class="hr-cat-tab${active}" onclick="selectLedgerTab('${esc(tab)}')">${esc(tab)} <span class="hr-cat-count">(${count})</span></button>`;
+			}).join('');
+		}
+
+		function selectLedgerTab(tab) {
+			activeLedgerTab = tab;
+			renderLedgerTabs();
+			renderLedger();
+		}
+
+		function renderLedger() {
+			const typeF = $('ledgerTypeFilter').value;
+			const statusF = $('ledgerStatusFilter').value;
+			const q = $('ledgerSearch').value.trim().toLowerCase();
+
+			const rows = state.transactions
+				.filter(t => {
+					if (t.ledger !== activeLedgerTab) return false;
+					if (typeF !== 'all' && t.type !== typeF) return false;
+					if (statusF !== 'all' && t.status !== statusF) return false;
+					if (q) {
+						const hay = `${t.voucherNo} ${t.category} ${t.description} ${t.approvedBy} ${t.date}`.toLowerCase();
+						if (!hay.includes(q)) return false;
+					}
+					return true;
+				})
+				.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+			const tbody = $('ledgerTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">No ledger transactions match the selected filters.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(t => {
+				const typeCls = t.type === 'Income' ? 'income' : 'expense';
+				const amtCls = t.type === 'Income' ? 'acc-amt-income' : 'acc-amt-expense';
+				const sign = t.type === 'Income' ? '+' : '-';
+				const statusCls = (t.status || 'pending').toLowerCase();
+				const approveBtn = t.status === 'Pending'
+					? `<button type="button" class="acad-btn-approve" onclick="approveTransaction('${esc(t.id)}')">Approve &amp; Clear</button>`
+					: `<button type="button" class="acad-btn-outline" onclick="viewVoucher('${esc(t.id)}')">Voucher</button>`;
+				return `<tr>
+					<td class="acad-mono">${esc(t.date)}</td>
+					<td class="acad-mono">${esc(t.voucherNo)}</td>
+					<td><strong>${esc(t.category)}</strong></td>
+					<td>${esc(t.description)}</td>
+					<td><span class="acc-type-badge ${typeCls}">${esc(t.type)}</span></td>
+					<td class="hr-num ${amtCls}">${sign}${fmtMoney(t.amount)}</td>
+					<td>${esc(t.approvedBy)}</td>
+					<td><span class="acc-status-badge ${statusCls}">${esc(t.status)}</span></td>
+					<td>
+						<div class="sec-btn-row">
+							${approveBtn}
+						</div>
+					</td>
+				</tr>`;
+			}).join('');
+		}
+
+		function nextVoucherNumber(ledger) {
+			const prefix = ledger === 'Exam Accounts' ? 'EXM' : (ledger === 'Funding & Grants' ? 'FND' : 'VCH');
+			const num = 410 + state.transactions.length + 1;
+			return `${prefix}-2026-0${num}`;
+		}
+
+		function openTransactionModal() {
+			const today = new Date().toISOString().slice(0, 10);
+			const defaultVoucher = nextVoucherNumber(activeLedgerTab);
+			const ledgerOpts = LEDGER_TABS.map(l => `<option value="${esc(l)}" ${l === activeLedgerTab ? 'selected' : ''}>${esc(l)}</option>`).join('');
+			const catOpts = LEDGER_CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div>
+						<label for="txnLedger">Account Ledger</label>
+						<select id="txnLedger" name="ledger" required>${ledgerOpts}</select>
+					</div>
+					<div>
+						<label for="txnDate">Transaction Date</label>
+						<input id="txnDate" name="date" type="date" value="${today}" required>
+					</div>
+					<div>
+						<label for="txnVoucher">Voucher No</label>
+						<input id="txnVoucher" name="voucherNo" value="${esc(defaultVoucher)}" required>
+					</div>
+					<div>
+						<label for="txnCategory">Category</label>
+						<select id="txnCategory" name="category" required>${catOpts}</select>
+					</div>
+					<div>
+						<label for="txnType">Transaction Type</label>
+						<select id="txnType" name="type" required>
+							<option value="Income">Income</option>
+							<option value="Expense">Expense</option>
+						</select>
+					</div>
+					<div>
+						<label for="txnAmount">Amount (BDT ৳)</label>
+						<input id="txnAmount" name="amount" type="number" min="1" step="1" placeholder="e.g., 50000" required>
+					</div>
+					<div>
+						<label for="txnApprover">Approved By</label>
+						<select id="txnApprover" name="approvedBy" required>
+							<option value="Board Chairman">Board Chairman</option>
+							<option value="Principal" selected>Principal</option>
+						</select>
+					</div>
+					<div>
+						<label for="txnStatus">Status</label>
+						<select id="txnStatus" name="status" required>
+							<option value="Cleared">Cleared</option>
+							<option value="Approved">Approved</option>
+							<option value="Pending">Pending</option>
+						</select>
+					</div>
+					<div class="full">
+						<label for="txnDesc">Description / Narration</label>
+						<textarea id="txnDesc" name="description" rows="2" placeholder="Enter voucher narration, student batch, grant authority, or expense details..." required></textarea>
+					</div>
+				</div>`;
+
+			openModal('Add Transaction / Funding Record', formHtml, async (data) => {
+				const amount = Number(data.amount);
+				if (!amount || amount <= 0) throw new Error('Please enter a valid positive amount.');
+				const newTxn = {
+					id: 'TXN-' + Date.now(),
+					ledger: data.ledger,
+					date: data.date,
+					voucherNo: data.voucherNo.trim(),
+					category: data.category,
+					description: data.description.trim(),
+					type: data.type,
+					amount: amount,
+					approvedBy: data.approvedBy,
+					status: data.status
+				};
+				state.transactions.unshift(newTxn);
+				activeLedgerTab = newTxn.ledger;
+				saveState();
+				renderFinancialSummary();
+				renderLedgerTabs();
+				renderLedger();
+				showToast(`Voucher ${newTxn.voucherNo} recorded in ${newTxn.ledger}.`);
+			}, 'Save Record');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function approveTransaction(id) {
+			const txn = state.transactions.find(t => t.id === id);
+			if (!txn) return;
+			txn.status = 'Cleared';
+			saveState();
+			renderFinancialSummary();
+			renderLedger();
+			showToast(`Voucher ${txn.voucherNo} approved and marked Cleared.`);
+		}
+
+		function viewVoucher(id) {
+			const txn = state.transactions.find(t => t.id === id);
+			if (!txn) return;
+			const html = `
+				<div class="hr-payslip">
+					<div class="hr-payslip-head">
+						<div>
+							<h4>Project250 School &amp; College</h4>
+							<small>Official Accounts Voucher &middot; ${esc(txn.ledger)}</small>
+						</div>
+						<span class="acc-status-badge ${(txn.status || 'cleared').toLowerCase()}">${esc(txn.status)}</span>
+					</div>
+					<div class="hr-payslip-body">
+						<div class="hr-payslip-meta">
+							<div><span>Voucher No</span><strong class="acad-mono">${esc(txn.voucherNo)}</strong></div>
+							<div><span>Date</span><strong class="acad-mono">${esc(txn.date)}</strong></div>
+							<div><span>Category</span><strong>${esc(txn.category)}</strong></div>
+							<div><span>Type</span><strong>${esc(txn.type)}</strong></div>
+							<div><span>Approved By</span><strong>${esc(txn.approvedBy)}</strong></div>
+							<div><span>Ledger</span><strong>${esc(txn.ledger)}</strong></div>
+						</div>
+						<p style="font-size:13px;color:#334155;margin:0 0 14px;"><strong>Description:</strong> ${esc(txn.description)}</p>
+						<div class="hr-payslip-net">
+							<span>Voucher Amount (${esc(txn.type)})</span>
+							<span>${txn.type === 'Income' ? '+' : '-'}${fmtMoney(txn.amount)}</span>
+						</div>
+					</div>
+				</div>`;
+			openModal('Voucher Summary — ' + esc(txn.voucherNo), html, null);
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		/* ================= SECTION 2A: OFFICIAL PAPERWORK TRACKER ================= */
+		function renderPaperworkTabs() {
+			$('paperworkCategoryTabs').innerHTML = PAPERWORK_CATEGORIES.map(cat => {
+				const count = cat === 'All Documents'
+					? state.paperwork.length
+					: state.paperwork.filter(p => p.category === cat).length;
+				const active = activePaperworkCat === cat ? ' active' : '';
+				return `<button type="button" class="hr-cat-tab${active}" onclick="selectPaperworkCat('${esc(cat)}')">${esc(cat)} <span class="hr-cat-count">(${count})</span></button>`;
+			}).join('');
+		}
+
+		function selectPaperworkCat(cat) {
+			activePaperworkCat = cat;
+			renderPaperworkTabs();
+			renderPaperwork();
+		}
+
+		function renderPaperwork() {
+			const statusF = $('pwStatusFilter').value;
+			const q = $('pwSearch').value.trim().toLowerCase();
+
+			const rows = state.paperwork
+				.filter(p => {
+					if (activePaperworkCat !== 'All Documents' && p.category !== activePaperworkCat) return false;
+					if (statusF !== 'all' && p.status !== statusF) return false;
+					if (q) {
+						const hay = `${p.title} ${p.refNo} ${p.category} ${p.notes || ''}`.toLowerCase();
+						if (!hay.includes(q)) return false;
+					}
+					return true;
+				})
+				.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+			const tbody = $('paperworkTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No official paperwork records found.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(p => {
+				const stCls = (p.status || 'pending').toLowerCase();
+				let actions = '';
+				if (p.status === 'Pending') {
+					actions = `<button type="button" class="acad-btn-approve" onclick="setPaperworkStatus('${esc(p.id)}','Approved')">Approve</button>`;
+				} else if (p.status === 'Approved') {
+					actions = `<button type="button" class="acad-btn-outline" onclick="setPaperworkStatus('${esc(p.id)}','Archived')">Archive</button>`;
+				} else {
+					actions = `<button type="button" class="acad-btn-outline" onclick="setPaperworkStatus('${esc(p.id)}','Approved')">Restore</button>`;
+				}
+				return `<tr>
+					<td><strong>${esc(p.title)}</strong>${p.notes ? `<span class="hr-shift-sub">${esc(p.notes)}</span>` : ''}</td>
+					<td class="acad-mono">${esc(p.refNo)}</td>
+					<td>${esc(p.category)}</td>
+					<td class="acad-mono">${esc(p.date)}</td>
+					<td><span class="acc-status-badge ${stCls}">${esc(p.status)}</span></td>
+					<td>
+						<div class="sec-btn-row">${actions}</div>
+					</td>
+				</tr>`;
+			}).join('');
+		}
+
+		function setPaperworkStatus(id, nextStatus) {
+			const item = state.paperwork.find(p => p.id === id);
+			if (!item) return;
+			item.status = nextStatus;
+			saveState();
+			renderPaperwork();
+			showToast(`Document ${item.refNo} marked as ${nextStatus}.`);
+		}
+
+		function openPaperworkModal() {
+			const today = new Date().toISOString().slice(0, 10);
+			const nextNum = 320 + state.paperwork.length + 1;
+			const catOpts = PAPERWORK_CATEGORIES.filter(c => c !== 'All Documents')
+				.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div class="full">
+						<label for="pwTitle">Document Title</label>
+						<input id="pwTitle" name="title" placeholder="e.g., Board Approval for Science Building Renovation" required>
+					</div>
+					<div>
+						<label for="pwRef">Reference No</label>
+						<input id="pwRef" name="refNo" value="P250/DOC/2026/${nextNum}" required>
+					</div>
+					<div>
+						<label for="pwCategory">Category</label>
+						<select id="pwCategory" name="category" required>${catOpts}</select>
+					</div>
+					<div>
+						<label for="pwDate">Date</label>
+						<input id="pwDate" name="date" type="date" value="${today}" required>
+					</div>
+					<div>
+						<label for="pwStatus">Status</label>
+						<select id="pwStatus" name="status" required>
+							<option value="Pending">Pending</option>
+							<option value="Approved">Approved</option>
+							<option value="Archived">Archived</option>
+						</select>
+					</div>
+					<div class="full">
+						<label for="pwNotes">Custody / Sign-Off Notes</label>
+						<textarea id="pwNotes" name="notes" rows="2" placeholder="Optional filing remarks or signatory details..."></textarea>
+					</div>
+				</div>`;
+
+			openModal('Log Official Paperwork', formHtml, async (data) => {
+				const doc = {
+					id: 'PW-' + Date.now(),
+					title: data.title.trim(),
+					refNo: data.refNo.trim(),
+					category: data.category,
+					date: data.date,
+					status: data.status,
+					notes: (data.notes || '').trim()
+				};
+				state.paperwork.unshift(doc);
+				saveState();
+				renderPaperworkTabs();
+				renderPaperwork();
+				showToast(`Paperwork ${doc.refNo} logged.`);
+			}, 'Save Document');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		/* ================= SECTION 2B: STUDENT DOCUMENT REQUESTS QUEUE ================= */
+		function renderCertRequests() {
+			const typeF = $('certTypeFilter').value;
+			const statusF = $('certStatusFilter').value;
+
+			const rows = state.certRequests.filter(r => {
+				if (typeF !== 'all' && r.certType !== typeF) return false;
+				if (statusF !== 'all' && r.status !== statusF) return false;
+				return true;
+			});
+
+			const tbody = $('certRequestsTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No student document requests match the selected filters.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(r => {
+				const stCls = (r.status || 'pending').toLowerCase();
+				let actions = '';
+				if (r.status === 'Pending') {
+					actions = `
+						<button type="button" class="acad-btn-approve" onclick="decideCertRequest('${esc(r.id)}','Approved')">Approve</button>
+						<button type="button" class="acc-btn-reject" onclick="decideCertRequest('${esc(r.id)}','Rejected')">Reject</button>`;
+				} else if (r.status === 'Approved') {
+					actions = `<button type="button" class="acad-btn-outline" onclick="previewCertificate('${esc(r.id)}')">View / Print Certificate</button>`;
+				} else {
+					actions = `<button type="button" class="acad-btn-outline" onclick="decideCertRequest('${esc(r.id)}','Pending')">Reopen</button>`;
+				}
+
+				return `<tr>
+					<td class="acad-mono">${esc(r.id)}</td>
+					<td>
+						<strong>${esc(r.studentName)}</strong>
+						<span class="hr-shift-sub">${esc(r.className)} &middot; Sec ${esc(r.section)} (${esc(r.group)}) &middot; Roll ${esc(r.roll)}</span>
+					</td>
+					<td><span class="acc-cert-type">${esc(r.certType)}</span></td>
+					<td class="acad-mono">${esc(r.appliedDate)}</td>
+					<td>${esc(r.reason)}</td>
+					<td><span class="acc-status-badge ${stCls}">${esc(r.status)}</span></td>
+					<td>
+						<div class="sec-btn-row">${actions}</div>
+					</td>
+				</tr>`;
+			}).join('');
+		}
+
+		function decideCertRequest(id, decision) {
+			const req = state.certRequests.find(r => r.id === id);
+			if (!req) return;
+			req.status = decision;
+			saveState();
+			renderCertRequests();
+			showToast(`${req.certType} for ${req.studentName} marked ${decision}.`);
+		}
+
+		function previewCertificate(id) {
+			const req = state.certRequests.find(r => r.id === id);
+			if (!req) return;
+			const issueDate = new Date().toISOString().slice(0, 10);
+			let bodyText = '';
+			if (req.certType === 'Transfer Certificate (TC)') {
+				bodyText = `This is to certify that <strong>${esc(req.studentName)}</strong>, Roll No. <strong>${esc(req.roll)}</strong>, was a bonafide student of <strong>${esc(req.className)} (Section ${esc(req.section)}, ${esc(req.group)})</strong> at Project250 School &amp; College. All institutional dues have been settled and the student is granted an official Transfer Certificate upon guardian request.`;
+			} else if (req.certType === 'Testimonial') {
+				bodyText = `This is to certify that <strong>${esc(req.studentName)}</strong>, Roll No. <strong>${esc(req.roll)}</strong>, of <strong>${esc(req.className)} (Section ${esc(req.section)}, ${esc(req.group)})</strong> has maintained a commendable academic standing and exemplary discipline at Project250 School &amp; College. We wish them continued success in all future endeavors.`;
+			} else {
+				bodyText = `This is to certify that <strong>${esc(req.studentName)}</strong>, Roll No. <strong>${esc(req.roll)}</strong>, studying in <strong>${esc(req.className)} (Section ${esc(req.section)}, ${esc(req.group)})</strong> at Project250 School &amp; College, bears an excellent moral character and has not been involved in any disciplinary infraction.`;
+			}
+
+			const html = `
+				<div id="printableCertificate" class="acc-cert-preview">
+					<div class="acc-cert-preview-head">
+						<h4>Project250 School &amp; College</h4>
+						<small>Official Institutional Document &middot; Ref: ${esc(req.id)}</small>
+					</div>
+					<h3 style="text-align:center;margin:0 0 12px;font-size:16px;color:#0f172a;text-transform:uppercase;letter-spacing:0.04em;">${esc(req.certType)}</h3>
+					<p>${bodyText}</p>
+					<p><strong>Issued On:</strong> ${esc(issueDate)} &nbsp;&middot;&nbsp; <strong>Status:</strong> Approved &amp; Verified</p>
+					<div class="acc-cert-sign">
+						<div><strong>Office Administrator</strong><br>Records &amp; Verification</div>
+						<div style="text-align:right;"><strong>Principal</strong><br>Project250 School &amp; College</div>
+					</div>
+				</div>
+				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
+					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Certificate</button>
+				</div>`;
+
+			openModal(`${req.certType} — ${req.studentName}`, html, null);
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		/* ================= SECTION 3: NOTICE BOARD & MEETING INFORMATION ================= */
+		function setCommTab(tab) {
+			activeCommTab = tab;
+			$('commTab-notices').classList.toggle('active', tab === 'notices');
+			$('commTab-meetings').classList.toggle('active', tab === 'meetings');
+			$('commPanelNotices').style.display = tab === 'notices' ? '' : 'none';
+			$('commPanelMeetings').style.display = tab === 'meetings' ? '' : 'none';
+		}
+
+		function updateCommCounts() {
+			$('noticeTabCount').textContent = `(${state.notices.length})`;
+			$('meetingTabCount').textContent = `(${state.meetings.length})`;
+		}
+
+		function renderNotices() {
+			const audF = $('noticeAudienceFilter').value;
+			const q = $('noticeSearch').value.trim().toLowerCase();
+
+			const list = state.notices
+				.filter(n => {
+					if (audF !== 'all' && n.audience !== audF) return false;
+					if (q) {
+						const hay = `${n.title} ${n.refNo} ${n.body} ${n.postedBy} ${n.audience}`.toLowerCase();
+						if (!hay.includes(q)) return false;
+					}
+					return true;
+				})
+				.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+			const container = $('noticeList');
+			if (!list.length) {
+				container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">No official notices match the selected filters.</div>';
+				return;
+			}
+
+			container.innerHTML = list.map(n => `
+				<article class="acc-notice-card">
+					<div>
+						<div class="acc-notice-meta">
+							<span class="acad-mono">${esc(n.refNo)}</span>
+							<span class="acc-meeting-cat">${esc(n.audience)}</span>
+						</div>
+						<h3>${esc(n.title)}</h3>
+						<p>${esc(n.body)}</p>
+					</div>
+					<div class="acc-notice-foot">
+						<span>Issued by <strong>${esc(n.postedBy)}</strong> &middot; <span class="acad-mono">${esc(n.date)}</span></span>
+						<button type="button" class="acad-btn-outline" onclick="removeNotice('${esc(n.id)}')">Archive</button>
+					</div>
+				</article>`).join('');
+		}
+
+		function openNoticeModal() {
+			const today = new Date().toISOString().slice(0, 10);
+			const nextNo = 143 + state.notices.length;
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div class="full">
+						<label for="ntcTitle">Notice Title</label>
+						<input id="ntcTitle" name="title" placeholder="e.g., Winter Vacation & New Session Academic Calendar" required>
+					</div>
+					<div>
+						<label for="ntcRef">Reference No</label>
+						<input id="ntcRef" name="refNo" value="P250/NTC/2026/${nextNo}" required>
+					</div>
+					<div>
+						<label for="ntcDate">Issue Date</label>
+						<input id="ntcDate" name="date" type="date" value="${today}" required>
+					</div>
+					<div>
+						<label for="ntcAudience">Target Audience</label>
+						<select id="ntcAudience" name="audience" required>
+							<option value="All Students & Staff">All Students &amp; Staff</option>
+							<option value="Teachers & Officers">Teachers &amp; Officers</option>
+							<option value="Classes 9–12">Classes 9–12</option>
+							<option value="Governing Body">Governing Body</option>
+						</select>
+					</div>
+					<div>
+						<label for="ntcAuthor">Issued By</label>
+						<select id="ntcAuthor" name="postedBy" required>
+							<option value="Principal">Principal</option>
+							<option value="Board Chairman">Board Chairman</option>
+							<option value="Office Admin">Office Admin</option>
+						</select>
+					</div>
+					<div class="full">
+						<label for="ntcBody">Notice Details</label>
+						<textarea id="ntcBody" name="body" rows="3" placeholder="Enter official circular details..." required></textarea>
+					</div>
+				</div>`;
+
+			openModal('Post Official Notice', formHtml, async (data) => {
+				const notice = {
+					id: 'NTC-' + Date.now(),
+					refNo: data.refNo.trim(),
+					title: data.title.trim(),
+					audience: data.audience,
+					date: data.date,
+					postedBy: data.postedBy,
+					body: data.body.trim()
+				};
+				state.notices.unshift(notice);
+				saveState();
+				updateCommCounts();
+				setCommTab('notices');
+				renderNotices();
+				showToast(`Official notice ${notice.refNo} published.`);
+			}, 'Publish Notice');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function removeNotice(id) {
+			state.notices = state.notices.filter(n => n.id !== id);
+			saveState();
+			updateCommCounts();
+			renderNotices();
+			showToast('Notice archived from active board.');
+		}
+
+		function renderMeetings() {
+			const catF = $('meetingCatFilter').value;
+			const stF = $('meetingStatusFilter').value;
+			const q = $('meetingSearch').value.trim().toLowerCase();
+
+			const list = state.meetings
+				.filter(m => {
+					if (catF !== 'all' && m.category !== catF) return false;
+					if (stF !== 'all' && m.status !== stF) return false;
+					if (q) {
+						const hay = `${m.title} ${m.category} ${m.venue} ${m.agenda} ${m.attachmentName || ''}`.toLowerCase();
+						if (!hay.includes(q)) return false;
+					}
+					return true;
+				})
+				.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+			const container = $('meetingList');
+			if (!list.length) {
+				container.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;">No meetings match the selected filters.</div>';
+				return;
+			}
+
+			container.innerHTML = list.map(m => {
+				const stCls = (m.status || 'upcoming').toLowerCase();
+				const toggleLabel = m.status === 'Upcoming' ? 'Mark Completed' : 'Reopen Upcoming';
+				const attachHtml = m.attachmentName
+					? `<div class="acc-attachment-bar">
+						<span>Attachment: <strong>${esc(m.attachmentName)}</strong></span>
+						<button type="button" class="acad-btn-outline" onclick="viewMeetingMinutes('${esc(m.id)}')">View Minutes</button>
+					</div>`
+					: (m.minutesNotes
+						? `<div class="acc-attachment-bar">
+							<span>Minutes / Notes recorded</span>
+							<button type="button" class="acad-btn-outline" onclick="viewMeetingMinutes('${esc(m.id)}')">Read Notes</button>
+						</div>`
+						: '');
+
+				return `<article class="acc-meeting-card">
+					<div class="acc-meeting-date">
+						<strong>${esc(m.date)}</strong>
+						<span>${esc(fmtTime12(m.time))}</span>
+					</div>
+					<div class="acc-meeting-body">
+						<div class="acc-meeting-meta">
+							<span class="acc-meeting-cat">${esc(m.category)}</span>
+							<span class="acc-status-badge ${stCls}">${esc(m.status)}</span>
+							<span>Venue: <strong>${esc(m.venue)}</strong></span>
+						</div>
+						<h3>${esc(m.title)}</h3>
+						<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda)}</p>
+						${attachHtml}
+					</div>
+					<div class="acc-meeting-actions">
+						<button type="button" class="acad-btn-outline" onclick="toggleMeetingStatus('${esc(m.id)}')">${toggleLabel}</button>
+						<button type="button" class="acad-btn-outline" onclick="openMeetingModal('${esc(m.id)}')">Edit / Attach Minutes</button>
+					</div>
+				</article>`;
+			}).join('');
+		}
+
+		function openMeetingModal(editId) {
+			const existing = editId ? state.meetings.find(m => m.id === editId) : null;
+			const today = new Date().toISOString().slice(0, 10);
+			const catOpts = MEETING_CATEGORIES.map(c =>
+				`<option value="${esc(c)}" ${existing && existing.category === c ? 'selected' : ''}>${esc(c)}</option>`
+			).join('');
+
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div class="full">
+						<label for="mtgTitle">Meeting Title</label>
+						<input id="mtgTitle" name="title" value="${esc(existing ? existing.title : '')}" placeholder="e.g., Governing Body Annual Budget Review" required>
+					</div>
+					<div>
+						<label for="mtgCategory">Meeting Category</label>
+						<select id="mtgCategory" name="category" required>${catOpts}</select>
+					</div>
+					<div>
+						<label for="mtgVenue">Venue</label>
+						<input id="mtgVenue" name="venue" value="${esc(existing ? existing.venue : '')}" placeholder="e.g., Board Room, Administrative Building" required>
+					</div>
+					<div>
+						<label for="mtgDate">Date</label>
+						<input id="mtgDate" name="date" type="date" value="${esc(existing ? existing.date : today)}" required>
+					</div>
+					<div>
+						<label for="mtgTime">Time</label>
+						<input id="mtgTime" name="time" type="time" value="${esc(existing ? existing.time : '10:30')}" required>
+					</div>
+					<div class="full">
+						<label for="mtgAgenda">Agenda</label>
+						<textarea id="mtgAgenda" name="agenda" rows="3" placeholder="List key discussion points and resolutions..." required>${esc(existing ? existing.agenda : '')}</textarea>
+					</div>
+					<div class="full">
+						<label for="mtgFile">Minutes / Notes Attachment (Optional File)</label>
+						<input id="mtgFile" name="attachmentFile" type="file" accept=".pdf,.doc,.docx,.txt">
+						<span class="acc-file-hint">${existing && existing.attachmentName ? 'Current file: ' + esc(existing.attachmentName) + ' (select a new file to replace)' : 'Attach PDF, DOCX, or TXT meeting minutes / agenda dossier.'}</span>
+					</div>
+					<div class="full">
+						<label for="mtgNotes">Minutes / Key Notes Summary</label>
+						<textarea id="mtgNotes" name="minutesNotes" rows="2" placeholder="Optional briefing notes or approved meeting minutes summary...">${esc(existing ? (existing.minutesNotes || '') : '')}</textarea>
+					</div>
+				</div>`;
+
+			openModal(existing ? 'Edit Meeting & Minutes' : 'Schedule Meeting', formHtml, async (data) => {
+				const fileInput = $('mtgFile');
+				const pickedFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0].name : '';
+				const finalAttachment = pickedFile || (existing ? existing.attachmentName : '');
+
+				if (existing) {
+					existing.title = data.title.trim();
+					existing.category = data.category;
+					existing.date = data.date;
+					existing.time = data.time;
+					existing.venue = data.venue.trim();
+					existing.agenda = data.agenda.trim();
+					existing.attachmentName = finalAttachment;
+					existing.minutesNotes = (data.minutesNotes || '').trim();
+					showToast(`Meeting "${existing.title}" updated.`);
+				} else {
+					const mtg = {
+						id: 'MTG-' + Date.now(),
+						title: data.title.trim(),
+						category: data.category,
+						date: data.date,
+						time: data.time,
+						venue: data.venue.trim(),
+						agenda: data.agenda.trim(),
+						status: 'Upcoming',
+						attachmentName: finalAttachment,
+						minutesNotes: (data.minutesNotes || '').trim()
+					};
+					state.meetings.unshift(mtg);
+					showToast(`Meeting "${mtg.title}" scheduled for ${mtg.date}.`);
+				}
+				saveState();
+				updateCommCounts();
+				setCommTab('meetings');
+				renderMeetings();
+			}, existing ? 'Update Meeting' : 'Schedule Meeting');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function toggleMeetingStatus(id) {
+			const mtg = state.meetings.find(m => m.id === id);
+			if (!mtg) return;
+			mtg.status = mtg.status === 'Upcoming' ? 'Completed' : 'Upcoming';
+			saveState();
+			renderMeetings();
+			showToast(`Meeting marked as ${mtg.status}.`);
+		}
+
+		function viewMeetingMinutes(id) {
+			const mtg = state.meetings.find(m => m.id === id);
+			if (!mtg) return;
+			const html = `
+				<div class="hr-payslip">
+					<div class="hr-payslip-head">
+						<div>
+							<h4>${esc(mtg.title)}</h4>
+							<small>${esc(mtg.category)} &middot; ${esc(mtg.date)} at ${esc(fmtTime12(mtg.time))}</small>
+						</div>
+						<span class="acc-status-badge ${(mtg.status || 'upcoming').toLowerCase()}">${esc(mtg.status)}</span>
+					</div>
+					<div class="hr-payslip-body">
+						<div class="hr-payslip-meta">
+							<div><span>Venue</span><strong>${esc(mtg.venue)}</strong></div>
+							<div><span>Attachment File</span><strong>${esc(mtg.attachmentName || 'No file attached')}</strong></div>
+						</div>
+						<p style="font-size:13px;color:#0f172a;margin:0 0 10px;"><strong>Agenda:</strong><br>${esc(mtg.agenda)}</p>
+						<p style="font-size:13px;color:#334155;margin:0 0 14px;"><strong>Minutes / Notes:</strong><br>${esc(mtg.minutesNotes || 'No written minutes added yet.')}</p>
+						<div class="sec-btn-row" style="justify-content:flex-end;">
+							<button type="button" class="acad-btn-forest" onclick="downloadMinutesTxt('${esc(mtg.id)}')">Download Minutes (.txt)</button>
+						</div>
+					</div>
+				</div>`;
+			openModal('Meeting Minutes & Notes', html, null);
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function downloadMinutesTxt(id) {
+			const mtg = state.meetings.find(m => m.id === id);
+			if (!mtg) return;
+			const lines = [
+				'PROJECT250 SCHOOL & COLLEGE — OFFICIAL MEETING MINUTES',
+				'======================================================',
+				`Title:      ${mtg.title}`,
+				`Category:   ${mtg.category}`,
+				`Date/Time:  ${mtg.date} at ${fmtTime12(mtg.time)}`,
+				`Venue:      ${mtg.venue}`,
+				`Status:     ${mtg.status}`,
+				`Attachment: ${mtg.attachmentName || 'None'}`,
+				'------------------------------------------------------',
+				'AGENDA:',
+				mtg.agenda,
+				'',
+				'MINUTES & NOTES:',
+				mtg.minutesNotes || 'No minutes recorded yet.'
+			];
+			const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `${mtg.id}_minutes.txt`;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+			showToast('Meeting minutes downloaded.');
+		}
+
+		function init() {
+			renderFinancialSummary();
+			renderLedgerTabs();
+			renderLedger();
+			renderPaperworkTabs();
+			renderPaperwork();
+			renderCertRequests();
+			updateCommCounts();
+			renderNotices();
+			renderMeetings();
+		}
+
+		init();
+	</script>
+</body>
+
+</html>

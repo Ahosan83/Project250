@@ -41,7 +41,6 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	allowedRoles := map[string]bool{
 		"student":   true,
 		"teacher":   true,
-		"parent":    true,
 		"librarian": true,
 	}
 	if !allowedRoles[req.Role] {
