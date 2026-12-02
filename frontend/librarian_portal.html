@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Librarian Portal - Project250 School &amp; College</title>
+	<link rel="stylesheet" href="css/style.css">
+	<script src="js/api.js"></script>
+	<script>
+		const _lpUser = Auth.user();
+		if (!Auth.token() || !_lpUser || (_lpUser.role !== 'librarian' && _lpUser.role !== 'admin')) {
+			location.href = 'librarian_login.html';
+		}
+	</script>
+</head>
+
+<body>
+	<div class="layout">
+		<!-- Unified Dark Forest-Green Sidebar (#0A3622) -->
+		<aside id="sidebar" class="admin-sidebar" aria-label="Librarian Portal Navigation">
+			<div class="admin-brand">
+				<h2>Project250</h2>
+				<small>Library Portal &middot; School &amp; College</small>
+			</div>
+			<div class="admin-nav-group-label">Library Management</div>
+			<a href="#dashboard" id="lpNav-dashboard" class="active" onclick="switchView('dashboard');return false;">Dashboard</a>
+			<a href="#inventory" id="lpNav-inventory" onclick="switchView('inventory');return false;">Book Inventory</a>
+			<a href="#circulation" id="lpNav-circulation" onclick="switchView('circulation');return false;">Issue &amp; Return</a>
+			<a href="#overdue" id="lpNav-overdue" onclick="switchView('overdue');return false;">Overdue &amp; Fines</a>
+			<a href="#notices" id="lpNav-notices" onclick="switchView('notices');return false;">Notices</a>
+			<a href="#profile" id="lpNav-profile" onclick="switchView('profile');return false;">My Profile &amp; Security</a>
+			<div class="user admin-sidebar-user">
+				<strong id="sbLibName">Chief Librarian</strong>
+				<span>School &amp; College Library</span>
+				<a href="#" onclick="Auth.logout();return false;" class="admin-logout-link">Sign Out</a>
+			</div>
+		</aside>
+
+		<main class="acad-main">
+			<div class="acad-topbar">
+				<div>
+					<h1 id="lpHeading">Library Dashboard</h1>
+					<p id="lpSubheading">Project250 School &amp; College &middot; Central catalog inventory, student &amp; teacher book circulation, and overdue fine ledger.</p>
+				</div>
+				<div class="sec-btn-row">
+					<button type="button" class="acad-btn-forest" onclick="openAddBookModal()">+ Add New Book</button>
+					<button type="button" class="acad-btn-outline" onclick="switchView('circulation')">Issue / Return Book</button>
+				</div>
+			</div>
+
+			<!-- ==================== 1. DASHBOARD ==================== -->
+			<section id="lpView-dashboard" aria-label="Library Dashboard">
+				<div class="tp-kpi-grid">
+					<div class="tp-kpi-card">
+						<span>Total Books</span>
+						<b id="kpiTotalBooks">0</b>
+						<small id="kpiTotalTitles">0 catalog titles</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Currently Issued</span>
+						<b id="kpiIssuedBooks">0</b>
+						<small>Active student &amp; teacher loans</small>
+					</div>
+					<div class="tp-kpi-card forest">
+						<span>Available Copies</span>
+						<b id="kpiAvailableBooks">0</b>
+						<small>Ready on library shelves</small>
+					</div>
+					<div class="tp-kpi-card warn">
+						<span>Overdue Books</span>
+						<b id="kpiOverdueBooks">0</b>
+						<small id="kpiOverdueFinesSub">৳0 accrued late fines</small>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Active Book Loans Snapshot</h2>
+							<p>Recent books issued to students and teachers with live due-date tracking and one-click return.</p>
+						</div>
+						<button type="button" class="acad-btn-outline" onclick="switchView('circulation')">Open Issue &amp; Return</button>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Borrower</th>
+									<th>Book Title</th>
+									<th>Issued Date</th>
+									<th>Due Date</th>
+									<th>Fine (৳5/day)</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="dashRecentLoansBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 2. BOOK INVENTORY ==================== -->
+			<section id="lpView-inventory" style="display:none;" aria-label="Book Inventory">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Book Inventory Catalog</h2>
+							<p>Search school and college textbooks, science lab guides, and reference volumes by ISBN/Book ID, title, or author.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="openAddBookModal()">+ Add New Book</button>
+					</div>
+
+					<div class="acad-filter-bar">
+						<select id="invCatFilter" onchange="renderInventory()" aria-label="Filter by book category or class">
+							<option value="all">All Categories / Classes</option>
+							<option value="Classes 6–8 General">Classes 6&ndash;8 General</option>
+							<option value="Classes 9–10 Science">Classes 9&ndash;10 Science</option>
+							<option value="HSC Classes 11–12">HSC Classes 11&ndash;12</option>
+							<option value="Business & Humanities">Business &amp; Humanities</option>
+							<option value="ICT & Computing">ICT &amp; Computing</option>
+							<option value="Literature & Reference">Literature &amp; Reference</option>
+						</select>
+						<input type="search" id="invSearch" oninput="renderInventory()" placeholder="Search by ISBN / Book ID, Title, or Author..." aria-label="Search book catalog">
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>ISBN / Book ID</th>
+									<th>Title</th>
+									<th>Author</th>
+									<th>Category / Class</th>
+									<th class="hr-num-head">Total Copies</th>
+									<th class="hr-num-head">Available Copies</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id="inventoryTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 3. ISSUE & RETURN ==================== -->
+			<section id="lpView-circulation" style="display:none;" aria-label="Issue and Return Books">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Quick Book Issue Form</h2>
+							<p>Issue an available book copy using a Student ID or Teacher ID and set the return due date.</p>
+						</div>
+					</div>
+					<form id="issueBookForm" onsubmit="handleIssueBook(event)">
+						<div class="lp-issue-grid">
+							<div>
+								<label for="issBorrowerType">Borrower Type</label>
+								<select id="issBorrowerType" required>
+									<option value="Student">Student</option>
+									<option value="Teacher">Teacher</option>
+								</select>
+							</div>
+							<div>
+								<label for="issBorrowerId">Student ID / Teacher ID</label>
+								<input id="issBorrowerId" placeholder="e.g., P250-10A-01 or TCH-2021-014" required>
+							</div>
+							<div>
+								<label for="issBorrowerName">Borrower Full Name</label>
+								<input id="issBorrowerName" placeholder="e.g., Arafat Hossain" required>
+							</div>
+							<div>
+								<label for="issDueDate">Due Date</label>
+								<input id="issDueDate" type="date" required>
+							</div>
+							<div style="grid-column:1 / span 3;">
+								<label for="issBookSelect">Select Book (Available Copies)</label>
+								<select id="issBookSelect" required></select>
+							</div>
+							<div>
+								<button type="submit" class="acad-btn-forest" style="width:100%;">Issue Book</button>
+							</div>
+						</div>
+					</form>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Circulation Register (Issue &amp; Return)</h2>
+							<p>Click "Mark Returned" to check in a book copy with automatic overdue fine calculation (৳5 per overdue day).</p>
+						</div>
+						<select id="circStatusFilter" onchange="renderCirculation()" aria-label="Filter circulation status" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="active">Active Issued Only</option>
+							<option value="returned">Returned History</option>
+							<option value="all">All Records</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Issue ID</th>
+									<th>Borrower (ID &amp; Name)</th>
+									<th>Book ID &amp; Title</th>
+									<th>Issued On</th>
+									<th>Due Date</th>
+									<th class="hr-num-head">Overdue Fine</th>
+									<th>Status</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="circulationTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 4. OVERDUE & FINES ==================== -->
+			<section id="lpView-overdue" style="display:none;" aria-label="Overdue Books and Fines">
+				<div class="sp-fee-kpi-grid">
+					<div class="tp-kpi-card warn">
+						<span>Overdue Active Loans</span>
+						<b id="ovCount">0</b>
+						<small>Past return due date</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Pending Unpaid Fines</span>
+						<b id="ovPendingFines" style="color:#b91c1c;">৳0</b>
+						<small>Calculated at ৳5 per late day</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Collected Fines</span>
+						<b id="ovCollectedFines" style="color:#15803d;">৳0</b>
+						<small>Settled at library counter</small>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Overdue Books &amp; Fine Collection Ledger</h2>
+							<p>Track overdue books and collect late return fines automatically calculated from the return due date.</p>
+						</div>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Issue ID</th>
+									<th>Borrower</th>
+									<th>Book Title</th>
+									<th>Due Date</th>
+									<th class="hr-num-head">Days Late</th>
+									<th class="hr-num-head">Fine Amount</th>
+									<th>Fine Status</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="overdueTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 5. NOTICES ==================== -->
+			<section id="lpView-notices" style="display:none;" aria-label="School Notices">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>School &amp; Library Official Notices</h2>
+							<p>Read-only circulars issued by the Principal and Administrative Office.</p>
+						</div>
+						<span class="acc-status-badge archived">Read-Only</span>
+					</div>
+					<div class="acc-notice-list" id="libNoticeList"></div>
+				</div>
+			</section>
+
+			<!-- ==================== 6. MY PROFILE & SECURITY ==================== -->
+			<section id="lpView-profile" style="display:none;" aria-label="My Profile and Security">
+				<div class="tp-profile-grid">
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Librarian Profile &amp; Contact Information</h2>
+								<p>Institutional library officer profile. Update your phone number, email, or address below.</p>
+							</div>
+						</div>
+
+						<div class="tp-readonly-meta">
+							<div><span>Employee ID</span><strong class="acad-mono" id="lpEmpId">LIB-2020-003</strong></div>
+							<div><span>Full Name</span><strong id="lpFullName">Nasima Akter</strong></div>
+							<div><span>Designation</span><strong>Chief School &amp; College Librarian</strong></div>
+							<div><span>Duty Section</span><strong>Central Library (Academic Block B)</strong></div>
+							<div><span>Joining Date</span><strong class="acad-mono">2020-02-15</strong></div>
+							<div><span>Shift Timing</span><strong>General (08:00 AM &ndash; 03:30 PM)</strong></div>
+						</div>
+
+						<form class="tp-form-stack" onsubmit="saveLibrarianProfile(event)">
+							<div>
+								<label for="lpPhone">Phone Number</label>
+								<input id="lpPhone" type="tel" required placeholder="+880 17XX-XXXXXX">
+							</div>
+							<div>
+								<label for="lpEmail">Official Email</label>
+								<input id="lpEmail" type="email" required placeholder="library@project250.edu.bd">
+							</div>
+							<div>
+								<label for="lpAddress">Present Address</label>
+								<textarea id="lpAddress" rows="2" required placeholder="House, Road, Area, City"></textarea>
+							</div>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Save Contact Info</button>
+							</div>
+						</form>
+					</div>
+
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Change Password &amp; Account Security</h2>
+								<p>Update your Librarian Portal password to protect catalog and circulation access.</p>
+							</div>
+						</div>
+
+						<div id="lpPwFeedback" class="tp-pw-feedback" role="alert"></div>
+
+						<form id="lpPasswordForm" class="tp-form-stack" onsubmit="handleLibrarianPassword(event)">
+							<div>
+								<label for="lpPwCurr">Current Password</label>
+								<input id="lpPwCurr" type="password" autocomplete="current-password" placeholder="Enter current password" required>
+							</div>
+							<div>
+								<label for="lpPwNew">New Password</label>
+								<input id="lpPwNew" type="password" autocomplete="new-password" placeholder="Minimum 8 characters with letters &amp; numbers" required>
+							</div>
+							<div>
+								<label for="lpPwConf">Confirm New Password</label>
+								<input id="lpPwConf" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
+							</div>
+							<small id="lpPwLastUpdated" style="color:#64748b;font-size:12px;">Last password update: 2026-09-01</small>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Change Password</button>
+							</div>
+						</form>
+					</div>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<div class="acad-toast" id="lpToast" role="status" aria-live="polite"></div>
+
+	<script>
+		const LP_STORE_KEY = 'p250_librarian_portal_v1';
+		const ACCOUNTS_SHARED_KEY = 'p250_accounts_meetings_v1';
+		const FINE_PER_DAY = 5;
+
+		const LP_VIEW_META = {
+			dashboard: ['Library Dashboard', 'Project250 School & College · Central catalog inventory, student & teacher book circulation, and overdue fine ledger.'],
+			inventory: ['Book Inventory Catalog', 'Search books by ISBN/Book ID, title, author, or class category and add new library copies.'],
+			circulation: ['Issue & Return Books', 'Issue copies to students or teachers and mark returned books with automatic overdue fine calculation.'],
+			overdue: ['Overdue Books & Fines', 'Monitor late returns and collect accrued overdue fines at ৳5 per late day.'],
+			notices: ['School Notices', 'Official administrative notices and circulars for library staff.'],
+			profile: ['My Profile & Security', 'Manage librarian contact information and update your account password.']
+		};
+
+		const currentUser = Auth.user() || { name: 'Nasima Akter', email: 'library@project250.edu.bd', role: 'librarian' };
+
+		const DEFAULT_BOOKS = [
+			{ id: 'BK-SCI-104', isbn: '978-984-33-0104-2', title: 'Concepts of Physics (Secondary Edition)', author: 'Dr. Shahjahan Tapan', category: 'Classes 9–10 Science', totalCopies: 18, availableCopies: 16 },
+			{ id: 'BK-MTH-211', isbn: '978-984-33-0211-7', title: 'Higher Secondary Algebra & Trigonometry Workbook', author: 'S. U. Ahmed', category: 'HSC Classes 11–12', totalCopies: 14, availableCopies: 12 },
+			{ id: 'BK-CHM-118', isbn: '978-984-33-0118-9', title: 'Essential Chemistry Practical & Lab Manual', author: 'Prof. Haradhan Nag', category: 'HSC Classes 11–12', totalCopies: 12, availableCopies: 11 },
+			{ id: 'BK-ICT-305', isbn: '978-984-33-0305-3', title: 'Information & Communication Technology (Classes 11–12)', author: 'Mahbubur Rahman', category: 'ICT & Computing', totalCopies: 20, availableCopies: 19 },
+			{ id: 'BK-GEN-042', isbn: '978-984-33-0042-7', title: 'Junior Science Explorer & Experiments (Class 8)', author: 'Dr. M. A. Latif', category: 'Classes 6–8 General', totalCopies: 22, availableCopies: 22 },
+			{ id: 'BK-BUS-204', isbn: '978-984-33-0204-9', title: 'Principles of Accounting & Finance (Classes 9–10)', author: 'Md. Abdul Hamid', category: 'Business & Humanities', totalCopies: 15, availableCopies: 14 },
+			{ id: 'BK-LIT-401', isbn: '978-984-33-0401-2', title: 'Oxford Advanced Learner Dictionary & Grammar Guide', author: 'A. S. Hornby', category: 'Literature & Reference', totalCopies: 10, availableCopies: 9 }
+		];
+
+		const DEFAULT_ISSUES = [
+			{
+				issueId: 'ISS-2026-301',
+				borrowerType: 'Student',
+				borrowerId: 'P250-10A-01',
+				borrowerName: 'Arafat Hossain',
+				bookId: 'BK-SCI-104',
+				bookTitle: 'Concepts of Physics (Secondary Edition)',
+				author: 'Dr. Shahjahan Tapan',
+				issueDate: '2026-11-20',
+				dueDate: '2026-12-06',
+				returned: false,
+				returnedDate: '',
+				fineAmount: 0,
+				finePaid: false
+			},
+			{
+				issueId: 'ISS-2026-298',
+				borrowerType: 'Student',
+				borrowerId: 'P250-10A-01',
+				borrowerName: 'Arafat Hossain',
+				bookId: 'BK-MTH-211',
+				bookTitle: 'Higher Secondary Algebra & Trigonometry Workbook',
+				author: 'S. U. Ahmed',
+				issueDate: '2026-11-14',
+				dueDate: '2026-11-28',
+				returned: false,
+				returnedDate: '',
+				fineAmount: 0,
+				finePaid: false
+			},
+			{
+				issueId: 'ISS-2026-295',
+				borrowerType: 'Student',
+				borrowerId: 'P250-12A-09',
+				borrowerName: 'Nusrat Jahan Mim',
+				bookId: 'BK-CHM-118',
+				bookTitle: 'Essential Chemistry Practical & Lab Manual',
+				author: 'Prof. Haradhan Nag',
+				issueDate: '2026-11-10',
+				dueDate: '2026-11-24',
+				returned: false,
+				returnedDate: '',
+				fineAmount: 0,
+				finePaid: false
+			},
+			{
+				issueId: 'ISS-2026-304',
+				borrowerType: 'Teacher',
+				borrowerId: 'TCH-2021-014',
+				borrowerName: 'Md. Mahmudur Rahman',
+				bookId: 'BK-ICT-305',
+				bookTitle: 'Information & Communication Technology (Classes 11–12)',
+				author: 'Mahbubur Rahman',
+				issueDate: '2026-11-25',
+				dueDate: '2026-12-12',
+				returned: false,
+				returnedDate: '',
+				fineAmount: 0,
+				finePaid: false
+			},
+			{
+				issueId: 'ISS-2026-282',
+				borrowerType: 'Student',
+				borrowerId: 'P250-11B-22',
+				borrowerName: 'Rafiqul Islam Fahim',
+				bookId: 'BK-BUS-204',
+				bookTitle: 'Principles of Accounting & Finance (Classes 9–10)',
+				author: 'Md. Abdul Hamid',
+				issueDate: '2026-11-01',
+				dueDate: '2026-11-15',
+				returned: true,
+				returnedDate: '2026-11-19',
+				fineAmount: 20,
+				finePaid: true
+			}
+		];
+
+		const DEFAULT_LIB_NOTICES = [
+			{ refNo: 'P250/NTC/2026/142', title: 'Annual Examination 2026 Library Clearance Requirement for TC & Admit Cards', audience: 'All Students & Staff', date: '2026-12-01', postedBy: 'Principal', body: 'All students applying for Transfer Certificates or collecting Annual Exam admit cards must clear overdue library books before December 6.' },
+			{ refNo: 'P250/NTC/2026/139', title: 'Extended Library Reading Room Hours During Pre-Exam Revision Week', audience: 'Teachers & Officers', date: '2026-11-28', postedBy: 'Principal', body: 'The Central Library reading hall will remain open until 04:00 PM Sunday through Thursday during December revision weeks.' }
+		];
+
+		let state = loadState();
+
+		function loadState() {
+			try {
+				const raw = localStorage.getItem(LP_STORE_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (Array.isArray(parsed.books) && Array.isArray(parsed.issues)) {
+						return {
+							books: parsed.books,
+							issues: parsed.issues,
+							profile: parsed.profile || defaultProfile(),
+							passwordMeta: parsed.passwordMeta || { lastUpdated: '2026-09-01', currentPass: '' }
+						};
+					}
+				}
+			} catch (e) { }
+			return {
+				books: DEFAULT_BOOKS.map(b => ({ ...b })),
+				issues: DEFAULT_ISSUES.map(i => ({ ...i })),
+				profile: defaultProfile(),
+				passwordMeta: { lastUpdated: '2026-09-01', currentPass: '' }
+			};
+		}
+
+		function defaultProfile() {
+			return {
+				empId: 'LIB-2020-003',
+				name: currentUser.name || 'Nasima Akter',
+				phone: '+880 1715-882104',
+				email: currentUser.email || 'library@project250.edu.bd',
+				address: 'House 12, Road 2, Shibganj, Sylhet'
+			};
+		}
+
+		function saveState() {
+			try { localStorage.setItem(LP_STORE_KEY, JSON.stringify(state)); } catch (e) { }
+		}
+
+		function showToast(msg) {
+			const el = $('lpToast');
+			el.textContent = msg;
+			el.classList.add('show');
+			clearTimeout(el._timer);
+			el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+		}
+
+		function calcOverdueDays(dueDateStr, refDateStr) {
+			const ref = refDateStr || new Date().toISOString().slice(0, 10);
+			const d1 = new Date(dueDateStr + 'T00:00:00').getTime();
+			const d2 = new Date(ref + 'T00:00:00').getTime();
+			return Math.max(0, Math.floor((d2 - d1) / (1000 * 60 * 60 * 24)));
+		}
+
+		function getIssueFine(issue) {
+			if (issue.returned) return Number(issue.fineAmount) || 0;
+			return calcOverdueDays(issue.dueDate) * FINE_PER_DAY;
+		}
+
+		function switchView(key) {
+			if (!LP_VIEW_META[key]) key = 'dashboard';
+			Object.keys(LP_VIEW_META).forEach(k => {
+				const nav = $('lpNav-' + k);
+				const sec = $('lpView-' + k);
+				if (nav) nav.classList.toggle('active', k === key);
+				if (sec) sec.style.display = k === key ? '' : 'none';
+			});
+			$('lpHeading').textContent = LP_VIEW_META[key][0];
+			$('lpSubheading').textContent = LP_VIEW_META[key][1];
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+
+		/* ================= DASHBOARD & KPIS ================= */
+		function renderDashboard() {
+			const totalCopies = state.books.reduce((s, b) => s + Number(b.totalCopies || 0), 0);
+			const availCopies = state.books.reduce((s, b) => s + Number(b.availableCopies || 0), 0);
+			const activeLoans = state.issues.filter(i => !i.returned);
+			const overdueLoans = activeLoans.filter(i => calcOverdueDays(i.dueDate) > 0);
+			const accruedFine = overdueLoans.reduce((s, i) => s + getIssueFine(i), 0);
+
+			$('kpiTotalBooks').textContent = totalCopies.toLocaleString('en-US');
+			$('kpiTotalTitles').textContent = `${state.books.length} unique catalog titles`;
+			$('kpiIssuedBooks').textContent = activeLoans.length;
+			$('kpiAvailableBooks').textContent = availCopies.toLocaleString('en-US');
+			$('kpiOverdueBooks').textContent = overdueLoans.length;
+			$('kpiOverdueFinesSub').textContent = `৳${accruedFine.toLocaleString('en-US')} pending late fines`;
+
+			const tbody = $('dashRecentLoansBody');
+			if (!activeLoans.length) {
+				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No active book loans currently checked out.</td></tr>';
+				return;
+			}
+			tbody.innerHTML = activeLoans.slice(0, 6).map(i => {
+				const fine = getIssueFine(i);
+				const fineHtml = fine > 0
+					? `<span class="lp-fine-tag">৳${fine}</span>`
+					: `<span class="lp-fine-zero">৳0</span>`;
+				return `<tr>
+					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerType)} &middot; ${esc(i.borrowerId)}</span></td>
+					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.bookId)}</span></td>
+					<td class="acad-mono">${esc(i.issueDate)}</td>
+					<td class="acad-mono">${esc(i.dueDate)}</td>
+					<td>${fineHtml}</td>
+					<td><button type="button" class="acad-btn-approve" onclick="markBookReturned('${esc(i.issueId)}')">Mark Returned</button></td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= BOOK INVENTORY ================= */
+		function renderInventory() {
+			const catF = $('invCatFilter').value;
+			const q = $('invSearch').value.trim().toLowerCase();
+
+			const rows = state.books.filter(b => {
+				if (catF !== 'all' && b.category !== catF) return false;
+				if (q) {
+					const hay = `${b.id} ${b.isbn} ${b.title} ${b.author} ${b.category}`.toLowerCase();
+					if (!hay.includes(q)) return false;
+				}
+				return true;
+			});
+
+			const tbody = $('inventoryTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No books match your search criteria.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(b => {
+				const availCls = b.availableCopies > 0 ? 'approved' : 'rejected';
+				return `<tr>
+					<td><strong class="acad-mono">${esc(b.id)}</strong><span class="hr-shift-sub">ISBN: ${esc(b.isbn)}</span></td>
+					<td><strong>${esc(b.title)}</strong></td>
+					<td>${esc(b.author)}</td>
+					<td>${esc(b.category)}</td>
+					<td class="hr-num">${b.totalCopies}</td>
+					<td class="hr-num"><span class="acc-status-badge ${availCls}">${b.availableCopies}</span></td>
+					<td>
+						<div class="sec-btn-row">
+							<button type="button" class="acad-btn-outline" ${b.availableCopies <= 0 ? 'disabled' : ''} onclick="quickSelectBookToIssue('${esc(b.id)}')">Issue Copy</button>
+						</div>
+					</td>
+				</tr>`;
+			}).join('');
+		}
+
+		function populateBookSelect() {
+			const sel = $('issBookSelect');
+			const available = state.books.filter(b => b.availableCopies > 0);
+			if (!available.length) {
+				sel.innerHTML = '<option value="">No copies currently available</option>';
+				return;
+			}
+			sel.innerHTML = available.map(b =>
+				`<option value="${esc(b.id)}">${esc(b.id)} — ${esc(b.title)} (${b.availableCopies} available)</option>`
+			).join('');
+		}
+
+		function quickSelectBookToIssue(bookId) {
+			switchView('circulation');
+			populateBookSelect();
+			$('issBookSelect').value = bookId;
+			$('issBorrowerId').focus();
+		}
+
+		function openAddBookModal() {
+			const nextNum = 500 + state.books.length + 1;
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div>
+						<label for="bkId">Book ID</label>
+						<input id="bkId" name="id" value="BK-LIB-${nextNum}" required>
+					</div>
+					<div>
+						<label for="bkIsbn">ISBN</label>
+						<input id="bkIsbn" name="isbn" value="978-984-33-0${nextNum}-0" required>
+					</div>
+					<div class="full">
+						<label for="bkTitle">Book Title</label>
+						<input id="bkTitle" name="title" placeholder="e.g., Higher Secondary Biology Reference Guide" required>
+					</div>
+					<div>
+						<label for="bkAuthor">Author</label>
+						<input id="bkAuthor" name="author" placeholder="e.g., Dr. Gazi Azmal" required>
+					</div>
+					<div>
+						<label for="bkCategory">Category / Class</label>
+						<select id="bkCategory" name="category" required>
+							<option value="Classes 6–8 General">Classes 6&ndash;8 General</option>
+							<option value="Classes 9–10 Science">Classes 9&ndash;10 Science</option>
+							<option value="HSC Classes 11–12">HSC Classes 11&ndash;12</option>
+							<option value="Business & Humanities">Business &amp; Humanities</option>
+							<option value="ICT & Computing">ICT &amp; Computing</option>
+							<option value="Literature & Reference">Literature &amp; Reference</option>
+						</select>
+					</div>
+					<div>
+						<label for="bkCopies">Total Copies</label>
+						<input id="bkCopies" name="copies" type="number" min="1" max="500" value="10" required>
+					</div>
+				</div>`;
+
+			openModal('Add New Book to Inventory', formHtml, async (data) => {
+				const copies = Math.max(1, parseInt(data.copies, 10) || 1);
+				const book = {
+					id: data.id.trim(),
+					isbn: data.isbn.trim(),
+					title: data.title.trim(),
+					author: data.author.trim(),
+					category: data.category,
+					totalCopies: copies,
+					availableCopies: copies
+				};
+				state.books.unshift(book);
+				saveState();
+				renderAll();
+				showToast(`Added "${book.title}" (${copies} copies) to inventory.`);
+			}, 'Add Book');
+
+			const m = $('modal');
+			if (m) m.classList.add('acad-modal-wide');
+		}
+
+		/* ================= ISSUE & RETURN ================= */
+		function handleIssueBook(ev) {
+			ev.preventDefault();
+			const borrowerType = $('issBorrowerType').value;
+			const borrowerId = $('issBorrowerId').value.trim();
+			const borrowerName = $('issBorrowerName').value.trim();
+			const bookId = $('issBookSelect').value;
+			const dueDate = $('issDueDate').value;
+
+			const book = state.books.find(b => b.id === bookId);
+			if (!book || book.availableCopies <= 0) {
+				showToast('Selected book has no available copies.');
+				return;
+			}
+
+			book.availableCopies -= 1;
+			const rec = {
+				issueId: `ISS-2026-${310 + state.issues.length}`,
+				borrowerType,
+				borrowerId,
+				borrowerName,
+				bookId: book.id,
+				bookTitle: book.title,
+				author: book.author,
+				issueDate: new Date().toISOString().slice(0, 10),
+				dueDate,
+				returned: false,
+				returnedDate: '',
+				fineAmount: 0,
+				finePaid: false
+			};
+			state.issues.unshift(rec);
+			saveState();
+			$('issueBookForm').reset();
+			$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+			renderAll();
+			showToast(`Issued "${book.title}" to ${borrowerName} (${borrowerId}).`);
+		}
+
+		function markBookReturned(issueId) {
+			const rec = state.issues.find(i => i.issueId === issueId);
+			if (!rec || rec.returned) return;
+
+			const today = new Date().toISOString().slice(0, 10);
+			const lateDays = calcOverdueDays(rec.dueDate, today);
+			const fine = lateDays * FINE_PER_DAY;
+
+			rec.returned = true;
+			rec.returnedDate = today;
+			rec.fineAmount = fine;
+			rec.finePaid = fine === 0;
+
+			const book = state.books.find(b => b.id === rec.bookId);
+			if (book && book.availableCopies < book.totalCopies) {
+				book.availableCopies += 1;
+			}
+
+			saveState();
+			renderAll();
+			if (fine > 0) {
+				showToast(`Book returned (${lateDays} day${lateDays === 1 ? '' : 's'} overdue). Automatic fine calculated: ৳${fine}.`);
+			} else {
+				showToast(`Book "${rec.bookTitle}" marked returned on time with ৳0 fine.`);
+			}
+		}
+
+		function markFineCollected(issueId) {
+			const rec = state.issues.find(i => i.issueId === issueId);
+			if (!rec) return;
+			if (!rec.returned) {
+				markBookReturned(issueId);
+			}
+			rec.finePaid = true;
+			saveState();
+			renderAll();
+			showToast(`Overdue fine of ৳${rec.fineAmount} marked collected for ${rec.borrowerName}.`);
+		}
+
+		function renderCirculation() {
+			const stF = $('circStatusFilter').value;
+			const rows = state.issues.filter(i => {
+				if (stF === 'active') return !i.returned;
+				if (stF === 'returned') return i.returned;
+				return true;
+			});
+
+			const tbody = $('circulationTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No circulation records match this filter.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(i => {
+				const fine = getIssueFine(i);
+				const daysLate = i.returned ? Math.round(fine / FINE_PER_DAY) : calcOverdueDays(i.dueDate);
+				let statusBadge = '';
+				if (i.returned) {
+					statusBadge = `<span class="acc-status-badge approved">Returned (${esc(i.returnedDate)})</span>`;
+				} else if (daysLate > 0) {
+					statusBadge = `<span class="acc-status-badge rejected">Overdue (${daysLate}d)</span>`;
+				} else {
+					statusBadge = `<span class="acc-status-badge pending">Issued</span>`;
+				}
+
+				const actionHtml = !i.returned
+					? `<button type="button" class="acad-btn-approve" onclick="markBookReturned('${esc(i.issueId)}')">Mark Returned</button>`
+					: (fine > 0 && !i.finePaid
+						? `<button type="button" class="acad-btn-outline" onclick="markFineCollected('${esc(i.issueId)}')">Collect Fine (৳${fine})</button>`
+						: `<span style="font-size:12px;color:#64748b;">Settled</span>`);
+
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(i.issueId)}</strong></td>
+					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerType)} &middot; ${esc(i.borrowerId)}</span></td>
+					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.bookId)}</span></td>
+					<td class="acad-mono">${esc(i.issueDate)}</td>
+					<td class="acad-mono">${esc(i.dueDate)}</td>
+					<td class="hr-num">${fine > 0 ? `<span class="lp-fine-tag">৳${fine}</span>` : `<span class="lp-fine-zero">৳0</span>`}</td>
+					<td>${statusBadge}</td>
+					<td>${actionHtml}</td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= OVERDUE & FINES ================= */
+		function renderOverdueAndFines() {
+			const items = state.issues.filter(i => (!i.returned && calcOverdueDays(i.dueDate) > 0) || (i.returned && i.fineAmount > 0));
+			const activeOverdue = items.filter(i => !i.returned).length;
+			const pendingFines = items.filter(i => !i.finePaid).reduce((s, i) => s + getIssueFine(i), 0);
+			const collectedFines = items.filter(i => i.finePaid).reduce((s, i) => s + (Number(i.fineAmount) || 0), 0);
+
+			$('ovCount').textContent = activeOverdue;
+			$('ovPendingFines').textContent = '৳' + pendingFines.toLocaleString('en-US');
+			$('ovCollectedFines').textContent = '৳' + collectedFines.toLocaleString('en-US');
+
+			const tbody = $('overdueTableBody');
+			if (!items.length) {
+				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No overdue books or pending fines at this time.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = items.map(i => {
+				const fine = getIssueFine(i);
+				const daysLate = i.returned ? Math.round(fine / FINE_PER_DAY) : calcOverdueDays(i.dueDate);
+				const statusBadge = i.finePaid
+					? '<span class="acc-status-badge approved">Fine Paid</span>'
+					: '<span class="acc-status-badge rejected">Fine Due</span>';
+				const btn = !i.returned
+					? `<button type="button" class="acad-btn-approve" onclick="markFineCollected('${esc(i.issueId)}')">Return &amp; Collect ৳${fine}</button>`
+					: (!i.finePaid
+						? `<button type="button" class="acad-btn-forest" onclick="markFineCollected('${esc(i.issueId)}')">Collect ৳${fine}</button>`
+						: '<span style="font-size:12px;color:#15803d;font-weight:600;">Cleared</span>');
+
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(i.issueId)}</strong></td>
+					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerId)}</span></td>
+					<td><strong>${esc(i.bookTitle)}</strong></td>
+					<td class="acad-mono">${esc(i.dueDate)}</td>
+					<td class="hr-num">${daysLate}</td>
+					<td class="hr-num"><span class="lp-fine-tag">৳${fine}</span></td>
+					<td>${statusBadge}</td>
+					<td>${btn}</td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= NOTICES ================= */
+		function renderNotices() {
+			let notices = DEFAULT_LIB_NOTICES;
+			try {
+				const raw = localStorage.getItem(ACCOUNTS_SHARED_KEY);
+				if (raw) {
+					const shared = JSON.parse(raw);
+					if (Array.isArray(shared.notices)) {
+						const fn = shared.notices.filter(n => ['All Students & Staff', 'Teachers & Officers'].includes(n.audience));
+						if (fn.length) notices = fn;
+					}
+				}
+			} catch (e) { }
+
+			$('libNoticeList').innerHTML = notices.map(n => `
+				<article class="acc-notice-card">
+					<div>
+						<div class="acc-notice-meta">
+							<span class="acad-mono">${esc(n.refNo)}</span>
+							<span class="acc-meeting-cat">${esc(n.audience)}</span>
+						</div>
+						<h3>${esc(n.title)}</h3>
+						<p>${esc(n.body)}</p>
+					</div>
+					<div class="acc-notice-foot">
+						<span>Issued by <strong>${esc(n.postedBy)}</strong></span>
+						<span class="acad-mono">${esc(n.date)}</span>
+					</div>
+				</article>`).join('');
+		}
+
+		/* ================= PROFILE & PASSWORD ================= */
+		function renderProfile() {
+			$('sbLibName').textContent = state.profile.name;
+			$('lpEmpId').textContent = state.profile.empId;
+			$('lpFullName').textContent = state.profile.name;
+			$('lpPhone').value = state.profile.phone || '';
+			$('lpEmail').value = state.profile.email || '';
+			$('lpAddress').value = state.profile.address || '';
+			$('lpPwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated || '2026-09-01'}`;
+		}
+
+		function saveLibrarianProfile(ev) {
+			ev.preventDefault();
+			state.profile.phone = $('lpPhone').value.trim();
+			state.profile.email = $('lpEmail').value.trim();
+			state.profile.address = $('lpAddress').value.trim();
+			saveState();
+			showToast('Librarian contact details saved.');
+		}
+
+		function handleLibrarianPassword(ev) {
+			ev.preventDefault();
+			const curr = $('lpPwCurr').value;
+			const next = $('lpPwNew').value;
+			const conf = $('lpPwConf').value;
+			const fb = $('lpPwFeedback');
+			fb.className = 'tp-pw-feedback';
+
+			if (!curr || curr.length < 4) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'Please enter your current password.';
+				return;
+			}
+			if (state.passwordMeta.currentPass && curr !== state.passwordMeta.currentPass) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'Current password does not match your saved password.';
+				return;
+			}
+			if (next.length < 8 || !/[A-Za-z]/.test(next) || !/[0-9]/.test(next)) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be at least 8 characters with letters and numbers.';
+				return;
+			}
+			if (next !== conf) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New Password and Confirm Password do not match.';
+				return;
+			}
+			if (next === curr) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be different from your current password.';
+				return;
+			}
+
+			state.passwordMeta.currentPass = next;
+			state.passwordMeta.lastUpdated = new Date().toISOString().slice(0, 10);
+			saveState();
+			$('lpPasswordForm').reset();
+			$('lpPwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated}`;
+			fb.className = 'tp-pw-feedback ok';
+			fb.textContent = 'Librarian Portal password updated successfully.';
+			showToast('Password updated successfully.');
+		}
+
+		function renderAll() {
+			renderDashboard();
+			renderInventory();
+			populateBookSelect();
+			renderCirculation();
+			renderOverdueAndFines();
+		}
+
+		function init() {
+			$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+			renderProfile();
+			renderNotices();
+			renderAll();
+		}
+
+		init();
+	</script>
+</body>
+
+</html>
