@@ -1413,8 +1413,87 @@
 					</article>`).join('');
 			}
 
-			
+			const meetingEl = $('teacherMeetingList');
+			if (tpErrors.meetings) {
+				meetingEl.innerHTML = `<div style="text-align:center;color:#b91c1c;padding:24px;">${esc(tpErrors.meetings)}</div>`;
+			} else if (!meetings.length) {
+				meetingEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;">No meetings scheduled at this time.</div>';
+			} else {
+				meetingEl.innerHTML = meetings.map(m => {
+					const st = m.status || 'Upcoming';
+					const stCls = st.toLowerCase();
+					const mDate = (m.meeting_date || m.date || '—').slice(0, 10);
+					const mTime = m.meeting_time || m.time || '10:00';
+					return `<article class="acc-meeting-card">
+						<div class="acc-meeting-date">
+							<strong>${esc(mDate)}</strong>
+							<span>${esc(fmtTime12(mTime))}</span>
+						</div>
+						<div class="acc-meeting-body">
+							<div class="acc-meeting-meta">
+								<span class="acc-meeting-cat">${esc(m.category || 'Teachers\' Council')}</span>
+								<span class="acc-status-badge ${stCls}">${esc(st)}</span>
+								<span>Venue: <strong>${esc(m.venue || '—')}</strong></span>
+							</div>
+							<h3>${esc(m.title)}</h3>
+							<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda || '—')}</p>
+						</div>
+						<div class="acc-meeting-actions">
+							<span style="font-size:11px;color:#64748b;">Read-Only</span>
+						</div>
+					</article>`;
+				}).join('');
+			}
 		}
+
+		/* ================= PROFILE & PASSWORD ================= */
+		function saveTeacherProfile(ev) {
+			ev.preventDefault();
+			showToast('Contact information noted for this session.');
+		}
+
+		async function handleChangePassword(ev) {
+			ev.preventDefault();
+			const curr = $('pwCurrent').value;
+			const next = $('pwNew').value;
+			const conf = $('pwConfirm').value;
+			const fb = $('pwFeedback');
+			fb.className = 'tp-pw-feedback';
+
+			if (!curr) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'Please enter your current password.';
+				return;
+			}
+			if (next.length < 6) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be at least 6 characters.';
+				return;
+			}
+			if (next !== conf) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New Password and Confirm Password do not match.';
+				return;
+			}
+			if (next === curr) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be different from your current password.';
+				return;
+			}
+
+			try {
+				await api('/me/password', 'PUT', { current_password: curr, new_password: next });
+				$('changePasswordForm').reset();
+				$('pwLastUpdated').textContent = `Last password update: ${new Date().toISOString().slice(0, 10)}`;
+				fb.className = 'tp-pw-feedback ok';
+				fb.textContent = 'Password updated successfully for your Teacher Portal account.';
+				showToast('Account password updated successfully.');
+			} catch (err) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = err.message || 'Failed to update password.';
+			}
+		}
+
 
 		init();
 	</script>
