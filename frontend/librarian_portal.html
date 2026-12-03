@@ -225,6 +225,52 @@
 					</div>
 				</div>
 			</section>
+			<!-- ==================== 4. OVERDUE & FINES ==================== -->
+			<section id="lpView-overdue" style="display:none;" aria-label="Overdue Books and Fines">
+				<div class="sp-fee-kpi-grid">
+					<div class="tp-kpi-card warn">
+						<span>Overdue Active Loans</span>
+						<b id="ovCount">0</b>
+						<small>Past return due date</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Pending Unpaid Fines</span>
+						<b id="ovPendingFines" style="color:#b91c1c;">৳0</b>
+						<small>Calculated at ৳5 per late day</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Collected Fines</span>
+						<b id="ovCollectedFines" style="color:#15803d;">৳0</b>
+						<small>Settled at library counter</small>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Overdue Books &amp; Fine Collection Ledger</h2>
+							<p>Track overdue books and collect late return fines automatically calculated from the return due date.</p>
+						</div>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Issue ID</th>
+									<th>Borrower</th>
+									<th>Book Title</th>
+									<th>Due Date</th>
+									<th class="hr-num-head">Days Late</th>
+									<th class="hr-num-head">Fine Amount</th>
+									<th>Fine Status</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="overdueTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
 			<!-- ANCHOR: LP_SECTIONS -->
 		</main>
 	</div>
