@@ -27,13 +27,7 @@
 			<div class="admin-nav-group-label">Student Menu</div>
 			<a href="#dashboard" id="spNav-dashboard" class="active" onclick="switchView('dashboard');return false;">Dashboard</a>
 			<a href="#attendance" id="spNav-attendance" onclick="switchView('attendance');return false;">Attendance</a>
-			<a href="#routine" id="spNav-routine" onclick="switchView('routine');return false;">Class Routine</a>
-			<a href="#exams" id="spNav-exams" onclick="switchView('exams');return false;">Exams &amp; Results</a>
-			<a href="#fees" id="spNav-fees" onclick="switchView('fees');return false;">Tuition Fees</a>
-			<a href="#documents" id="spNav-documents" onclick="switchView('documents');return false;">Documents</a>
-			<a href="#library" id="spNav-library" onclick="switchView('library');return false;">Library Books</a>
-			<a href="#notices" id="spNav-notices" onclick="switchView('notices');return false;">Notices &amp; Meetings</a>
-			<a href="#profile" id="spNav-profile" onclick="switchView('profile');return false;">My Profile &amp; Security</a>
+			<!-- ANCHOR: SIDEBAR_LINKS -->
 			<div class="user admin-sidebar-user">
 				<strong id="sbStudentName">Student</strong>
 				<span id="sbStudentMeta">Student Portal</span>
@@ -50,9 +44,8 @@
 				<span class="sp-session-tag" id="topSessionBadge">Academic Session 2026</span>
 			</div>
 
-			<!-- ==================== 1. DASHBOARD (CLEAN & LIGHTWEIGHT — 2 WHITE CARDS) ==================== -->
+			<!-- ==================== 1. DASHBOARD ==================== -->
 			<section id="spView-dashboard" aria-label="Student Dashboard">
-				<!-- White Card 1: Academic Summary Card -->
 				<div class="acad-card">
 					<div class="sp-summary-card">
 						<div>
@@ -88,7 +81,6 @@
 							</div>
 						</div>
 
-						<!-- Right-side Student Photo Frame -->
 						<div class="sp-photo-frame">
 							<div class="sp-photo-box">
 								<img id="studentPhotoImg" src="" alt="Student Portrait" style="display:none;">
@@ -99,15 +91,14 @@
 					</div>
 				</div>
 
-				<!-- White Card 2: Quick Navigation Card (4-Column Icon Card Grid) -->
 				<div class="acad-card">
 					<div class="acad-card-head">
 						<div>
 							<h2>Quick Navigation</h2>
-							<p>Jump directly to your attendance, timetable, results, tuition fees, certificates, library books, notices, or profile.</p>
+							<p>Jump directly to your available student portal modules.</p>
 						</div>
 					</div>
-					<div class="sp-quick-grid">
+					<div class="sp-quick-grid" id="spQuickGrid">
 						<button type="button" class="sp-quick-tile" onclick="switchView('attendance')">
 							<span class="sp-quick-icon" aria-hidden="true">
 								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -117,81 +108,12 @@
 								<small>View monthly presence &amp; percentage</small>
 							</div>
 						</button>
-
-						<button type="button" class="sp-quick-tile" onclick="switchView('routine')">
-							<span class="sp-quick-icon" aria-hidden="true">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-							</span>
-							<div>
-								<strong>Class Routine</strong>
-								<small>Sun&ndash;Thu schedule &amp; teacher notes</small>
-							</div>
-						</button>
-
-						<button type="button" class="sp-quick-tile" onclick="switchView('exams')">
-							<span class="sp-quick-icon" aria-hidden="true">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-							</span>
-							<div>
-								<strong>Exams &amp; Results</strong>
-								<small>Admit card &amp; GPA 5.00 marksheet</small>
-							</div>
-						</button>
-
-						<button type="button" class="sp-quick-tile" onclick="switchView('fees')">
-							<span class="sp-quick-icon" aria-hidden="true">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-							</span>
-							<div>
-								<strong>Tuition Fees</strong>
-								<small>Invoices, paid history &amp; receipts</small>
-							</div>
-						</button>
-
-						<button type="button" class="sp-quick-tile" onclick="switchView('documents')">
-							<span class="sp-quick-icon" aria-hidden="true">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-							</span>
-							<div>
-								<strong>Documents</strong>
-								<small>Apply for TC, Testimonial &amp; Cert</small>
-							</div>
-						</button>
-
-						<button type="button" class="sp-quick-tile" onclick="switchView('library')">
-							<span class="sp-quick-icon" aria-hidden="true">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-							</span>
-							<div>
-								<strong>Library Books</strong>
-								<small>Borrowed books &amp; return dates</small>
-							</div>
-						</button>
-
-						<button type="button" class="sp-quick-tile" onclick="switchView('notices')">
-							<span class="sp-quick-icon" aria-hidden="true">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-							</span>
-							<div>
-								<strong>Notices &amp; Meetings</strong>
-								<small>Official circulars &amp; announcements</small>
-							</div>
-						</button>
-
-						<button type="button" class="sp-quick-tile" onclick="switchView('profile')">
-							<span class="sp-quick-icon" aria-hidden="true">
-								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-							</span>
-							<div>
-								<strong>My Profile</strong>
-								<small>Admission record &amp; password</small>
-							</div>
-						</button>
+						<!-- ANCHOR: QUICK_TILES -->
 					</div>
 				</div>
 			</section>
 
-			<!-- ==================== 2. ATTENDANCE (READ-ONLY — NO QR/CAMERA SCANNER) ==================== -->
+			<!-- ==================== 2. ATTENDANCE (READ-ONLY) ==================== -->
 			<section id="spView-attendance" style="display:none;" aria-label="Student Attendance Read-Only">
 				<div class="tp-kpi-grid">
 					<div class="tp-kpi-card">
@@ -243,403 +165,7 @@
 				</div>
 			</section>
 
-			<!-- ==================== 3. CLASS ROUTINE & SYLLABUS ==================== -->
-			<section id="spView-routine" style="display:none;" aria-label="Class Routine and Study Materials">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Class Routine (Sunday &ndash; Thursday)</h2>
-							<p>Weekly timetable for Class 10 &middot; Section A (Science). Friday and Saturday are weekly holidays.</p>
-						</div>
-						<select id="routineDayFilter" onchange="renderRoutine()" aria-label="Filter routine by day" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
-							<option value="all">Full Week (Sun&ndash;Thu)</option>
-							<option value="Sunday">Sunday</option>
-							<option value="Monday">Monday</option>
-							<option value="Tuesday">Tuesday</option>
-							<option value="Wednesday">Wednesday</option>
-							<option value="Thursday">Thursday</option>
-						</select>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Day</th>
-									<th>Period &amp; Timing</th>
-									<th>Subject</th>
-									<th>Teacher</th>
-									<th>Room / Lab</th>
-								</tr>
-							</thead>
-							<tbody id="spRoutineBody"></tbody>
-						</table>
-					</div>
-				</div>
-
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Syllabus &amp; Teacher Study Materials</h2>
-							<p>Download class notes, syllabus PDFs, and homework sheets uploaded by your subject teachers.</p>
-						</div>
-						<select id="spMatSubjectFilter" onchange="renderStudentMaterials()" aria-label="Filter study materials by subject" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
-							<option value="all">All Subjects</option>
-							<option value="Physics">Physics</option>
-							<option value="Chemistry">Chemistry</option>
-							<option value="Higher Mathematics">Higher Mathematics</option>
-							<option value="Mathematics">Mathematics</option>
-							<option value="English">English</option>
-							<option value="ICT">ICT</option>
-						</select>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Title &amp; File</th>
-									<th>Type</th>
-									<th>Subject</th>
-									<th>Uploaded On</th>
-									<th>Action</th>
-								</tr>
-							</thead>
-							<tbody id="spMaterialsBody"></tbody>
-						</table>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 4. EXAMS & RESULTS ==================== -->
-			<section id="spView-exams" style="display:none;" aria-label="Exams and Results">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Upcoming Exam Schedule</h2>
-							<p>Annual Final Examination 2026 timetable for Class 10 &middot; Section A (Science).</p>
-						</div>
-						<div class="sec-btn-row">
-							<button type="button" class="acad-btn-outline" onclick="openAdmitCardModal()">Preview &amp; Print Admit Card</button>
-							<button type="button" class="acad-btn-forest" onclick="printMarksheet()">Print Marksheet</button>
-						</div>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Date</th>
-									<th>Exam Name</th>
-									<th>Subject</th>
-									<th>Class</th>
-									<th class="hr-num-head">Total Marks</th>
-								</tr>
-							</thead>
-							<tbody id="spExamScheduleBody"></tbody>
-						</table>
-					</div>
-				</div>
-
-				<!-- Subject-wise Marksheet (GPA 5.00 Scale) -->
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Subject-wise Marksheet (GPA 5.00 Scale)</h2>
-							<p>Published examination results and GPA 5.00 calculation from school records.</p>
-						</div>
-						<button type="button" class="acad-btn-forest" onclick="printMarksheet()">Print Marksheet</button>
-					</div>
-
-					<div id="printableMarksheet" class="sp-doc-box">
-						<div class="sp-doc-head">
-							<div>
-								<h3>Project250 School &amp; College &mdash; Academic Marksheet</h3>
-								<small>Official Examination Results &middot; GPA 5.00 Grading Scale</small>
-							</div>
-							<span class="acc-status-badge approved" id="msResultStatusBadge">OFFICIAL</span>
-						</div>
-
-						<div class="tp-readonly-meta">
-							<div><span>Student Name</span><strong id="msStudentName">—</strong></div>
-							<div><span>Student ID &amp; Roll</span><strong class="acad-mono" id="msStudentIdRoll">—</strong></div>
-							<div><span>Class &amp; Section</span><strong id="msClassSec">—</strong></div>
-							<div><span>Group &amp; Session</span><strong id="msGroupSession">—</strong></div>
-						</div>
-
-						<div class="acad-table-wrap">
-							<table class="acad-table">
-								<thead>
-									<tr>
-										<th>Exam</th>
-										<th>Subject</th>
-										<th>Date</th>
-										<th class="hr-num-head">Full Marks</th>
-										<th class="hr-num-head">Obtained Marks</th>
-										<th>Letter Grade</th>
-										<th class="hr-num-head">GPA (5.00)</th>
-									</tr>
-								</thead>
-								<tbody id="spMarksheetBody"></tbody>
-							</table>
-						</div>
-
-						<div class="sp-marksheet-footer">
-							<div><strong>Total Marks Obtained:</strong> <span class="acad-mono" id="msTotalMarks">0 / 0</span></div>
-							<div><strong>Overall GPA:</strong> <span class="acad-mono" id="msOverallGpa">0.00 / 5.00</span></div>
-							<div><strong>Overall Grade:</strong> <strong id="msOverallGrade">—</strong></div>
-						</div>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 5. TUITION FEES ==================== -->
-			<section id="spView-fees" style="display:none;" aria-label="Tuition Fees">
-				<div class="sp-fee-kpi-grid">
-					<div class="tp-kpi-card">
-						<span>Annual Fee (2026)</span>
-						<b id="feeAnnualTotal">৳0</b>
-						<small>Tuition, exam &amp; lab charges</small>
-					</div>
-					<div class="tp-kpi-card">
-						<span>Total Paid</span>
-						<b id="feePaidTotal" style="color:#15803d;">৳0</b>
-						<small>Cleared via school accounts</small>
-					</div>
-					<div class="tp-kpi-card warn">
-						<span>Current Due</span>
-						<b id="feeDueTotal">৳0</b>
-						<small>Payable at Accounts Office counter</small>
-					</div>
-				</div>
-
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Monthly Fee Invoices &amp; Receipts</h2>
-							<p>Track monthly tuition and examination invoices and open verified payment receipts.</p>
-						</div>
-						<select id="feeStatusFilter" onchange="renderFees()" aria-label="Filter fee invoices by status" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
-							<option value="all">All Statuses</option>
-							<option value="Paid">Paid</option>
-							<option value="Partial">Partial</option>
-							<option value="Unpaid">Unpaid</option>
-						</select>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Invoice ID</th>
-									<th>Due Date</th>
-									<th>Fee Particulars</th>
-									<th class="hr-num-head">Total Fee</th>
-									<th class="hr-num-head">Paid</th>
-									<th class="hr-num-head">Due</th>
-									<th>Status</th>
-									<th>Receipt</th>
-								</tr>
-							</thead>
-							<tbody id="spFeesBody"></tbody>
-						</table>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 6. DOCUMENTS ==================== -->
-			<section id="spView-documents" style="display:none;" aria-label="Student Document Requests">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Apply for Official Certificate / Document</h2>
-							<p>Submit an application for a Transfer Certificate (TC), Testimonial, or Character Certificate for Principal approval.</p>
-						</div>
-					</div>
-					<form id="docRequestForm" onsubmit="submitDocRequest(event)">
-						<div class="tp-leave-form-grid">
-							<div>
-								<label for="docType">Certificate Type</label>
-								<select id="docType" required>
-									<option value="Testimonial">Testimonial</option>
-									<option value="Character Certificate">Character Certificate</option>
-									<option value="Transfer Certificate (TC)">Transfer Certificate (TC)</option>
-								</select>
-							</div>
-							<div>
-								<label for="docCopies">Required Copies</label>
-								<select id="docCopies" required>
-									<option value="1 Original Copy">1 Original Copy</option>
-									<option value="2 Attested Copies">2 Attested Copies</option>
-								</select>
-							</div>
-							<div>
-								<label for="docNeededBy">Needed By Date</label>
-								<input id="docNeededBy" type="date" required>
-							</div>
-							<div class="full">
-								<label for="docReason">Purpose / Application Details</label>
-								<textarea id="docReason" rows="2" placeholder="Briefly explain why you need this document (e.g., scholarship portfolio, board registration, family relocation)..." required></textarea>
-							</div>
-						</div>
-						<div style="display:flex;justify-content:flex-end;margin-top:12px;">
-							<button type="submit" class="acad-btn-forest">Submit Document Application</button>
-						</div>
-					</form>
-				</div>
-
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>My Document Application Status</h2>
-							<p>Track verification and approval progress from the Academic Office.</p>
-						</div>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Request ID</th>
-									<th>Document Type</th>
-									<th>Applied Date</th>
-									<th>Purpose</th>
-									<th>Status</th>
-								</tr>
-							</thead>
-							<tbody id="spDocRequestsBody"></tbody>
-						</table>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 7. LIBRARY BOOKS ==================== -->
-			<section id="spView-library" style="display:none;" aria-label="Borrowed Library Books">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>My Borrowed Library Books</h2>
-							<p>View books currently issued under your Student ID along with return dates and overdue status. Late fee is ৳5 per overdue day.</p>
-						</div>
-						<span class="sp-session-tag" id="libBorrowCount">0 Active Books</span>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Book ID / ISBN</th>
-									<th>Book Title</th>
-									<th>Author</th>
-									<th>Issued Date</th>
-									<th>Return Due Date</th>
-									<th>Status</th>
-								</tr>
-							</thead>
-							<tbody id="spLibraryBody"></tbody>
-						</table>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 8. NOTICES & MEETINGS (READ-ONLY) ==================== -->
-			<section id="spView-notices" style="display:none;" aria-label="School Notices and Meetings">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>School Notices &amp; Meeting Announcements</h2>
-							<p>Read-only official circulars and student representative announcements published by the administration.</p>
-						</div>
-						<span class="acc-status-badge archived">Read-Only</span>
-					</div>
-
-					<div class="acc-subtabs" role="tablist" aria-label="Student Notices and Meetings">
-						<button type="button" class="acc-subtab-btn active" id="spCommTab-notices" onclick="setStudentCommTab('notices')">Official Notices <span class="hr-cat-count" id="spNoticeCount">(0)</span></button>
-						<button type="button" class="acc-subtab-btn" id="spCommTab-meetings" onclick="setStudentCommTab('meetings')">Meetings &amp; Events <span class="hr-cat-count" id="spMeetingCount">(0)</span></button>
-					</div>
-
-					<div id="spCommNotices">
-						<div class="acc-notice-list" id="spNoticeList"></div>
-					</div>
-					<div id="spCommMeetings" style="display:none;">
-						<div class="acc-meeting-list" id="spMeetingList"></div>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 9. MY PROFILE & SECURITY ==================== -->
-			<section id="spView-profile" style="display:none;" aria-label="My Profile and Security">
-				<div class="tp-profile-grid">
-					<!-- Official Admission Record (Read-Only / Verified by Office) + Editable Contact -->
-					<div class="acad-card">
-						<div class="acad-card-head">
-							<div>
-								<h2>Official Admission Record</h2>
-								<p>Verified institutional admission details. These records are locked and can only be updated by the Academic Office.</p>
-							</div>
-						</div>
-
-						<div class="sp-locked-banner">
-							<span>Verified by Academic Office &mdash; Locked from Student Editing</span>
-							<span class="acc-status-badge archived">Read-Only</span>
-						</div>
-
-						<div class="tp-readonly-meta">
-							<div><span>Student Name</span><strong id="prName">—</strong></div>
-							<div><span>Student ID / Roll</span><strong class="acad-mono" id="prIdRoll">—</strong></div>
-							<div><span>Father's Name</span><strong id="prFather">—</strong></div>
-							<div><span>Mother's Name</span><strong id="prMother">—</strong></div>
-							<div><span>Date of Birth (DOB)</span><strong class="acad-mono" id="prDob">—</strong></div>
-							<div><span>Blood Group</span><strong id="prBlood">—</strong></div>
-							<div style="grid-column:1/-1;"><span>Permanent Address</span><strong id="prPermAddr">—</strong></div>
-						</div>
-
-						<h3 style="margin:18px 0 10px;font-size:15px;color:#0f172a;">Editable Contact Details</h3>
-						<form class="tp-form-stack" onsubmit="saveStudentContact(event)">
-							<div>
-								<label for="prPhone">Phone Number</label>
-								<input id="prPhone" type="tel" required placeholder="+880 17XX-XXXXXX">
-							</div>
-							<div>
-								<label for="prEmail">Email Address</label>
-								<input id="prEmail" type="email" required placeholder="student@project250.edu.bd">
-							</div>
-							<div>
-								<label for="prPresentAddr">Present Address</label>
-								<textarea id="prPresentAddr" rows="2" required placeholder="House, Road, Area, City"></textarea>
-							</div>
-							<div style="display:flex;justify-content:flex-end;">
-								<button type="submit" class="acad-btn-forest">Save Contact Details</button>
-							</div>
-						</form>
-					</div>
-
-					<!-- Dedicated Change Password Card -->
-					<div class="acad-card">
-						<div class="acad-card-head">
-							<div>
-								<h2>Account Security &amp; Change Password</h2>
-								<p>Update your Student Portal password regularly to keep your academic records protected.</p>
-							</div>
-						</div>
-
-						<div id="spPwFeedback" class="tp-pw-feedback" role="alert"></div>
-
-						<form id="spPasswordForm" class="tp-form-stack" onsubmit="handleStudentPasswordChange(event)">
-							<div>
-								<label for="spPwCurr">Current Password</label>
-								<input id="spPwCurr" type="password" autocomplete="current-password" placeholder="Enter current password" required>
-							</div>
-							<div>
-								<label for="spPwNew">New Password</label>
-								<input id="spPwNew" type="password" autocomplete="new-password" placeholder="Minimum 8 characters with letters &amp; numbers" required>
-							</div>
-							<div>
-								<label for="spPwConf">Confirm New Password</label>
-								<input id="spPwConf" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
-							</div>
-							<small id="spPwLastUpdated" style="color:#64748b;font-size:12px;">Last password update: 2026-08-10</small>
-							<div style="display:flex;justify-content:flex-end;">
-								<button type="submit" class="acad-btn-forest">Change Password</button>
-							</div>
-						</form>
-					</div>
-				</div>
-			</section>
+			<!-- ANCHOR: PORTAL_SECTIONS -->
 		</main>
 	</div>
 
@@ -649,36 +175,19 @@
 		const VIEW_META = {
 			dashboard: ['Student Dashboard', 'Project250 School & College · Academic summary and quick navigation to your school records.'],
 			attendance: ['Attendance Record (Read-Only)', 'View your working days, presence percentage, and date-wise attendance log.'],
-			routine: ['Class Routine & Study Materials', 'Sunday–Thursday class schedule and downloadable teacher notes and syllabus PDFs.'],
-			exams: ['Exams & Results (GPA 5.00 Scale)', 'Upcoming examination schedule, printable Admit Card, and subject-wise marksheet.'],
-			fees: ['Tuition Fees & Payment Receipts', 'Review annual fee balance, monthly invoices, and verified school fee receipts.'],
-			documents: ['Official Document Requests', 'Apply for Transfer Certificate (TC), Testimonial, or Character Certificate and track status.'],
-			library: ['Library Books', 'Currently borrowed school library books, issue dates, and return deadlines.'],
-			notices: ['Notices & Meetings', 'Read-only school circulars and student representative meeting announcements.'],
-			profile: ['My Profile & Security', 'Verified office admission details, editable contact information, and account password security.']
+			// ANCHOR: VIEW_META_KEYS
 		};
 
 		let currentUser = Auth.user() || { name: 'Student', email: '', role: 'student', photo: '' };
 
 		let state = {
 			attendance: [],
-			exams: [],
-			examResults: [],
-			fees: [],
-			docRequests: [],
-			borrowedBooks: [],
-			notices: [],
-			meetings: []
+			// ANCHOR: STATE_KEYS
 		};
 
 		let spErrors = {
 			attendance: '',
-			exams: '',
-			fees: '',
-			documents: '',
-			library: '',
-			notices: '',
-			meetings: ''
+			// ANCHOR: ERROR_KEYS
 		};
 
 		function showToast(msg) {
@@ -777,25 +286,9 @@
 				$('studentPhotoImg').style.display = 'none';
 				$('studentPhotoInitials').style.display = 'flex';
 			}
-
-			$('msStudentName').textContent = stu.name;
-			$('msStudentIdRoll').textContent = `${stu.studentId} · Roll ${stu.roll}`;
-			$('msClassSec').textContent = classLabel;
-			$('msGroupSession').textContent = `${stu.group} · Session ${stu.session}`;
-
-			$('prName').textContent = stu.name;
-			$('prIdRoll').textContent = `${stu.studentId} / Roll ${stu.roll}`;
-			$('prFather').textContent = stu.father;
-			$('prMother').textContent = stu.mother;
-			$('prDob').textContent = stu.dob;
-			$('prBlood').textContent = stu.blood;
-			$('prPermAddr').textContent = stu.permAddress;
-			if (stu.phone && !$('prPhone').value) $('prPhone').value = stu.phone;
-			if (stu.email) $('prEmail').value = stu.email;
-			if (stu.presentAddress && !$('prPresentAddr').value) $('prPresentAddr').value = stu.presentAddress;
+			// ANCHOR: HYDRATE_EXTRA
 		}
 
-		/* ================= LIVE API LOADERS ================= */
 		async function loadProfile() {
 			try {
 				const me = await api('/me');
@@ -804,9 +297,7 @@
 					const token = Auth.token();
 					if (token) Auth.set(token, currentUser);
 				}
-			} catch (err) {
-				// Fallback to Auth.user()
-			}
+			} catch (err) {}
 			hydrateIdentity();
 		}
 
@@ -835,128 +326,6 @@
 			sel.innerHTML = '<option value="all">All Recorded Months</option>' + months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
 		}
 
-		async function loadExamsAndResults() {
-			spErrors.exams = '';
-			try {
-				const exams = await api('/exams');
-				state.exams = Array.isArray(exams) ? exams : [];
-			} catch (err) {
-				state.exams = [];
-				spErrors.exams = err.message || 'Unable to load exams.';
-			}
-
-			if (state.exams.length) {
-				const settled = await Promise.allSettled(
-					state.exams.map(e => api(`/exams/${e.id}/results`))
-				);
-				const rows = [];
-				settled.forEach((res, idx) => {
-					if (res.status === 'fulfilled' && Array.isArray(res.value)) {
-						const exam = state.exams[idx];
-						res.value.forEach(item => {
-							if (Number(item.marks) >= 0) {
-								rows.push({
-									examName: exam.name || 'Exam',
-									subject: exam.subject || 'Subject',
-									date: (exam.date || '—').slice(0, 10),
-									totalMarks: Number(exam.total_marks) || 100,
-									obtained: Number(item.marks)
-								});
-							}
-						});
-					}
-				});
-				state.examResults = rows;
-			} else {
-				state.examResults = [];
-			}
-
-			renderExamsAndMarksheet();
-		}
-
-		async function loadFees() {
-			spErrors.fees = '';
-			try {
-				const data = await api('/fees');
-				state.fees = (Array.isArray(data) ? data : []).map(f => {
-					const total = Number(f.amount || 0);
-					const paid = Number(f.paid || 0);
-					const status = paid >= total && total > 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid');
-					return {
-						id: f.id,
-						inv: `INV-${String(f.id).padStart(4, '0')}`,
-						dueDate: (f.due_date || '—').slice(0, 10),
-						desc: f.title || 'Tuition / Institutional Fee',
-						total,
-						paid,
-						status
-					};
-				});
-			} catch (err) {
-				state.fees = [];
-				spErrors.fees = err.message || 'Unable to load fee records.';
-			}
-			renderFees();
-		}
-
-		async function loadDocuments() {
-			spErrors.documents = '';
-			try {
-				const data = await api('/documents');
-				state.docRequests = (Array.isArray(data) ? data : []).map(d => ({
-					id: d.request_code || d.ref_no || `DOC-${d.id}`,
-					type: d.doc_type || d.cert_type || 'Document',
-					appliedDate: (d.created_at || d.applied_date || '—').slice(0, 10),
-					reason: d.reason || d.remarks || '—',
-					status: d.status || 'Pending'
-				}));
-			} catch (err) {
-				state.docRequests = [];
-				spErrors.documents = err.message || 'Unable to load document requests.';
-			}
-			renderDocRequests();
-		}
-
-		async function loadLibraryBooks() {
-			spErrors.library = '';
-			try {
-				const data = await api('/library/issues');
-				state.borrowedBooks = (Array.isArray(data) ? data : []).map(i => ({
-					bookId: i.isbn_code || (i.book_id ? `BK-${i.book_id}` : `ISS-${i.id}`),
-					title: i.book_title || i.title || 'Library Book',
-					author: i.author || 'School Library',
-					issueDate: (i.issue_date || i.created_at || '—').slice(0, 10),
-					dueDate: (i.due_date || '—').slice(0, 10),
-					returned: Boolean(i.returned) || String(i.status || '').toLowerCase() === 'returned',
-					fineAmount: Number(i.fine_amount || 0)
-				}));
-			} catch (err) {
-				state.borrowedBooks = [];
-				spErrors.library = err.message || 'Unable to load borrowed library books.';
-			}
-			renderBorrowedBooks();
-		}
-
-		async function loadNoticesAndMeetings() {
-			spErrors.notices = '';
-			spErrors.meetings = '';
-			const [nRes, mRes] = await Promise.allSettled([api('/notices'), api('/meetings')]);
-			if (nRes.status === 'fulfilled') {
-				state.notices = Array.isArray(nRes.value) ? nRes.value : [];
-			} else {
-				state.notices = [];
-				spErrors.notices = nRes.reason ? nRes.reason.message : 'Unable to load notices.';
-			}
-			if (mRes.status === 'fulfilled') {
-				state.meetings = Array.isArray(mRes.value) ? mRes.value : [];
-			} else {
-				state.meetings = [];
-				spErrors.meetings = mRes.reason ? mRes.reason.message : 'Unable to load meetings.';
-			}
-			renderNoticesAndMeetings();
-		}
-
-		/* ================= ATTENDANCE (READ-ONLY) ================= */
 		function renderAttendance() {
 			const m = $('spAttMonthFilter').value;
 			const rows = state.attendance.filter(r => m === 'all' || String(r.date || '').startsWith(m));
@@ -994,425 +363,15 @@
 			}).join('');
 		}
 
-		/* ================= CLASS ROUTINE & STUDY MATERIALS ================= */
-		function renderRoutine() {
-			$('spRoutineBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Class routine will appear here once published by your class teacher.</td></tr>';
-		}
-
-		function renderStudentMaterials() {
-			$('spMaterialsBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No study materials published for your class yet.</td></tr>';
-		}
-
-		/* ================= EXAMS & RESULTS ================= */
-		function calcGradeGpa(marks, totalMarks = 100) {
-			const pct = totalMarks > 0 ? (Number(marks) / Number(totalMarks)) * 100 : 0;
-			if (pct >= 80) return { grade: 'A+', gpa: 5.00 };
-			if (pct >= 70) return { grade: 'A', gpa: 4.00 };
-			if (pct >= 60) return { grade: 'A-', gpa: 3.50 };
-			if (pct >= 50) return { grade: 'B', gpa: 3.00 };
-			if (pct >= 40) return { grade: 'C', gpa: 2.00 };
-			if (pct >= 33) return { grade: 'D', gpa: 1.00 };
-			return { grade: 'F', gpa: 0.00 };
-		}
-
-		function renderExamsAndMarksheet() {
-			const schedBody = $('spExamScheduleBody');
-			if (spErrors.exams) {
-				schedBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.exams)}</td></tr>`;
-			} else if (!state.exams.length) {
-				schedBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No upcoming exams scheduled for your class yet.</td></tr>';
-			} else {
-				schedBody.innerHTML = state.exams.map(e => `
-					<tr>
-						<td class="acad-mono"><strong>${esc(String(e.date || '—').slice(0, 10))}</strong></td>
-						<td><strong>${esc(e.name || 'Exam')}</strong></td>
-						<td><strong>${esc(e.subject || '—')}</strong></td>
-						<td>${esc(e.class_name || '—')}</td>
-						<td class="hr-num acad-mono">${Number(e.total_marks || 100)}</td>
-					</tr>`).join('');
-			}
-
-			const msBody = $('spMarksheetBody');
-			if (!state.examResults.length) {
-				msBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No examination results have been published yet.</td></tr>';
-				$('msTotalMarks').textContent = '0 / 0';
-				$('msOverallGpa').textContent = '0.00 / 5.00';
-				$('msOverallGrade').textContent = '—';
-				$('msResultStatusBadge').textContent = 'PENDING';
-				$('msResultStatusBadge').className = 'acc-status-badge pending';
-				return;
-			}
-
-			let sumObtained = 0;
-			let sumFull = 0;
-			let sumGpa = 0;
-			let anyFail = false;
-
-			msBody.innerHTML = state.examResults.map(r => {
-				const { grade, gpa } = calcGradeGpa(r.obtained, r.totalMarks);
-				sumObtained += r.obtained;
-				sumFull += r.totalMarks;
-				sumGpa += gpa;
-				if (grade === 'F') anyFail = true;
-				return `<tr>
-					<td><strong>${esc(r.examName)}</strong></td>
-					<td><strong>${esc(r.subject)}</strong></td>
-					<td class="acad-mono">${esc(r.date)}</td>
-					<td class="hr-num">${r.totalMarks}</td>
-					<td class="hr-num"><strong>${r.obtained}</strong></td>
-					<td><span class="tp-grade-pill${grade === 'F' ? ' fail' : ''}">${grade}</span></td>
-					<td class="hr-num"><strong>${gpa.toFixed(2)}</strong></td>
-				</tr>`;
-			}).join('');
-
-			const avgGpa = anyFail ? 0 : (sumGpa / state.examResults.length);
-			const overallGrade = anyFail ? 'F' : (avgGpa >= 5 ? 'A+' : (avgGpa >= 4 ? 'A' : (avgGpa >= 3.5 ? 'A-' : (avgGpa >= 3 ? 'B' : (avgGpa >= 2 ? 'C' : 'D')))));
-			$('msTotalMarks').textContent = `${sumObtained} / ${sumFull}`;
-			$('msOverallGpa').textContent = `${avgGpa.toFixed(2)} / 5.00`;
-			$('msOverallGrade').textContent = overallGrade;
-			$('msResultStatusBadge').textContent = anyFail ? 'NEEDS IMPROVEMENT' : 'PASSED';
-			$('msResultStatusBadge').className = `acc-status-badge ${anyFail ? 'rejected' : 'approved'}`;
-		}
-
-		function openAdmitCardModal() {
-			const stu = getStudentIdentity();
-			const rowsHtml = state.exams.length
-				? state.exams.map(e => `<tr><td class="acad-mono">${esc(String(e.date || '—').slice(0, 10))}</td><td>${esc(e.name)}</td><td>${esc(e.subject)}</td><td class="hr-num">${Number(e.total_marks || 100)}</td></tr>`).join('')
-				: '<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px;">No exams scheduled yet.</td></tr>';
-
-			const html = `
-				<div id="printableAdmitCard" class="sp-doc-box">
-					<div class="sp-doc-head">
-						<div>
-							<h3>Project250 School &amp; College &mdash; ADMIT CARD</h3>
-							<small>Academic Session ${esc(stu.session)} &middot; Official Hall Entry Permit</small>
-						</div>
-						<span class="sp-session-tag">Roll: ${esc(stu.roll)}</span>
-					</div>
-					<div class="tp-readonly-meta">
-						<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
-						<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
-						<div><span>Class &amp; Section</span><strong>${esc(stu.className)}${stu.section ? ' · Section ' + esc(stu.section) : ''}</strong></div>
-						<div><span>Group &amp; Session</span><strong>${esc(stu.group)} &middot; ${esc(stu.session)}</strong></div>
-					</div>
-					<table class="acad-table" style="margin-bottom:14px;">
-						<thead><tr><th>Date</th><th>Exam</th><th>Subject</th><th class="hr-num-head">Total Marks</th></tr></thead>
-						<tbody>${rowsHtml}</tbody>
-					</table>
-					<div class="acc-cert-sign">
-						<div><strong>Exam Controller</strong><br>Project250 School &amp; College</div>
-						<div style="text-align:right;"><strong>Principal</strong><br>Authorized Signatory</div>
-					</div>
-				</div>
-				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
-					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Admit Card</button>
-				</div>`;
-
-			openModal('Examination Admit Card Preview', html, null);
-			const m = $('modal');
-			if (m) m.classList.add('acad-modal-wide');
-		}
-
-		function printMarksheet() {
-			window.print();
-		}
-
-		/* ================= TUITION FEES ================= */
-		function renderFees() {
-			const stF = $('feeStatusFilter').value;
-			const annual = state.fees.reduce((s, f) => s + f.total, 0);
-			const paid = state.fees.reduce((s, f) => s + f.paid, 0);
-			const due = Math.max(0, annual - paid);
-
-			$('feeAnnualTotal').textContent = fmtMoney(annual);
-			$('feePaidTotal').textContent = fmtMoney(paid);
-			$('feeDueTotal').textContent = fmtMoney(due);
-
-			const tbody = $('spFeesBody');
-			if (spErrors.fees) {
-				tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.fees)}</td></tr>`;
-				return;
-			}
-			const rows = state.fees.filter(f => stF === 'all' || f.status === stF);
-			if (!rows.length) {
-				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No tuition fee invoices found.</td></tr>';
-				return;
-			}
-
-			tbody.innerHTML = rows.map(f => {
-				const rem = Math.max(0, f.total - f.paid);
-				const badgeCls = f.status === 'Paid' ? 'approved' : (f.status === 'Partial' ? 'pending' : 'rejected');
-				const btn = f.paid > 0
-					? `<button type="button" class="acad-btn-outline" onclick="openFeeReceipt(${Number(f.id)})">View Receipt</button>`
-					: `<span style="font-size:12px;color:#64748b;">Unpaid</span>`;
-				return `<tr>
-					<td class="acad-mono"><strong>${esc(f.inv)}</strong></td>
-					<td class="acad-mono">${esc(f.dueDate)}</td>
-					<td>${esc(f.desc)}</td>
-					<td class="hr-num">${fmtMoney(f.total)}</td>
-					<td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td>
-					<td class="hr-num ${rem > 0 ? 'acc-amt-expense' : ''}">${fmtMoney(rem)}</td>
-					<td><span class="acc-status-badge ${badgeCls}">${esc(f.status)}</span></td>
-					<td>${btn}</td>
-				</tr>`;
-			}).join('');
-		}
-
-		function openFeeReceipt(feeId) {
-			const f = state.fees.find(x => Number(x.id) === Number(feeId));
-			if (!f) return;
-			const stu = getStudentIdentity();
-			const html = `
-				<div id="printableFeeReceipt" class="hr-payslip">
-					<div class="hr-payslip-head">
-						<div>
-							<h4>Project250 School &amp; College</h4>
-							<small>Official Tuition Fee Payment Receipt &middot; ${esc(f.inv)}</small>
-						</div>
-						<span class="acc-status-badge ${f.status === 'Paid' ? 'approved' : 'pending'}">${esc(f.status)}</span>
-					</div>
-					<div class="hr-payslip-body">
-						<div class="hr-payslip-meta">
-							<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
-							<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
-							<div><span>Invoice No</span><strong class="acad-mono">${esc(f.inv)}</strong></div>
-							<div><span>Due Date</span><strong class="acad-mono">${esc(f.dueDate)}</strong></div>
-						</div>
-						<table class="hr-payslip-table">
-							<thead><tr><th>Fee Particulars</th><th style="text-align:right;">Amount</th></tr></thead>
-							<tbody>
-								<tr><td>${esc(f.desc)}</td><td class="hr-num">${fmtMoney(f.total)}</td></tr>
-								<tr><td>Amount Paid</td><td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td></tr>
-								<tr><td>Remaining Balance</td><td class="hr-num">${fmtMoney(Math.max(0, f.total - f.paid))}</td></tr>
-							</tbody>
-						</table>
-						<div class="hr-payslip-net">
-							<span>Verified Payment Received</span>
-							<span>${fmtMoney(f.paid)}</span>
-						</div>
-					</div>
-				</div>
-				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
-					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Receipt</button>
-				</div>`;
-			openModal(`Fee Receipt — ${f.inv}`, html, null);
-			const m = $('modal');
-			if (m) m.classList.add('acad-modal-wide');
-		}
-
-		/* ================= DOCUMENTS ================= */
-		async function submitDocRequest(ev) {
-			ev.preventDefault();
-			const docType = $('docType').value;
-			const copies = $('docCopies').value;
-			const neededBy = $('docNeededBy').value;
-			const reasonInput = $('docReason').value.trim();
-			const reason = `${reasonInput}${copies || neededBy ? ` (${[copies, neededBy ? 'needed by ' + neededBy : ''].filter(Boolean).join(', ')})` : ''}`;
-
-			try {
-				await api('/documents', 'POST', { doc_type: docType, reason });
-				$('docRequestForm').reset();
-				$('docNeededBy').value = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-				await loadDocuments();
-				showToast(`${docType} application submitted to Academic Office.`);
-			} catch (err) {
-				showToast(err.message || 'Failed to submit document application.');
-			}
-		}
-
-		function renderDocRequests() {
-			const tbody = $('spDocRequestsBody');
-			if (spErrors.documents) {
-				tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.documents)}</td></tr>`;
-				return;
-			}
-			if (!state.docRequests.length) {
-				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No document applications submitted yet.</td></tr>';
-				return;
-			}
-			tbody.innerHTML = state.docRequests.map(d => {
-				const cls = (d.status || 'pending').toLowerCase();
-				return `<tr>
-					<td class="acad-mono"><strong>${esc(d.id)}</strong></td>
-					<td><span class="acc-cert-type">${esc(d.type)}</span></td>
-					<td class="acad-mono">${esc(d.appliedDate)}</td>
-					<td>${esc(d.reason)}</td>
-					<td><span class="acc-status-badge ${cls}">${esc(d.status)}</span></td>
-				</tr>`;
-			}).join('');
-		}
-
-		/* ================= LIBRARY BOOKS ================= */
-		function renderBorrowedBooks() {
-			const books = state.borrowedBooks;
-			const activeCount = books.filter(b => !b.returned).length;
-			$('libBorrowCount').textContent = `${activeCount} Active Book${activeCount === 1 ? '' : 's'}`;
-
-			const tbody = $('spLibraryBody');
-			if (spErrors.library) {
-				tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.library)}</td></tr>`;
-				return;
-			}
-			if (!books.length) {
-				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">You have no borrowed library books on record.</td></tr>';
-				return;
-			}
-
-			const todayMs = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00').getTime();
-			tbody.innerHTML = books.map(b => {
-				const dueMs = new Date(b.dueDate + 'T00:00:00').getTime();
-				const overdueDays = (!b.returned && !isNaN(dueMs)) ? Math.max(0, Math.floor((todayMs - dueMs) / (1000 * 60 * 60 * 24))) : 0;
-				let badge = '';
-				if (b.returned) {
-					badge = '<span class="acc-status-badge archived">Returned</span>';
-				} else if (overdueDays > 0) {
-					badge = `<span class="acc-status-badge rejected">Overdue (${overdueDays}d &middot; ৳${overdueDays * 5})</span>`;
-				} else {
-					badge = '<span class="acc-status-badge approved">Active &middot; On Time</span>';
-				}
-				return `<tr>
-					<td class="acad-mono"><strong>${esc(b.bookId)}</strong></td>
-					<td><strong>${esc(b.title)}</strong></td>
-					<td>${esc(b.author)}</td>
-					<td class="acad-mono">${esc(b.issueDate)}</td>
-					<td class="acad-mono">${esc(b.dueDate)}</td>
-					<td>${badge}</td>
-				</tr>`;
-			}).join('');
-		}
-
-		/* ================= NOTICES & MEETINGS ================= */
-		function setStudentCommTab(tab) {
-			$('spCommTab-notices').classList.toggle('active', tab === 'notices');
-			$('spCommTab-meetings').classList.toggle('active', tab === 'meetings');
-			$('spCommNotices').style.display = tab === 'notices' ? '' : 'none';
-			$('spCommMeetings').style.display = tab === 'meetings' ? '' : 'none';
-		}
-
-		function renderNoticesAndMeetings() {
-			const notices = state.notices.slice().sort((a, b) => (b.created_at || b.date || '').localeCompare(a.created_at || a.date || ''));
-			const meetings = state.meetings.slice().sort((a, b) => (b.meeting_date || b.date || '').localeCompare(a.meeting_date || a.date || ''));
-
-			$('spNoticeCount').textContent = `(${notices.length})`;
-			$('spMeetingCount').textContent = `(${meetings.length})`;
-
-			const noticeEl = $('spNoticeList');
-			if (spErrors.notices) {
-				noticeEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.notices)}</div>`;
-			} else if (!notices.length) {
-				noticeEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">No school notices published yet.</div>';
-			} else {
-				noticeEl.innerHTML = notices.map(n => `
-					<article class="acc-notice-card">
-						<div>
-							<div class="acc-notice-meta">
-								<span class="acad-mono">${esc(n.ref_no || 'NTC-' + (n.id || 0))}</span>
-								<span class="acc-meeting-cat">${esc(n.audience || 'All Students & Staff')}</span>
-							</div>
-							<h3>${esc(n.title)}</h3>
-							<p>${esc(n.body || n.content || '')}</p>
-						</div>
-						<div class="acc-notice-foot">
-							<span>Issued by <strong>${esc(n.posted_by || 'Principal')}</strong></span>
-							<span class="acad-mono">${esc(String(n.created_at || n.date || '—').slice(0, 10))}</span>
-						</div>
-					</article>`).join('');
-			}
-
-			const meetingEl = $('spMeetingList');
-			if (spErrors.meetings) {
-				meetingEl.innerHTML = `<div style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.meetings)}</div>`;
-			} else if (!meetings.length) {
-				meetingEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;">No meetings or events scheduled yet.</div>';
-			} else {
-				meetingEl.innerHTML = meetings.map(m => {
-					const st = m.status || 'Upcoming';
-					const mDate = String(m.meeting_date || m.date || '—').slice(0, 10);
-					const mTime = m.meeting_time || m.time || '10:00';
-					return `<article class="acc-meeting-card">
-						<div class="acc-meeting-date">
-							<strong>${esc(mDate)}</strong>
-							<span>${esc(fmtTime12(mTime))}</span>
-						</div>
-						<div class="acc-meeting-body">
-							<div class="acc-meeting-meta">
-								<span class="acc-meeting-cat">${esc(m.category || 'Student Event')}</span>
-								<span class="acc-status-badge ${st.toLowerCase()}">${esc(st)}</span>
-								<span>Venue: <strong>${esc(m.venue || '—')}</strong></span>
-							</div>
-							<h3>${esc(m.title)}</h3>
-							<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda || '—')}</p>
-						</div>
-						<div class="acc-meeting-actions">
-							<span style="font-size:11px;color:#64748b;">Read-Only</span>
-						</div>
-					</article>`;
-				}).join('');
-			}
-		}
-
-		/* ================= PROFILE & PASSWORD ================= */
-		function saveStudentContact(ev) {
-			ev.preventDefault();
-			showToast('Contact details noted for this session.');
-		}
-
-		async function handleStudentPasswordChange(ev) {
-			ev.preventDefault();
-			const curr = $('spPwCurr').value;
-			const next = $('spPwNew').value;
-			const conf = $('spPwConf').value;
-			const fb = $('spPwFeedback');
-			fb.className = 'tp-pw-feedback';
-
-			if (!curr) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'Please enter your current password.';
-				return;
-			}
-			if (next.length < 6) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New password must be at least 6 characters.';
-				return;
-			}
-			if (next !== conf) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New Password and Confirm Password do not match.';
-				return;
-			}
-			if (next === curr) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New password must be different from your current password.';
-				return;
-			}
-
-			try {
-				await api('/me/password', 'PUT', { current_password: curr, new_password: next });
-				$('spPasswordForm').reset();
-				$('spPwLastUpdated').textContent = `Last password update: ${new Date().toISOString().slice(0, 10)}`;
-				fb.className = 'tp-pw-feedback ok';
-				fb.textContent = 'Student Portal password updated successfully.';
-				showToast('Password updated successfully.');
-			} catch (err) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = err.message || 'Failed to update password.';
-			}
-		}
+		// ANCHOR: MODULE_FUNCTIONS
 
 		async function init() {
 			hydrateIdentity();
-			$('docNeededBy').value = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-			renderRoutine();
-			renderStudentMaterials();
-
+			// ANCHOR: INIT_SETUP
 			await loadProfile();
 			await Promise.all([
 				loadAttendance(),
-				loadExamsAndResults(),
-				loadFees(),
-				loadDocuments(),
-				loadLibraryBooks(),
-				loadNoticesAndMeetings()
+				// ANCHOR: INIT_LOADERS
 			]);
 		}
 

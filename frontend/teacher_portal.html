@@ -1494,6 +1494,25 @@
 			}
 		}
 
+		/* ================= INITIALIZATION ================= */
+		async function init() {
+			hydrateIdentity();
+			$('dashDaySelect').value = getDefaultWeekday();
+			$('attDate').value = new Date().toISOString().slice(0, 10);
+			renderSelfAttendance();
+			renderMaterials();
+			renderLeaveRequests();
+
+			await loadProfile();
+			await Promise.all([
+				loadDashboard(),
+				loadClasses(),
+				loadStudents(),
+				loadTimetable(),
+				loadExams(),
+				loadNoticesAndMeetings()
+			]);
+		}
 
 		init();
 	</script>
