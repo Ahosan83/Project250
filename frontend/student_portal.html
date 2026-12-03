@@ -464,6 +464,12 @@
 				$('studentPhotoInitials').style.display = 'flex';
 			}
 			// ANCHOR: HYDRATE_EXTRA
+
+
+			$('msStudentName').textContent = stu.name;
+			$('msStudentIdRoll').textContent = `${stu.studentId} · Roll ${stu.roll}`;
+			$('msClassSec').textContent = classLabel;
+			$('msGroupSession').textContent = `${stu.group} · Session ${stu.session}`;
 		}
 
 		async function loadProfile() {
