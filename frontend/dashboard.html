@@ -1,16 +1,957 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
-<body><div class="layout"><aside id="sidebar"></aside><main><h1>Dashboard</h1>
-<script>renderSidebar('dashboard')</script>
-<div class="grid" id="stats"></div>
-<div class="charts"><div class="card"><canvas id="c1"></canvas></div><div class="card"><canvas id="c2"></canvas></div></div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-(async()=>{
- const d=await api('/dashboard');
- const cards=[['Students',d.students],['Teachers',d.teachers],['Classes',d.classes],['Present today',d.present_today],['Absent today',d.absent_today],['Fees collected','৳'+d.fees_paid],['Fees due','৳'+d.fees_due]];
- $('stats').innerHTML=cards.map(c=>`<div class="stat"><span>${c[0]}</span><b>${c[1]}</b></div>`).join('');
- new Chart($('c1'),{type:'bar',data:{labels:d.students_per_class.map(x=>x.label),datasets:[{label:'Students per class',data:d.students_per_class.map(x=>x.value),backgroundColor:'#3b82f6'}]}});
- new Chart($('c2'),{type:'line',data:{labels:d.attendance_trend.map(x=>x.label),datasets:[{label:'Present (last 7 days)',data:d.attendance_trend.map(x=>x.value),borderColor:'#16a34a',tension:.3}]}});
-})().catch(e=>alert(e.message));
-</script>
-</main></div></body></html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Academic Operations - Project250 School &amp; College</title>
+	<link rel="stylesheet" href="css/style.css">
+	<script src="js/api.js"></script>
+	<script>requireAuth()</script>
+</head>
+
+<body>
+	<div class="layout">
+		<aside id="sidebar"></aside>
+		<main class="acad-main">
+			<script>renderSidebar('dashboard')</script>
+
+			<div class="acad-topbar">
+				<div>
+					<h1>Academic Operations</h1>
+					<p>Project250 School &amp; College &middot; Class 6 to Class 12 student directory, teacher duties, leave approvals, and weekly routine builder.</p>
+				</div>
+				<div class="sec-btn-row">
+					<button type="button" class="acad-btn-forest" onclick="openStudentModal()">+ Add Student</button>
+					<button type="button" class="acad-btn-outline" onclick="openAssignDutyModal()">+ Assign Work / Duty</button>
+				</div>
+			</div>
+
+			<!-- Live Operational KPIs -->
+			<section class="acad-kpi-grid" aria-label="Academic Overview">
+				<div class="acad-kpi-card">
+					<span>Enrolled Students</span>
+					<b id="kpiStudents">0</b>
+					<small>Class 6 &ndash; Class 12 records</small>
+				</div>
+				<div class="acad-kpi-card">
+					<span>Teaching Staff</span>
+					<b id="kpiTeachers">0</b>
+					<small id="kpiTeachersSub">Active across all subjects</small>
+				</div>
+				<div class="acad-kpi-card">
+					<span>Pending Leave Requests</span>
+					<b id="kpiLeaves">0</b>
+					<small>Awaiting Principal / Admin decision</small>
+				</div>
+				<div class="acad-kpi-card">
+					<span>Scheduled Periods</span>
+					<b id="kpiPeriods">0</b>
+					<small id="kpiPeriodsSub">Current selected class routine</small>
+				</div>
+			</section>
+
+			<!-- Quick Section Navigation -->
+			<div class="acad-tabs" role="tablist" aria-label="Academic Operations Sections">
+				<button type="button" class="acad-tab-btn active" id="tab-all" onclick="setSectionView('all')">All Modules</button>
+				<button type="button" class="acad-tab-btn" id="tab-students" onclick="setSectionView('students')">1. Student Information</button>
+				<button type="button" class="acad-tab-btn" id="tab-teachers" onclick="setSectionView('teachers')">2. Teachers &amp; Leave Queue</button>
+				<button type="button" class="acad-tab-btn" id="tab-routine" onclick="setSectionView('routine')">3. Class Routine Builder</button>
+			</div>
+
+			<!-- 1. Class-wise Student Information Module -->
+			<section class="acad-card" id="secStudents" aria-label="Class-wise Student Information">
+				<div class="acad-card-head">
+					<div>
+						<h2>1. Class-wise Student Information</h2>
+						<p>Filter enrolled learners from Class 6 to Class 12 by section, academic group, name, or roll number.</p>
+					</div>
+					<button type="button" class="acad-btn-forest" onclick="openStudentModal()">+ Add Student</button>
+				</div>
+
+				<div class="acad-filter-bar">
+					<select id="stuClassFilter" onchange="renderStudents()" aria-label="Filter by Class">
+						<option value="all">All Classes (6 &ndash; 12)</option>
+						<option value="Class 6">Class 6</option>
+						<option value="Class 7">Class 7</option>
+						<option value="Class 8">Class 8</option>
+						<option value="Class 9">Class 9</option>
+						<option value="Class 10">Class 10</option>
+						<option value="Class 11">Class 11</option>
+						<option value="Class 12">Class 12</option>
+					</select>
+					<select id="stuSectionFilter" onchange="renderStudents()" aria-label="Filter by Section">
+						<option value="all">All Sections</option>
+						<option value="A">Section A</option>
+						<option value="B">Section B</option>
+						<option value="C">Section C</option>
+					</select>
+					<select id="stuGroupFilter" onchange="renderStudents()" aria-label="Filter by Group">
+						<option value="all">All Groups</option>
+						<option value="General">General</option>
+						<option value="Science">Science</option>
+						<option value="Business Studies">Business Studies</option>
+						<option value="Humanities">Humanities</option>
+					</select>
+					<input type="search" id="stuSearch" oninput="renderStudents()" placeholder="Search by student name or roll no..." aria-label="Search students by name or roll">
+				</div>
+
+				<div class="acad-table-wrap">
+					<table class="acad-table">
+						<thead>
+							<tr>
+								<th>Roll No</th>
+								<th>Student ID</th>
+								<th>Full Name</th>
+								<th>Date of Birth (DOB)</th>
+								<th>Father's Name</th>
+								<th>Mother's Name</th>
+								<th>Present &amp; Permanent Address</th>
+								<th>Guardian Contact</th>
+								<th>Actions</th>
+							</tr>
+						</thead>
+						<tbody id="studentsTableBody"></tbody>
+					</table>
+				</div>
+			</section>
+
+			<!-- 2. Teachers & Assigned Work Module -->
+			<section id="secTeachers" aria-label="Teachers and Assigned Work">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>2. Teachers &amp; Assigned Work Directory</h2>
+							<p>Track subject teachers, weekly class load, and assigned school responsibilities.</p>
+						</div>
+						<div class="sec-btn-row">
+							<button type="button" class="acad-btn-forest" onclick="openTeacherModal()">+ Add Teacher</button>
+							<button type="button" class="acad-btn-outline" onclick="openAssignDutyModal()">+ Assign Work / Duty</button>
+						</div>
+					</div>
+
+					<div class="acad-filter-bar">
+						<select id="teacherStatusFilter" onchange="renderTeachers()" aria-label="Filter teachers by status">
+							<option value="all">All Statuses</option>
+							<option value="Active">Active</option>
+							<option value="On Leave">On Leave</option>
+						</select>
+						<input type="search" id="teacherSearch" oninput="renderTeachers()" placeholder="Search by teacher name, ID, subject, or duty..." aria-label="Search teachers">
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Teacher ID</th>
+									<th>Name</th>
+									<th>Designation</th>
+									<th>Subject</th>
+									<th>Assigned Work / Responsibilities</th>
+									<th>Weekly Classes</th>
+									<th>Phone</th>
+									<th>Status</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="teachersTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+
+				<!-- Teacher Leave Requests Approval Queue -->
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Teacher Leave Requests</h2>
+							<p>Review incoming leave applications and issue Principal / Admin approval decisions.</p>
+						</div>
+						<select id="leaveStatusFilter" onchange="renderLeaveRequests()" aria-label="Filter leave requests">
+							<option value="all">All Applications</option>
+							<option value="Pending">Pending Only</option>
+							<option value="Approved">Approved</option>
+							<option value="Rejected">Rejected</option>
+						</select>
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Teacher</th>
+									<th>Leave Type</th>
+									<th>Duration &amp; Dates</th>
+									<th>Reason</th>
+									<th>Status</th>
+									<th>Decision</th>
+								</tr>
+							</thead>
+							<tbody id="leaveQueueBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- 3. Class Schedule / Routine Builder -->
+			<section class="acad-card" id="secRoutine" aria-label="Class Schedule and Routine Builder">
+				<div class="acad-card-head">
+					<div>
+						<h2>3. Class Schedule / Routine Builder</h2>
+						<p>Interactive Sunday &ndash; Thursday weekly timetable. Click any period slot to assign or edit Subject, Teacher, Room, and Time.</p>
+					</div>
+					<div class="acad-filter-bar" style="margin-bottom:0;">
+						<select id="routineClass" onchange="renderRoutine()" aria-label="Routine Class">
+							<option value="Class 6">Class 6</option>
+							<option value="Class 7">Class 7</option>
+							<option value="Class 8">Class 8</option>
+							<option value="Class 9">Class 9</option>
+							<option value="Class 10" selected>Class 10</option>
+							<option value="Class 11">Class 11</option>
+							<option value="Class 12">Class 12</option>
+						</select>
+						<select id="routineSection" onchange="renderRoutine()" aria-label="Routine Section">
+							<option value="A" selected>Section A</option>
+							<option value="B">Section B</option>
+							<option value="C">Section C</option>
+						</select>
+						<button type="button" class="acad-btn-forest" onclick="openSlotModal()">+ Assign Period</button>
+					</div>
+				</div>
+
+				<div class="acad-table-wrap">
+					<table class="acad-routine-table">
+						<thead>
+							<tr>
+								<th>Period / Time</th>
+								<th>Sunday</th>
+								<th>Monday</th>
+								<th>Tuesday</th>
+								<th>Wednesday</th>
+								<th>Thursday</th>
+							</tr>
+						</thead>
+						<tbody id="routineTableBody"></tbody>
+					</table>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<div id="acadToast" class="acad-toast" role="status" aria-live="polite"></div>
+
+	<script>
+		const CLASSES = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'];
+		const SECTIONS = ['A', 'B', 'C'];
+		const GROUPS = ['General', 'Science', 'Business Studies', 'Humanities'];
+		const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+		const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+
+		const DEFAULT_PERIODS = [
+			{ id: 'P1', label: 'Period 1', time: '08:30 AM - 09:15 AM' },
+			{ id: 'P2', label: 'Period 2', time: '09:20 AM - 10:05 AM' },
+			{ id: 'P3', label: 'Period 3', time: '10:10 AM - 10:55 AM' },
+			{ id: 'BREAK', label: 'Tiffin Break', time: '10:55 AM - 11:20 AM', isBreak: true },
+			{ id: 'P4', label: 'Period 4', time: '11:20 AM - 12:05 PM' },
+			{ id: 'P5', label: 'Period 5', time: '12:10 PM - 12:55 PM' },
+			{ id: 'P6', label: 'Period 6', time: '01:00 PM - 01:45 PM' }
+		];
+
+		let store = {
+			students: [],
+			teachers: [],
+			classes: [],
+			leaveRequests: [],
+			routines: {}
+		};
+
+		let loadErrors = {
+			students: '',
+			teachers: ''
+		};
+
+		let toastTimer = null;
+		function showToast(msg) {
+			const el = $('acadToast');
+			el.textContent = msg;
+			el.classList.add('show');
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+		}
+
+		function setSectionView(view) {
+			['all', 'students', 'teachers', 'routine'].forEach(k => {
+				const btn = $('tab-' + k);
+				if (btn) btn.classList.toggle('active', k === view);
+			});
+			$('secStudents').style.display = (view === 'all' || view === 'students') ? 'block' : 'none';
+			$('secTeachers').style.display = (view === 'all' || view === 'teachers') ? 'block' : 'none';
+			$('secRoutine').style.display = (view === 'all' || view === 'routine') ? 'block' : 'none';
+		}
+
+		function normalizeStudent(raw) {
+			const clsObj = store.classes.find(c => c.id === Number(raw.class_id));
+			let className = clsObj ? clsObj.name : '';
+			let section = clsObj ? (clsObj.section || '') : (raw.section || '');
+
+			if (!className && raw.class_name) {
+				const parts = String(raw.class_name).trim().split(/\s+/);
+				if (parts.length > 1 && /^[A-C]$/i.test(parts[parts.length - 1])) {
+					section = section || parts.pop().toUpperCase();
+					className = parts.join(' ');
+				} else {
+					className = String(raw.class_name).trim();
+				}
+			}
+
+			return {
+				id: Number(raw.id),
+				roll: raw.roll || '',
+				studentId: raw.student_id || raw.studentId || (raw.id ? `STU-${String(raw.id).padStart(4, '0')}` : '—'),
+				name: raw.name || '',
+				class_id: Number(raw.class_id) || 0,
+				className: className || 'Unassigned',
+				section: section || '—',
+				group: raw.group || raw.academic_group || 'General',
+				dob: raw.dob || '—',
+				bloodGroup: raw.blood_group || raw.bloodGroup || '—',
+				session: raw.session || '—',
+				fatherName: raw.father_name || raw.fatherName || raw.guardian || '—',
+				motherName: raw.mother_name || raw.motherName || '—',
+				presentAddress: raw.present_address || raw.presentAddress || '—',
+				permanentAddress: raw.permanent_address || raw.permanentAddress || '—',
+				guardian: raw.guardian || raw.father_name || '',
+				phone: raw.phone || raw.guardian_contact || '',
+				guardianContact: raw.guardian_contact || raw.phone || '—'
+			};
+		}
+
+		function normalizeTeacher(raw) {
+			return {
+				id: Number(raw.id),
+				teacherId: raw.teacher_code || raw.teacherId || `TCH-${String(raw.id).padStart(3, '0')}`,
+				name: raw.name || '',
+				email: raw.email || '',
+				designation: raw.designation || 'Subject Teacher',
+				subject: raw.subject || 'General',
+				duties: Array.isArray(raw.duties) ? raw.duties : [],
+				weeklyClasses: Number(raw.weekly_classes ?? raw.weeklyClasses ?? 0),
+				phone: raw.phone || '—',
+				status: raw.status || 'Active'
+			};
+		}
+
+		function syncClassFilters() {
+			const uniqueNames = Array.from(new Set([
+				...CLASSES,
+				...store.classes.map(c => c.name).filter(Boolean)
+			]));
+
+			const stuSelect = $('stuClassFilter');
+			const prevStu = stuSelect.value || 'all';
+			stuSelect.innerHTML = '<option value="all">All Classes (6 &ndash; 12)</option>' +
+				uniqueNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+			if (Array.from(stuSelect.options).some(o => o.value === prevStu)) {
+				stuSelect.value = prevStu;
+			}
+
+			const rtnSelect = $('routineClass');
+			const prevRtn = rtnSelect.value || 'Class 10';
+			rtnSelect.innerHTML = uniqueNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+			if (Array.from(rtnSelect.options).some(o => o.value === prevRtn)) {
+				rtnSelect.value = prevRtn;
+			}
+		}
+
+		function updateKpis() {
+			$('kpiStudents').textContent = store.students.length;
+			$('kpiTeachers').textContent = store.teachers.length;
+			const activeTeachers = store.teachers.filter(t => t.status === 'Active').length;
+			$('kpiTeachersSub').textContent = `${activeTeachers} active · ${store.teachers.length - activeTeachers} on leave`;
+			const pendingLeaves = store.leaveRequests.filter(l => l.status === 'Pending').length;
+			$('kpiLeaves').textContent = pendingLeaves;
+
+			const key = `${$('routineClass').value}|${$('routineSection').value}`;
+			const slots = store.routines[key] || {};
+			$('kpiPeriods').textContent = Object.keys(slots).length;
+			$('kpiPeriodsSub').textContent = `${$('routineClass').value} · Section ${$('routineSection').value}`;
+		}
+
+		async function loadClasses() {
+			try {
+				const data = await api('/classes');
+				store.classes = Array.isArray(data) ? data : [];
+				syncClassFilters();
+			} catch (err) {
+				store.classes = [];
+			}
+		}
+
+		async function loadStudents() {
+			loadErrors.students = '';
+			$('studentsTableBody').innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">Loading students...</td></tr>';
+			try {
+				const data = await api('/students');
+				store.students = (Array.isArray(data) ? data : []).map(normalizeStudent);
+			} catch (err) {
+				store.students = [];
+				loadErrors.students = err.message || 'Failed to load students.';
+			}
+			renderStudents();
+			updateKpis();
+		}
+
+		async function loadTeachers() {
+			loadErrors.teachers = '';
+			$('teachersTableBody').innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">Loading teachers...</td></tr>';
+			try {
+				const data = await api('/teachers');
+				store.teachers = (Array.isArray(data) ? data : []).map(normalizeTeacher);
+			} catch (err) {
+				store.teachers = [];
+				loadErrors.teachers = err.message || 'Failed to load teachers.';
+			}
+			renderTeachers();
+			updateKpis();
+		}
+
+		/* ---------------- 1. Student Information Module ---------------- */
+		function renderStudents() {
+			const tbody = $('studentsTableBody');
+			if (loadErrors.students) {
+				tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px; color:#b91c1c;">${esc(loadErrors.students)}</td></tr>`;
+				return;
+			}
+
+			if (!store.students.length) {
+				tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">No students found in database. Click "+ Add Student" to enroll a student.</td></tr>';
+				return;
+			}
+
+			const cls = $('stuClassFilter').value;
+			const sec = $('stuSectionFilter').value;
+			const grp = $('stuGroupFilter').value;
+			const q = $('stuSearch').value.trim().toLowerCase();
+
+			const list = store.students.filter(s => {
+				if (cls !== 'all') {
+					const clsNum = cls.replace(/^Class\s+/i, '');
+					if (s.className !== cls && s.className !== clsNum && !s.className.toLowerCase().includes(cls.toLowerCase())) {
+						return false;
+					}
+				}
+				if (sec !== 'all' && s.section !== sec) return false;
+				if (grp !== 'all' && s.group !== grp) return false;
+				if (q && !s.name.toLowerCase().includes(q) && !String(s.roll).toLowerCase().includes(q) && !String(s.studentId).toLowerCase().includes(q)) return false;
+				return true;
+			});
+
+			if (!list.length) {
+				tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">No students match the selected class, section, group, or search query.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = list.map(s => `
+				<tr>
+					<td class="acad-mono"><strong>${esc(s.roll)}</strong></td>
+					<td class="acad-mono">${esc(s.studentId)}</td>
+					<td>
+						<strong>${esc(s.name)}</strong>
+						<div class="acad-meta-line">${esc(s.className)} &middot; Sec ${esc(s.section)} &middot; ${esc(s.group)}</div>
+					</td>
+					<td class="acad-mono">${esc(s.dob)}</td>
+					<td>${esc(s.fatherName)}</td>
+					<td>${esc(s.motherName)}</td>
+					<td class="acad-addr-block">
+						<div><strong>Present:</strong> ${esc(s.presentAddress)}</div>
+						<div><strong>Permanent:</strong> ${esc(s.permanentAddress)}</div>
+					</td>
+					<td class="acad-mono">${esc(s.guardianContact)}</td>
+					<td>
+						<div class="acad-actions-cell">
+							<button type="button" class="acad-btn-outline" onclick="viewStudentProfile(${s.id})">View Profile</button>
+							<button type="button" class="acad-btn-outline" onclick="openStudentModal(${s.id})">Edit</button>
+							<button type="button" class="acad-btn-outline" onclick="printStudentIdCard(${s.id})">Print ID</button>
+						</div>
+					</td>
+				</tr>
+			`).join('');
+		}
+
+		function openStudentModal(id) {
+			const existing = id ? store.students.find(s => s.id === id) : null;
+			const defaultClassId = store.classes.length ? store.classes[0].id : 0;
+			const s = existing || {
+				roll: '',
+				studentId: '',
+				name: '',
+				class_id: defaultClassId,
+				group: $('stuGroupFilter').value !== 'all' ? $('stuGroupFilter').value : 'Science',
+				dob: '',
+				bloodGroup: 'O+',
+				session: '2026',
+				guardian: '',
+				motherName: '',
+				presentAddress: '',
+				permanentAddress: '',
+				phone: ''
+			};
+
+			const classOpts = store.classes.length
+				? store.classes.map(c => `<option value="${c.id}" ${Number(s.class_id) === c.id ? 'selected' : ''}>${esc(c.name)}${c.section ? ' - Section ' + esc(c.section) : ''}</option>`).join('')
+				: '<option value="0">Unassigned (No classes found)</option>';
+
+			const html = `
+				<div class="acad-form-grid">
+					<label>Roll No
+						<input name="roll" value="${esc(s.roll)}" placeholder="e.g. 1003" required>
+					</label>
+					<label>Class &amp; Section
+						<select name="class_id">${classOpts}</select>
+					</label>
+					<label class="acad-span-2">Full Name
+						<input name="name" value="${esc(s.name)}" placeholder="Student full legal name" required>
+					</label>
+					<label>Father's / Guardian Name
+						<input name="guardian" value="${esc(s.guardian || (s.fatherName !== '—' ? s.fatherName : ''))}" placeholder="e.g. Md. Kamrul Islam" required>
+					</label>
+					<label>Phone / Guardian Contact
+						<input name="phone" value="${esc(s.phone || (s.guardianContact !== '—' ? s.guardianContact : ''))}" placeholder="e.g. +8801711-000000" required>
+					</label>
+					<label>Academic Group
+						<select name="group">${GROUPS.map(g => `<option value="${g}" ${s.group === g ? 'selected' : ''}>${g}</option>`).join('')}</select>
+					</label>
+					<label>Date of Birth (DOB)
+						<input type="date" name="dob" value="${esc(s.dob !== '—' ? s.dob : '')}">
+					</label>
+					<label>Mother's Name
+						<input name="motherName" value="${esc(s.motherName !== '—' ? s.motherName : '')}" placeholder="Optional">
+					</label>
+					<label>Admission Session
+						<input name="session" value="${esc(s.session !== '—' ? s.session : '2026')}" placeholder="e.g. 2026">
+					</label>
+					<label class="acad-span-2">Present Address
+						<input name="presentAddress" value="${esc(s.presentAddress !== '—' ? s.presentAddress : '')}" placeholder="Optional current residential address">
+					</label>
+					<label class="acad-span-2">Permanent Address
+						<input name="permanentAddress" value="${esc(s.permanentAddress !== '—' ? s.permanentAddress : '')}" placeholder="Optional permanent home address">
+					</label>
+				</div>
+			`;
+
+			openModal(existing ? `Edit Student: ${esc(existing.name)}` : 'Add New Student', html, async d => {
+				const payload = {
+					name: d.name.trim(),
+					roll: d.roll.trim(),
+					class_id: Number(d.class_id) || 0,
+					phone: d.phone.trim(),
+					guardian: d.guardian.trim(),
+					group: d.group,
+					dob: d.dob || '',
+					session: (d.session || '').trim(),
+					father_name: d.guardian.trim(),
+					mother_name: (d.motherName || '').trim(),
+					present_address: (d.presentAddress || '').trim(),
+					permanent_address: (d.permanentAddress || '').trim()
+				};
+
+				if (existing) {
+					await api(`/students/${existing.id}`, 'PUT', payload);
+					showToast(`Updated record for ${payload.name}`);
+				} else {
+					await api('/students', 'POST', payload);
+					showToast(`Added student ${payload.name}`);
+				}
+				await Promise.all([loadClasses(), loadStudents()]);
+			}, existing ? 'Save Changes' : 'Add Student');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function viewStudentProfile(id) {
+			const s = store.students.find(x => x.id === id);
+			if (!s) return;
+
+			const html = `
+				<div class="acad-profile-grid">
+					<div class="acad-profile-item"><span>Full Name</span><strong>${esc(s.name)}</strong></div>
+					<div class="acad-profile-item"><span>Student ID / Roll</span><strong class="acad-mono">${esc(s.studentId)} &middot; Roll ${esc(s.roll)}</strong></div>
+					<div class="acad-profile-item"><span>Class &amp; Section</span><strong>${esc(s.className)} &middot; Section ${esc(s.section)}</strong></div>
+					<div class="acad-profile-item"><span>Academic Group</span><strong>${esc(s.group)}</strong></div>
+					<div class="acad-profile-item"><span>Date of Birth (DOB)</span><strong class="acad-mono">${esc(s.dob)}</strong></div>
+					<div class="acad-profile-item"><span>Blood Group</span><strong>${esc(s.bloodGroup)}</strong></div>
+					<div class="acad-profile-item"><span>Admission Session</span><strong class="acad-mono">${esc(s.session)}</strong></div>
+					<div class="acad-profile-item"><span>Guardian Contact</span><strong class="acad-mono">${esc(s.guardianContact)}</strong></div>
+					<div class="acad-profile-item"><span>Father's / Guardian Name</span><strong>${esc(s.fatherName)}</strong></div>
+					<div class="acad-profile-item"><span>Mother's Name</span><strong>${esc(s.motherName)}</strong></div>
+					<div class="acad-profile-item" style="grid-column:1/-1;"><span>Present Address</span><strong>${esc(s.presentAddress)}</strong></div>
+					<div class="acad-profile-item" style="grid-column:1/-1;"><span>Permanent Address</span><strong>${esc(s.permanentAddress)}</strong></div>
+				</div>
+			`;
+			openModal('Student Full Profile', html, null);
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		function printStudentIdCard(id) {
+			const s = store.students.find(x => x.id === id);
+			if (!s) return;
+			const initials = s.name.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+
+			const html = `
+				<div id="printableIdCard" class="acad-id-card">
+					<div class="acad-id-header">
+						<h4>Project250 School &amp; College</h4>
+						<small>Official Student Identity Card</small>
+					</div>
+					<div class="acad-id-body">
+						<div class="acad-id-student-top">
+							<div class="acad-id-avatar">${esc(initials)}</div>
+							<div>
+								<strong style="display:block; font-size:15px; color:#0f172a;">${esc(s.name)}</strong>
+								<span style="font-size:12px; color:#475569;">${esc(s.className)} &middot; Section ${esc(s.section)} &middot; ${esc(s.group)}</span>
+							</div>
+						</div>
+						<div class="acad-id-meta">
+							<div><span>Student ID</span><strong class="acad-mono">${esc(s.studentId)}</strong></div>
+							<div><span>Roll Number</span><strong class="acad-mono">${esc(s.roll)}</strong></div>
+							<div><span>Blood Group</span><strong>${esc(s.bloodGroup)}</strong></div>
+							<div><span>Session</span><strong class="acad-mono">${esc(s.session)}</strong></div>
+							<div><span>Date of Birth</span><strong class="acad-mono">${esc(s.dob)}</strong></div>
+							<div><span>Guardian Phone</span><strong class="acad-mono">${esc(s.guardianContact)}</strong></div>
+							<div style="grid-column:1/-1;"><span>Father / Mother</span><strong>${esc(s.fatherName)} / ${esc(s.motherName)}</strong></div>
+						</div>
+					</div>
+					<div class="acad-id-footer">
+						<span>Authorized by Principal</span>
+						<span>Valid: ${esc(s.session)}</span>
+					</div>
+				</div>
+			`;
+			openModal('Print Student ID Card', html, async () => {
+				window.print();
+			}, 'Print ID Card');
+		}
+
+		/* ---------------- 2. Teachers & Assigned Work Module ---------------- */
+		function renderTeachers() {
+			const tbody = $('teachersTableBody');
+			if (loadErrors.teachers) {
+				tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px; color:#b91c1c;">${esc(loadErrors.teachers)}</td></tr>`;
+				return;
+			}
+
+			if (!store.teachers.length) {
+				tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">No teachers found in database. Click "+ Add Teacher" to add teaching staff.</td></tr>';
+				return;
+			}
+
+			const statusFilter = $('teacherStatusFilter').value;
+			const q = $('teacherSearch').value.trim().toLowerCase();
+
+			const list = store.teachers.filter(t => {
+				if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+				if (q) {
+					const haystack = `${t.teacherId} ${t.name} ${t.email} ${t.designation} ${t.subject} ${t.duties.join(' ')}`.toLowerCase();
+					if (!haystack.includes(q)) return false;
+				}
+				return true;
+			});
+
+			if (!list.length) {
+				tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">No teachers match the current filter.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = list.map(t => {
+				const dutyHtml = t.duties.length
+					? t.duties.map((duty, idx) => `
+						<span class="acad-duty-item">
+							<span>&bull; ${esc(duty)}</span>
+							<button type="button" class="acad-duty-remove" title="Remove duty" onclick="removeTeacherDuty(${t.id}, ${idx})">&times;</button>
+						</span>
+					`).join('')
+					: '<span style="color:#94a3b8; font-size:12px;">No additional duty assigned</span>';
+
+				const statusCls = t.status === 'Active' ? 'acad-status-active' : 'acad-status-leave';
+
+				return `
+					<tr>
+						<td class="acad-mono"><strong>${esc(t.teacherId)}</strong></td>
+						<td>
+							<strong>${esc(t.name)}</strong>
+							${t.email ? `<div class="acad-meta-line">${esc(t.email)}</div>` : ''}
+						</td>
+						<td>${esc(t.designation)}</td>
+						<td>${esc(t.subject)}</td>
+						<td><div class="acad-duty-list">${dutyHtml}</div></td>
+						<td class="acad-mono">${esc(t.weeklyClasses)} / wk</td>
+						<td class="acad-mono">${esc(t.phone)}</td>
+						<td><span class="acad-status-text ${statusCls}">${esc(t.status)}</span></td>
+						<td>
+							<button type="button" class="acad-btn-outline" onclick="openAssignDutyModal(${t.id})">Assign Duty</button>
+						</td>
+					</tr>
+				`;
+			}).join('');
+		}
+
+		function openTeacherModal() {
+			const html = `
+				<div class="acad-form-grid">
+					<label class="acad-span-2">Teacher Full Name
+						<input name="name" placeholder="e.g. Md. Mahmudul Hasan" required>
+					</label>
+					<label>Email Address
+						<input type="email" name="email" placeholder="e.g. teacher@school.com" required>
+					</label>
+					<label>Phone Number
+						<input name="phone" placeholder="e.g. +8801711-000101" required>
+					</label>
+					<label class="acad-span-2">Primary Subject
+						<input name="subject" placeholder="e.g. Mathematics, Physics, English, Accounting" required>
+					</label>
+				</div>
+			`;
+
+			openModal('Add New Teacher', html, async d => {
+				const payload = {
+					name: d.name.trim(),
+					email: d.email.trim(),
+					phone: d.phone.trim(),
+					subject: d.subject.trim()
+				};
+				await api('/teachers', 'POST', payload);
+				await loadTeachers();
+				showToast(`Added teacher ${payload.name}`);
+			}, 'Add Teacher');
+		}
+
+		function openAssignDutyModal(preselectTeacherId) {
+			if (!store.teachers.length) {
+				showToast('Add a teacher first before assigning duties.');
+				return;
+			}
+			const opts = store.teachers.map(t =>
+				`<option value="${t.id}" ${t.id === preselectTeacherId ? 'selected' : ''}>${esc(t.name)} (${esc(t.teacherId)} &middot; ${esc(t.subject)})</option>`
+			).join('');
+
+			const html = `
+				<label>Select Teacher
+					<select name="teacherId">${opts}</select>
+				</label>
+				<label>Responsibility Category
+					<select name="preset" onchange="const inp=this.form.querySelector('[name=customDuty]'); if(this.value) inp.value=this.value;">
+						<option value="">Choose a quick template (optional)</option>
+						<option value="Class Teacher: 10-A">Class Teacher: 10-A</option>
+						<option value="Class Teacher: 11-B">Class Teacher: 11-B</option>
+						<option value="Exam Committee Member">Exam Committee Member</option>
+						<option value="Science Club Lead">Science Club Lead</option>
+						<option value="Discipline Committee">Discipline Committee</option>
+						<option value="Cultural &amp; Sports Lead">Cultural &amp; Sports Lead</option>
+					</select>
+				</label>
+				<label>Assigned Work / Duty Description
+					<input name="customDuty" placeholder="e.g. Class Teacher: 10-B or Lab Safety Supervisor" required>
+				</label>
+				<label>Update Weekly Classes (Optional)
+					<input type="number" name="weeklyClasses" min="0" max="40" placeholder="Leave blank to keep current">
+				</label>
+			`;
+
+			openModal('Assign Work / Duty to Teacher', html, async d => {
+				const teacher = store.teachers.find(t => t.id === Number(d.teacherId));
+				if (!teacher) return;
+				const duty = d.customDuty.trim();
+				if (duty && !teacher.duties.includes(duty)) {
+					teacher.duties.push(duty);
+				}
+				if (d.weeklyClasses !== '' && !isNaN(Number(d.weeklyClasses))) {
+					teacher.weeklyClasses = Number(d.weeklyClasses);
+				}
+				renderTeachers();
+				showToast(`Assigned "${duty}" to ${teacher.name}`);
+			}, 'Assign Responsibility');
+		}
+
+		function removeTeacherDuty(teacherId, dutyIdx) {
+			const teacher = store.teachers.find(t => t.id === teacherId);
+			if (!teacher) return;
+			const removed = teacher.duties.splice(dutyIdx, 1)[0];
+			renderTeachers();
+			if (removed) showToast(`Removed "${removed}" from ${teacher.name}`);
+		}
+
+		function renderLeaveRequests() {
+			const filter = $('leaveStatusFilter').value;
+			const list = store.leaveRequests.filter(l => filter === 'all' || l.status === filter);
+			const tbody = $('leaveQueueBody');
+
+			if (!list.length) {
+				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:22px; color:#64748b;">No teacher leave requests found.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = list.map(l => {
+				const cls = l.status === 'Approved' ? 'acad-status-approved' : l.status === 'Rejected' ? 'acad-status-rejected' : 'acad-status-pending';
+				const actions = l.status === 'Pending'
+					? `<div class="acad-actions-cell">
+						<button type="button" class="acad-btn-approve" onclick="decideLeave(${l.id}, 'Approved')">Approve</button>
+						<button type="button" class="acad-btn-reject" onclick="decideLeave(${l.id}, 'Rejected')">Reject</button>
+					</div>`
+					: `<button type="button" class="acad-btn-outline" onclick="decideLeave(${l.id}, 'Pending')">Reset to Pending</button>`;
+
+				return `
+					<tr>
+						<td>
+							<strong>${esc(l.teacherName)}</strong>
+							<div class="acad-meta-line">${esc(l.designation)} &middot; ${esc(l.teacherId)}</div>
+						</td>
+						<td>${esc(l.type)}</td>
+						<td class="acad-mono">${esc(l.dates)}</td>
+						<td>${esc(l.reason)}</td>
+						<td><span class="acad-status-text ${cls}">${esc(l.status)}</span></td>
+						<td>${actions}</td>
+					</tr>
+				`;
+			}).join('');
+		}
+
+		function decideLeave(leaveId, decision) {
+			const req = store.leaveRequests.find(l => l.id === leaveId);
+			if (!req) return;
+			req.status = decision;
+			const teacher = store.teachers.find(t => t.teacherId === req.teacherId);
+			if (teacher) {
+				if (decision === 'Approved') teacher.status = 'On Leave';
+				else if (decision === 'Rejected' || decision === 'Pending') teacher.status = 'Active';
+			}
+			updateKpis();
+			renderLeaveRequests();
+			renderTeachers();
+			showToast(`Leave application for ${req.teacherName} marked ${decision}`);
+		}
+
+		/* ---------------- 3. Class Schedule / Routine Builder ---------------- */
+		function currentRoutineKey() {
+			return `${$('routineClass').value}|${$('routineSection').value}`;
+		}
+
+		function renderRoutine() {
+			const key = currentRoutineKey();
+			const grid = store.routines[key] || {};
+			const tbody = $('routineTableBody');
+
+			tbody.innerHTML = DEFAULT_PERIODS.map(p => {
+				if (p.isBreak) {
+					return `<tr class="acad-routine-break"><td colspan="6">${esc(p.label)} &middot; ${esc(p.time)}</td></tr>`;
+				}
+
+				const dayCells = DAYS.map(day => {
+					const slotKey = `${day}|${p.id}`;
+					const slot = grid[slotKey];
+					if (slot) {
+						return `
+							<td>
+								<button type="button" class="acad-slot-btn" onclick="openSlotModal('${day}', '${p.id}')">
+									<span class="acad-slot-subject">${esc(slot.subject)}</span>
+									<span class="acad-slot-teacher">${esc(slot.teacher)}</span>
+									<span class="acad-slot-room">${esc(slot.room)} &middot; ${esc(slot.time || p.time)}</span>
+								</button>
+							</td>
+						`;
+					}
+					return `
+						<td>
+							<button type="button" class="acad-slot-btn empty" onclick="openSlotModal('${day}', '${p.id}')">+ Assign Slot</button>
+						</td>
+					`;
+				}).join('');
+
+				return `
+					<tr>
+						<td class="acad-routine-time">
+							<div>${esc(p.label)}</div>
+							<div style="font-weight:400; color:#64748b; margin-top:2px;">${esc(p.time)}</div>
+						</td>
+						${dayCells}
+					</tr>
+				`;
+			}).join('');
+
+			updateKpis();
+		}
+
+		function openSlotModal(day = 'Sunday', periodId = 'P1') {
+			const key = currentRoutineKey();
+			const grid = store.routines[key] || {};
+			const existing = grid[`${day}|${periodId}`] || null;
+			const periodObj = DEFAULT_PERIODS.find(p => p.id === periodId) || DEFAULT_PERIODS[0];
+
+			const dayOpts = DAYS.map(d => `<option value="${d}" ${d === day ? 'selected' : ''}>${d}</option>`).join('');
+			const periodOpts = DEFAULT_PERIODS.filter(p => !p.isBreak).map(p =>
+				`<option value="${p.id}" ${p.id === periodId ? 'selected' : ''}>${p.label} (${p.time})</option>`
+			).join('');
+			const teacherOpts = store.teachers.length
+				? store.teachers.map(t => `<option value="${esc(t.name)}" ${existing && existing.teacher === t.name ? 'selected' : ''}>${esc(t.name)} (${esc(t.subject)})</option>`).join('')
+				: '<option value="TBA">TBA (No teachers loaded)</option>';
+
+			const html = `
+				<div class="acad-form-grid">
+					<label>Day (Sun &ndash; Thu)
+						<select name="day">${dayOpts}</select>
+					</label>
+					<label>Period Slot
+						<select name="periodId">${periodOpts}</select>
+					</label>
+					<label class="acad-span-2">Period Time
+						<input name="time" value="${esc(existing ? existing.time : periodObj.time)}" placeholder="e.g. 08:30 AM - 09:15 AM" required>
+					</label>
+					<label class="acad-span-2">Subject
+						<input name="subject" value="${esc(existing ? existing.subject : '')}" placeholder="e.g. Mathematics, Bangla, Physics, Accounting" required>
+					</label>
+					<label>Teacher
+						<select name="teacher">${teacherOpts}</select>
+					</label>
+					<label>Room Number
+						<input name="room" value="${esc(existing ? existing.room : 'Room 201')}" placeholder="e.g. Room 204 / Physics Lab" required>
+					</label>
+				</div>
+				${existing ? `<div style="margin-top:8px;"><button type="button" class="btn sm red" onclick="clearRoutineSlot('${day}','${periodId}')">Clear This Slot</button></div>` : ''}
+			`;
+
+			openModal(`Routine Slot: ${esc($('routineClass').value)} - Section ${esc($('routineSection').value)}`, html, async d => {
+				if (!store.routines[key]) store.routines[key] = {};
+				store.routines[key][`${d.day}|${d.periodId}`] = {
+					time: d.time.trim(),
+					subject: d.subject.trim(),
+					teacher: d.teacher,
+					room: d.room.trim()
+				};
+				renderRoutine();
+				showToast(`Saved ${d.subject.trim()} on ${d.day} (${d.periodId})`);
+			}, 'Save Period');
+		}
+
+		function clearRoutineSlot(day, periodId) {
+			const key = currentRoutineKey();
+			if (store.routines[key]) {
+				delete store.routines[key][`${day}|${periodId}`];
+				renderRoutine();
+				closeModal();
+				showToast(`Cleared ${day} (${periodId}) slot`);
+			}
+		}
+
+		async function initAcademicDashboard() {
+			renderLeaveRequests();
+			renderRoutine();
+			await loadClasses();
+			await Promise.all([loadStudents(), loadTeachers()]);
+		}
+
+		initAcademicDashboard();
+	</script>
+</body>
+
+</html>
