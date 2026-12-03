@@ -1375,7 +1375,46 @@
 			}).join('');
 		}
 
-		
+		/* ================= NOTICES & MEETINGS (READ-ONLY) ================= */
+		function setTeacherCommTab(tab) {
+			$('tpCommTab-notices').classList.toggle('active', tab === 'notices');
+			$('tpCommTab-meetings').classList.toggle('active', tab === 'meetings');
+			$('tpCommNotices').style.display = tab === 'notices' ? '' : 'none';
+			$('tpCommMeetings').style.display = tab === 'meetings' ? '' : 'none';
+		}
+
+		function renderTeacherNoticesAndMeetings() {
+			const notices = state.notices.slice().sort((a, b) => (b.created_at || b.date || '').localeCompare(a.created_at || a.date || ''));
+			const meetings = state.meetings.slice().sort((a, b) => (b.meeting_date || b.date || '').localeCompare(a.meeting_date || a.date || ''));
+
+			$('tpNoticeCount').textContent = `(${notices.length})`;
+			$('tpMeetingCount').textContent = `(${meetings.length})`;
+
+			const noticeEl = $('teacherNoticeList');
+			if (tpErrors.notices) {
+				noticeEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#b91c1c;padding:24px;">${esc(tpErrors.notices)}</div>`;
+			} else if (!notices.length) {
+				noticeEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">No official notices published yet.</div>';
+			} else {
+				noticeEl.innerHTML = notices.map(n => `
+					<article class="acc-notice-card">
+						<div>
+							<div class="acc-notice-meta">
+								<span class="acad-mono">${esc(n.ref_no || 'NTC-' + (n.id || 0))}</span>
+								<span class="acc-meeting-cat">${esc(n.audience || 'All Students & Staff')}</span>
+							</div>
+							<h3>${esc(n.title)}</h3>
+							<p>${esc(n.body || n.content || '')}</p>
+						</div>
+						<div class="acc-notice-foot">
+							<span>Issued by <strong>${esc(n.posted_by || 'Principal')}</strong></span>
+							<span class="acad-mono">${esc((n.created_at || n.date || '—').slice(0, 10))}</span>
+						</div>
+					</article>`).join('');
+			}
+
+			
+		}
 
 		init();
 	</script>
