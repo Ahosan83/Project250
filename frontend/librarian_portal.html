@@ -438,6 +438,13 @@
 				$('libAvatarImg').style.display = 'none';
 				$('libAvatarInitials').style.display = 'flex';
 			}
+			$('lpEmpId').textContent = currentUser.id ? `LIB-${currentUser.id}` : '—';
+			$('lpFullName').textContent = displayName;
+			$('lpRoleLabel').textContent = roleLabel;
+			$('lpEmailDisplay').textContent = currentUser.email || '—';
+			$('lpAccountStatus').textContent = currentUser.two_fa_enabled ? '2FA Enabled · Active' : 'Active';
+			if (currentUser.phone && !$('lpPhone').value) $('lpPhone').value = currentUser.phone;
+			if (currentUser.email) $('lpEmail').value = currentUser.email;
 			// ANCHOR: HYDRATE_PROFILE
 		}
 
