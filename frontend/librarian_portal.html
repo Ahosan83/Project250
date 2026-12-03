@@ -618,6 +618,7 @@ function normalizeBook(raw) {
 		// ANCHOR: LP_FUNCTIONS
 
 		async function init() {
+			$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
 			// ANCHOR: INIT_SETUP
 			hydrateIdentity();
 			renderDashboard();
