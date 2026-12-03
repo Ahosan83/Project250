@@ -104,7 +104,48 @@
 					</div>
 				</div>
 			</section>
+<!-- ==================== 2. BOOK INVENTORY ==================== -->
+			<section id="lpView-inventory" style="display:none;" aria-label="Book Inventory">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Book Inventory Catalog</h2>
+							<p>Search school and college textbooks, science lab guides, and reference volumes by ISBN/Book ID, title, or author.</p>
+						</div>
+						<!-- ANCHOR: INV_ADD_BTN -->
+					</div>
 
+					<div class="acad-filter-bar">
+						<select id="invCatFilter" onchange="renderInventory()" aria-label="Filter by book category or class">
+							<option value="all">All Categories / Classes</option>
+							<option value="Classes 6–8 General">Classes 6&ndash;8 General</option>
+							<option value="Classes 9–10 Science">Classes 9&ndash;10 Science</option>
+							<option value="HSC Classes 11–12">HSC Classes 11&ndash;12</option>
+							<option value="Business & Humanities">Business &amp; Humanities</option>
+							<option value="ICT & Computing">ICT &amp; Computing</option>
+							<option value="Literature & Reference">Literature &amp; Reference</option>
+						</select>
+						<input type="search" id="invSearch" oninput="renderInventory()" placeholder="Search by ISBN / Book ID, Title, or Author..." aria-label="Search book catalog">
+					</div>
+
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>ISBN / Book ID</th>
+									<th>Title</th>
+									<th>Author</th>
+									<th>Category / Class</th>
+									<th class="hr-num-head">Total Copies</th>
+									<th class="hr-num-head">Available Copies</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody id="inventoryTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
 			<!-- ANCHOR: LP_SECTIONS -->
 		</main>
 	</div>
