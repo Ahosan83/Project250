@@ -266,7 +266,35 @@
 			}
 		}
 
-		
+		async function doTeacherRegister() {
+			const err = document.getElementById('tRegErr');
+			err.textContent = '';
+
+			const payload = {
+				name: document.getElementById('tRegName').value.trim(),
+				email: document.getElementById('tRegEmail').value.trim(),
+				password: document.getElementById('tRegPw').value,
+				role: 'teacher',
+				faculty_code: document.getElementById('tRegPasscode').value.trim(),
+				subject: document.getElementById('tRegSubject').value.trim(),
+				phone: document.getElementById('tRegPhone').value.trim(),
+				photo: base64Photo
+			};
+
+			if (!payload.name || !payload.email || payload.password.length < 6) {
+				err.textContent = 'Name, valid email and min 6 length password required.';
+				return;
+			}
+
+			try {
+				await api('/register', 'POST', payload);
+				const d = await api('/login', 'POST', { email: payload.email, password: payload.password, role: 'teacher' });
+				Auth.set(d.token, d.user);
+				location.href = 'teacher_portal.html';
+			} catch (x) {
+				err.textContent = x.message;
+			}
+		}
 	</script>
 </body>
 
