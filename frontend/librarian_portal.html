@@ -357,6 +357,7 @@ function normalizeBook(raw) {
 
 			await loadProfile();
 			await Promise.all([
+				loadBooks(),
 				// ANCHOR: INIT_LOADERS
 			]);
 		}
