@@ -26,11 +26,7 @@
 			</div>
 			<div class="admin-nav-group-label">Library Management</div>
 			<a href="#dashboard" id="lpNav-dashboard" class="active" onclick="switchView('dashboard');return false;">Dashboard</a>
-			<a href="#inventory" id="lpNav-inventory" onclick="switchView('inventory');return false;">Book Inventory</a>
-			<a href="#circulation" id="lpNav-circulation" onclick="switchView('circulation');return false;">Issue &amp; Return</a>
-			<a href="#overdue" id="lpNav-overdue" onclick="switchView('overdue');return false;">Overdue &amp; Fines</a>
-			<a href="#notices" id="lpNav-notices" onclick="switchView('notices');return false;">Notices</a>
-			<a href="#profile" id="lpNav-profile" onclick="switchView('profile');return false;">My Profile &amp; Security</a>
+			<!-- ANCHOR: SIDEBAR_LINKS -->
 			<div class="user admin-sidebar-user">
 				<strong id="sbLibName">Librarian</strong>
 				<span id="sbLibRole">School &amp; College Library</span>
@@ -44,7 +40,7 @@
 					<h1 id="lpHeading">Library Dashboard</h1>
 					<p id="lpSubheading">Project250 School &amp; College &middot; Central catalog inventory, student &amp; teacher book circulation, and overdue fine ledger.</p>
 				</div>
-				<div class="sec-btn-row" style="align-items:center;">
+				<div class="sec-btn-row" style="align-items:center;" id="lpHeaderActions">
 					<div class="tp-teacher-badge">
 						<img id="libAvatarImg" class="tp-avatar-img" src="" alt="Librarian photo" style="display:none;">
 						<div id="libAvatarInitials" class="tp-avatar-initials">LB</div>
@@ -53,8 +49,7 @@
 							<small id="headerLibMeta" style="color:#64748b;font-size:12px;">School &amp; College Library</small>
 						</div>
 					</div>
-					<button type="button" class="acad-btn-forest" onclick="openAddBookModal()">+ Add New Book</button>
-					<button type="button" class="acad-btn-outline" onclick="switchView('circulation')">Issue / Return Book</button>
+					<!-- ANCHOR: HEADER_BUTTONS -->
 				</div>
 			</div>
 
@@ -89,7 +84,7 @@
 							<h2>Active Book Loans Snapshot</h2>
 							<p>Recent books issued to students and teachers with live due-date tracking and one-click return.</p>
 						</div>
-						<button type="button" class="acad-btn-outline" onclick="switchView('circulation')">Open Issue &amp; Return</button>
+						<!-- ANCHOR: DASH_CARD_BTN -->
 					</div>
 					<div class="acad-table-wrap">
 						<table class="acad-table">
@@ -109,253 +104,7 @@
 				</div>
 			</section>
 
-			<!-- ==================== 2. BOOK INVENTORY ==================== -->
-			<section id="lpView-inventory" style="display:none;" aria-label="Book Inventory">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Book Inventory Catalog</h2>
-							<p>Search school and college textbooks, science lab guides, and reference volumes by ISBN/Book ID, title, or author.</p>
-						</div>
-						<button type="button" class="acad-btn-forest" onclick="openAddBookModal()">+ Add New Book</button>
-					</div>
-
-					<div class="acad-filter-bar">
-						<select id="invCatFilter" onchange="renderInventory()" aria-label="Filter by book category or class">
-							<option value="all">All Categories / Classes</option>
-							<option value="Classes 6–8 General">Classes 6&ndash;8 General</option>
-							<option value="Classes 9–10 Science">Classes 9&ndash;10 Science</option>
-							<option value="HSC Classes 11–12">HSC Classes 11&ndash;12</option>
-							<option value="Business & Humanities">Business &amp; Humanities</option>
-							<option value="ICT & Computing">ICT &amp; Computing</option>
-							<option value="Literature & Reference">Literature &amp; Reference</option>
-						</select>
-						<input type="search" id="invSearch" oninput="renderInventory()" placeholder="Search by ISBN / Book ID, Title, or Author..." aria-label="Search book catalog">
-					</div>
-
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>ISBN / Book ID</th>
-									<th>Title</th>
-									<th>Author</th>
-									<th>Category / Class</th>
-									<th class="hr-num-head">Total Copies</th>
-									<th class="hr-num-head">Available Copies</th>
-									<th>Actions</th>
-								</tr>
-							</thead>
-							<tbody id="inventoryTableBody"></tbody>
-						</table>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 3. ISSUE & RETURN ==================== -->
-			<section id="lpView-circulation" style="display:none;" aria-label="Issue and Return Books">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Quick Book Issue Form</h2>
-							<p>Issue an available book copy using a Student ID or Teacher ID and set the return due date.</p>
-						</div>
-					</div>
-					<form id="issueBookForm" onsubmit="handleIssueBook(event)">
-						<div class="lp-issue-grid">
-							<div>
-								<label for="issBorrowerType">Borrower Type</label>
-								<select id="issBorrowerType" required>
-									<option value="Student">Student</option>
-									<option value="Teacher">Teacher</option>
-								</select>
-							</div>
-							<div>
-								<label for="issBorrowerId">Student ID / Teacher ID</label>
-								<input id="issBorrowerId" placeholder="e.g., STU-101 or TCH-14" required>
-							</div>
-							<div>
-								<label for="issBorrowerName">Borrower Full Name</label>
-								<input id="issBorrowerName" placeholder="Enter borrower full name" required>
-							</div>
-							<div>
-								<label for="issDueDate">Due Date</label>
-								<input id="issDueDate" type="date" required>
-							</div>
-							<div style="grid-column:1 / span 3;">
-								<label for="issBookSelect">Select Book (Available Copies)</label>
-								<select id="issBookSelect" required></select>
-							</div>
-							<div>
-								<button type="submit" class="acad-btn-forest" style="width:100%;">Issue Book</button>
-							</div>
-						</div>
-					</form>
-				</div>
-
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Circulation Register (Issue &amp; Return)</h2>
-							<p>Click "Mark Returned" to check in a book copy with automatic overdue fine calculation (৳5 per overdue day).</p>
-						</div>
-						<select id="circStatusFilter" onchange="renderCirculation()" aria-label="Filter circulation status" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
-							<option value="active">Active Issued Only</option>
-							<option value="returned">Returned History</option>
-							<option value="all">All Records</option>
-						</select>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Issue ID</th>
-									<th>Borrower (ID &amp; Name)</th>
-									<th>Book ID &amp; Title</th>
-									<th>Issued On</th>
-									<th>Due Date</th>
-									<th class="hr-num-head">Overdue Fine</th>
-									<th>Status</th>
-									<th>Action</th>
-								</tr>
-							</thead>
-							<tbody id="circulationTableBody"></tbody>
-						</table>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 4. OVERDUE & FINES ==================== -->
-			<section id="lpView-overdue" style="display:none;" aria-label="Overdue Books and Fines">
-				<div class="sp-fee-kpi-grid">
-					<div class="tp-kpi-card warn">
-						<span>Overdue Active Loans</span>
-						<b id="ovCount">0</b>
-						<small>Past return due date</small>
-					</div>
-					<div class="tp-kpi-card">
-						<span>Pending Unpaid Fines</span>
-						<b id="ovPendingFines" style="color:#b91c1c;">৳0</b>
-						<small>Calculated at ৳5 per late day</small>
-					</div>
-					<div class="tp-kpi-card">
-						<span>Collected Fines</span>
-						<b id="ovCollectedFines" style="color:#15803d;">৳0</b>
-						<small>Settled at library counter</small>
-					</div>
-				</div>
-
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>Overdue Books &amp; Fine Collection Ledger</h2>
-							<p>Track overdue books and collect late return fines automatically calculated from the return due date.</p>
-						</div>
-					</div>
-					<div class="acad-table-wrap">
-						<table class="acad-table">
-							<thead>
-								<tr>
-									<th>Issue ID</th>
-									<th>Borrower</th>
-									<th>Book Title</th>
-									<th>Due Date</th>
-									<th class="hr-num-head">Days Late</th>
-									<th class="hr-num-head">Fine Amount</th>
-									<th>Fine Status</th>
-									<th>Action</th>
-								</tr>
-							</thead>
-							<tbody id="overdueTableBody"></tbody>
-						</table>
-					</div>
-				</div>
-			</section>
-
-			<!-- ==================== 5. NOTICES ==================== -->
-			<section id="lpView-notices" style="display:none;" aria-label="School Notices">
-				<div class="acad-card">
-					<div class="acad-card-head">
-						<div>
-							<h2>School &amp; Library Official Notices</h2>
-							<p>Read-only circulars issued by the Principal and Administrative Office.</p>
-						</div>
-						<span class="acc-status-badge archived">Read-Only</span>
-					</div>
-					<div class="acc-notice-list" id="libNoticeList"></div>
-				</div>
-			</section>
-
-			<!-- ==================== 6. MY PROFILE & SECURITY ==================== -->
-			<section id="lpView-profile" style="display:none;" aria-label="My Profile and Security">
-				<div class="tp-profile-grid">
-					<div class="acad-card">
-						<div class="acad-card-head">
-							<div>
-								<h2>Librarian Profile &amp; Contact Information</h2>
-								<p>Institutional library officer profile. Update your phone number, email, or address below.</p>
-							</div>
-						</div>
-
-						<div class="tp-readonly-meta">
-							<div><span>User / Staff ID</span><strong class="acad-mono" id="lpEmpId">—</strong></div>
-							<div><span>Full Name</span><strong id="lpFullName">Librarian</strong></div>
-							<div><span>Portal Role</span><strong id="lpRoleLabel">Librarian</strong></div>
-							<div><span>Duty Section</span><strong>Central Library</strong></div>
-							<div><span>Account Email</span><strong class="acad-mono" id="lpEmailDisplay">—</strong></div>
-							<div><span>Account Status</span><strong id="lpAccountStatus">Active</strong></div>
-						</div>
-
-						<form class="tp-form-stack" onsubmit="saveLibrarianProfile(event)">
-							<div>
-								<label for="lpPhone">Phone Number</label>
-								<input id="lpPhone" type="tel" required placeholder="+880 17XX-XXXXXX">
-							</div>
-							<div>
-								<label for="lpEmail">Official Email</label>
-								<input id="lpEmail" type="email" required placeholder="library@project250.edu.bd">
-							</div>
-							<div>
-								<label for="lpAddress">Present Address</label>
-								<textarea id="lpAddress" rows="2" required placeholder="House, Road, Area, City"></textarea>
-							</div>
-							<div style="display:flex;justify-content:flex-end;">
-								<button type="submit" class="acad-btn-forest">Save Contact Info</button>
-							</div>
-						</form>
-					</div>
-
-					<div class="acad-card">
-						<div class="acad-card-head">
-							<div>
-								<h2>Change Password &amp; Account Security</h2>
-								<p>Update your Librarian Portal password to protect catalog and circulation access.</p>
-							</div>
-						</div>
-
-						<div id="lpPwFeedback" class="tp-pw-feedback" role="alert"></div>
-
-						<form id="lpPasswordForm" class="tp-form-stack" onsubmit="handleLibrarianPassword(event)">
-							<div>
-								<label for="lpPwCurr">Current Password</label>
-								<input id="lpPwCurr" type="password" autocomplete="current-password" placeholder="Enter current password" required>
-							</div>
-							<div>
-								<label for="lpPwNew">New Password</label>
-								<input id="lpPwNew" type="password" autocomplete="new-password" placeholder="Minimum 8 characters with letters &amp; numbers" required>
-							</div>
-							<div>
-								<label for="lpPwConf">Confirm New Password</label>
-								<input id="lpPwConf" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
-							</div>
-							<small id="lpPwLastUpdated" style="color:#64748b;font-size:12px;">Last password update: 2026-09-01</small>
-							<div style="display:flex;justify-content:flex-end;">
-								<button type="submit" class="acad-btn-forest">Change Password</button>
-							</div>
-						</form>
-					</div>
-				</div>
-			</section>
+			<!-- ANCHOR: LP_SECTIONS -->
 		</main>
 	</div>
 
@@ -366,11 +115,7 @@
 
 		const LP_VIEW_META = {
 			dashboard: ['Library Dashboard', 'Project250 School & College · Central catalog inventory, student & teacher book circulation, and overdue fine ledger.'],
-			inventory: ['Book Inventory Catalog', 'Search books by ISBN/Book ID, title, author, or class category and add new library copies.'],
-			circulation: ['Issue & Return Books', 'Issue copies to students or teachers and mark returned books with automatic overdue fine calculation.'],
-			overdue: ['Overdue Books & Fines', 'Monitor late returns and collect accrued overdue fines at ৳5 per late day.'],
-			notices: ['School Notices', 'Official administrative notices and circulars for library staff.'],
-			profile: ['My Profile & Security', 'Manage librarian contact information and update your account password.']
+			// ANCHOR: VIEW_META_KEYS
 		};
 
 		let currentUser = Auth.user() || { name: 'Librarian', email: '', role: 'librarian', photo: '' };
@@ -422,11 +167,9 @@
 			window.scrollTo({ top: 0, behavior: 'smooth' });
 		}
 
-		/* ================= IDENTITY & LIVE LOADERS ================= */
 		function hydrateIdentity() {
 			const displayName = currentUser.name || 'Librarian';
 			const roleLabel = currentUser.role ? (currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1)) : 'Librarian';
-			const email = currentUser.email || '—';
 
 			$('sbLibName').textContent = displayName;
 			$('sbLibRole').textContent = roleLabel + ' · Library Portal';
@@ -443,48 +186,7 @@
 				$('libAvatarImg').style.display = 'none';
 				$('libAvatarInitials').style.display = 'flex';
 			}
-
-			$('lpEmpId').textContent = currentUser.id ? `LIB-${currentUser.id}` : '—';
-			$('lpFullName').textContent = displayName;
-			$('lpRoleLabel').textContent = roleLabel;
-			$('lpEmailDisplay').textContent = email;
-			$('lpAccountStatus').textContent = currentUser.two_fa_enabled ? '2FA Enabled · Active' : 'Active';
-			if (currentUser.phone && !$('lpPhone').value) $('lpPhone').value = currentUser.phone;
-			if (currentUser.email) $('lpEmail').value = currentUser.email;
-		}
-
-		function normalizeBook(raw) {
-			const total = Number(raw.total_copies ?? raw.totalCopies ?? 0);
-			const avail = Number(raw.available_copies ?? raw.availableCopies ?? total);
-			return {
-				id: Number(raw.id),
-				isbnCode: raw.isbn_code || raw.isbn || `BK-${raw.id || 0}`,
-				title: raw.title || 'Untitled Book',
-				author: raw.author || '—',
-				category: raw.category || 'General',
-				totalCopies: total,
-				availableCopies: avail
-			};
-		}
-
-		function normalizeIssue(raw) {
-			const retDate = raw.returned_date ? String(raw.returned_date).slice(0, 10) : '';
-			const isReturned = Boolean(raw.returned) || Boolean(retDate) || String(raw.status || '').toLowerCase() === 'returned';
-			return {
-				id: Number(raw.id),
-				issueLabel: raw.issue_code || `ISS-${raw.id || 0}`,
-				bookId: Number(raw.book_id || 0),
-				isbnCode: raw.isbn_code || (raw.book_id ? `BK-${raw.book_id}` : '—'),
-				bookTitle: raw.book_title || raw.title || 'Library Book',
-				borrowerCode: raw.borrower_code || raw.borrower_id || '—',
-				borrowerName: raw.borrower_name || 'Borrower',
-				issueDate: String(raw.issue_date || raw.created_at || '—').slice(0, 10),
-				dueDate: String(raw.due_date || '—').slice(0, 10),
-				returned: isReturned,
-				returnedDate: retDate || (isReturned ? 'Returned' : ''),
-				fineAmount: Number(raw.fine_amount || 0),
-				finePaid: Boolean(raw.fine_paid) || (isReturned && Number(raw.fine_amount || 0) === 0)
-			};
+			// ANCHOR: HYDRATE_PROFILE
 		}
 
 		async function loadProfile() {
@@ -495,53 +197,10 @@
 					const token = Auth.token();
 					if (token) Auth.set(token, currentUser);
 				}
-			} catch (err) {
-				// Keep Auth.user() fallback
-			}
+			} catch (err) {}
 			hydrateIdentity();
 		}
 
-		async function loadBooks() {
-			lpErrors.books = '';
-			try {
-				const data = await api('/library/books');
-				state.books = (Array.isArray(data) ? data : []).map(normalizeBook);
-			} catch (err) {
-				state.books = [];
-				lpErrors.books = err.message || 'Unable to load library catalog.';
-			}
-			renderDashboard();
-			renderInventory();
-			populateBookSelect();
-		}
-
-		async function loadIssues() {
-			lpErrors.issues = '';
-			try {
-				const data = await api('/library/issues');
-				state.issues = (Array.isArray(data) ? data : []).map(normalizeIssue);
-			} catch (err) {
-				state.issues = [];
-				lpErrors.issues = err.message || 'Unable to load library issues.';
-			}
-			renderDashboard();
-			renderCirculation();
-			renderOverdueAndFines();
-		}
-
-		async function loadNotices() {
-			lpErrors.notices = '';
-			try {
-				const data = await api('/notices');
-				state.notices = Array.isArray(data) ? data : [];
-			} catch (err) {
-				state.notices = [];
-				lpErrors.notices = err.message || 'Unable to load notices.';
-			}
-			renderNotices();
-		}
-
-		/* ================= DASHBOARD & KPIS ================= */
 		function renderDashboard() {
 			const totalCopies = state.books.reduce((s, b) => s + Number(b.totalCopies || 0), 0);
 			const availCopies = state.books.reduce((s, b) => s + Number(b.availableCopies || 0), 0);
@@ -567,9 +226,7 @@
 			}
 			tbody.innerHTML = activeLoans.slice(0, 6).map(i => {
 				const fine = getIssueFine(i);
-				const fineHtml = fine > 0
-					? `<span class="lp-fine-tag">৳${fine}</span>`
-					: `<span class="lp-fine-zero">৳0</span>`;
+				const fineHtml = fine > 0 ? `<span class="lp-fine-tag">৳${fine}</span>` : `<span class="lp-fine-zero">৳0</span>`;
 				return `<tr>
 					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerCode)}</span></td>
 					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.isbnCode)}</span></td>
@@ -581,337 +238,16 @@
 			}).join('');
 		}
 
-		/* ================= BOOK INVENTORY ================= */
-		function renderInventory() {
-			const tbody = $('inventoryTableBody');
-			if (lpErrors.books) {
-				tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.books)}</td></tr>`;
-				return;
-			}
-
-			const catF = $('invCatFilter').value;
-			const q = $('invSearch').value.trim().toLowerCase();
-
-			const rows = state.books.filter(b => {
-				if (catF !== 'all' && b.category !== catF) return false;
-				if (q) {
-					const hay = `${b.id} ${b.isbnCode} ${b.title} ${b.author} ${b.category}`.toLowerCase();
-					if (!hay.includes(q)) return false;
-				}
-				return true;
-			});
-
-			if (!rows.length) {
-				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No books found in the library catalog.</td></tr>';
-				return;
-			}
-
-			tbody.innerHTML = rows.map(b => {
-				const availCls = b.availableCopies > 0 ? 'approved' : 'rejected';
-				return `<tr>
-					<td><strong class="acad-mono">${esc(b.isbnCode)}</strong><span class="hr-shift-sub">Catalog #${b.id}</span></td>
-					<td><strong>${esc(b.title)}</strong></td>
-					<td>${esc(b.author)}</td>
-					<td>${esc(b.category)}</td>
-					<td class="hr-num">${b.totalCopies}</td>
-					<td class="hr-num"><span class="acc-status-badge ${availCls}">${b.availableCopies}</span></td>
-					<td>
-						<div class="sec-btn-row">
-							<button type="button" class="acad-btn-outline" ${b.availableCopies <= 0 ? 'disabled' : ''} onclick="quickSelectBookToIssue(${b.id})">Issue Copy</button>
-						</div>
-					</td>
-				</tr>`;
-			}).join('');
-		}
-
-		function populateBookSelect() {
-			const sel = $('issBookSelect');
-			const available = state.books.filter(b => b.availableCopies > 0);
-			if (!available.length) {
-				sel.innerHTML = '<option value="">No copies currently available</option>';
-				return;
-			}
-			sel.innerHTML = available.map(b =>
-				`<option value="${b.id}">${esc(b.isbnCode)} — ${esc(b.title)} (${b.availableCopies} available)</option>`
-			).join('');
-		}
-
-		function quickSelectBookToIssue(bookId) {
-			switchView('circulation');
-			populateBookSelect();
-			$('issBookSelect').value = String(bookId);
-			$('issBorrowerId').focus();
-		}
-
-		function openAddBookModal() {
-			const nextNum = 500 + state.books.length + 1;
-			const formHtml = `
-				<div class="acad-form-grid">
-					<div>
-						<label for="bkIsbn">ISBN / Book Code</label>
-						<input id="bkIsbn" name="isbn_code" value="978-984-33-0${nextNum}-0" required>
-					</div>
-					<div>
-						<label for="bkCopies">Total Copies</label>
-						<input id="bkCopies" name="total_copies" type="number" min="1" max="500" value="10" required>
-					</div>
-					<div class="full">
-						<label for="bkTitle">Book Title</label>
-						<input id="bkTitle" name="title" placeholder="e.g., Higher Secondary Biology Reference Guide" required>
-					</div>
-					<div>
-						<label for="bkAuthor">Author</label>
-						<input id="bkAuthor" name="author" placeholder="e.g., Dr. Gazi Azmal" required>
-					</div>
-					<div>
-						<label for="bkCategory">Category / Class</label>
-						<select id="bkCategory" name="category" required>
-							<option value="Classes 6–8 General">Classes 6&ndash;8 General</option>
-							<option value="Classes 9–10 Science">Classes 9&ndash;10 Science</option>
-							<option value="HSC Classes 11–12">HSC Classes 11&ndash;12</option>
-							<option value="Business & Humanities">Business &amp; Humanities</option>
-							<option value="ICT & Computing">ICT &amp; Computing</option>
-							<option value="Literature & Reference">Literature &amp; Reference</option>
-						</select>
-					</div>
-				</div>`;
-
-			openModal('Add New Book to Inventory', formHtml, async (data) => {
-				const copies = Math.max(1, parseInt(data.total_copies, 10) || 1);
-				const payload = {
-					isbn_code: data.isbn_code.trim(),
-					title: data.title.trim(),
-					author: data.author.trim(),
-					category: data.category,
-					total_copies: copies
-				};
-				await api('/library/books', 'POST', payload);
-				await loadBooks();
-				showToast(`Added "${payload.title}" (${copies} copies) to inventory.`);
-			}, 'Add Book');
-
-			const m = $('modal');
-			if (m) m.classList.add('acad-modal-wide');
-		}
-
-		/* ================= ISSUE & RETURN ================= */
-		async function handleIssueBook(ev) {
-			ev.preventDefault();
-			const borrowerCode = $('issBorrowerId').value.trim();
-			const borrowerName = $('issBorrowerName').value.trim();
-			const bookId = Number($('issBookSelect').value);
-			const dueDate = $('issDueDate').value;
-
-			if (!bookId) {
-				showToast('Please select an available book to issue.');
-				return;
-			}
-
-			try {
-				await api('/library/issue', 'POST', {
-					book_id: bookId,
-					borrower_code: borrowerCode,
-					borrower_name: borrowerName,
-					due_date: dueDate
-				});
-				$('issueBookForm').reset();
-				$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-				await Promise.all([loadBooks(), loadIssues()]);
-				showToast(`Book issued to ${borrowerName} (${borrowerCode}).`);
-			} catch (err) {
-				showToast(err.message || 'Failed to issue book.');
-			}
-		}
-
-		async function markBookReturned(issueId) {
-			try {
-				await api(`/library/return/${issueId}`, 'POST');
-				await Promise.all([loadBooks(), loadIssues()]);
-				showToast('Book marked as returned and shelf inventory updated.');
-			} catch (err) {
-				showToast(err.message || 'Failed to mark book returned.');
-			}
-		}
-
-		function renderCirculation() {
-			const tbody = $('circulationTableBody');
-			if (lpErrors.issues) {
-				tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.issues)}</td></tr>`;
-				return;
-			}
-
-			const stF = $('circStatusFilter').value;
-			const rows = state.issues.filter(i => {
-				if (stF === 'active') return !i.returned;
-				if (stF === 'returned') return i.returned;
-				return true;
-			});
-
-			if (!rows.length) {
-				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No circulation records match this filter.</td></tr>';
-				return;
-			}
-
-			tbody.innerHTML = rows.map(i => {
-				const fine = getIssueFine(i);
-				const daysLate = i.returned ? Math.round(fine / FINE_PER_DAY) : calcOverdueDays(i.dueDate);
-				let statusBadge = '';
-				if (i.returned) {
-					statusBadge = `<span class="acc-status-badge approved">Returned${i.returnedDate && i.returnedDate !== 'Returned' ? ' (' + esc(i.returnedDate) + ')' : ''}</span>`;
-				} else if (daysLate > 0) {
-					statusBadge = `<span class="acc-status-badge rejected">Overdue (${daysLate}d)</span>`;
-				} else {
-					statusBadge = `<span class="acc-status-badge pending">Issued</span>`;
-				}
-
-				const actionHtml = !i.returned
-					? `<button type="button" class="acad-btn-approve" onclick="markBookReturned(${i.id})">Mark Returned</button>`
-					: `<span style="font-size:12px;color:#64748b;">Returned</span>`;
-
-				return `<tr>
-					<td class="acad-mono"><strong>${esc(i.issueLabel)}</strong></td>
-					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerCode)}</span></td>
-					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.isbnCode)}</span></td>
-					<td class="acad-mono">${esc(i.issueDate)}</td>
-					<td class="acad-mono">${esc(i.dueDate)}</td>
-					<td class="hr-num">${fine > 0 ? `<span class="lp-fine-tag">৳${fine}</span>` : `<span class="lp-fine-zero">৳0</span>`}</td>
-					<td>${statusBadge}</td>
-					<td>${actionHtml}</td>
-				</tr>`;
-			}).join('');
-		}
-
-		/* ================= OVERDUE & FINES ================= */
-		function renderOverdueAndFines() {
-			const items = state.issues.filter(i => (!i.returned && calcOverdueDays(i.dueDate) > 0) || (i.returned && getIssueFine(i) > 0));
-			const activeOverdue = items.filter(i => !i.returned).length;
-			const pendingFines = items.filter(i => !i.returned || !i.finePaid).reduce((s, i) => s + getIssueFine(i), 0);
-			const collectedFines = items.filter(i => i.returned && i.finePaid).reduce((s, i) => s + getIssueFine(i), 0);
-
-			$('ovCount').textContent = activeOverdue;
-			$('ovPendingFines').textContent = '৳' + pendingFines.toLocaleString('en-US');
-			$('ovCollectedFines').textContent = '৳' + collectedFines.toLocaleString('en-US');
-
-			const tbody = $('overdueTableBody');
-			if (lpErrors.issues) {
-				tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.issues)}</td></tr>`;
-				return;
-			}
-			if (!items.length) {
-				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No overdue books or pending fines at this time.</td></tr>';
-				return;
-			}
-
-			tbody.innerHTML = items.map(i => {
-				const fine = getIssueFine(i);
-				const daysLate = i.returned ? Math.round(fine / FINE_PER_DAY) : calcOverdueDays(i.dueDate);
-				const statusBadge = (i.returned && i.finePaid)
-					? '<span class="acc-status-badge approved">Cleared</span>'
-					: '<span class="acc-status-badge rejected">Fine Due</span>';
-				const btn = !i.returned
-					? `<button type="button" class="acad-btn-approve" onclick="markBookReturned(${i.id})">Mark Returned</button>`
-					: '<span style="font-size:12px;color:#15803d;font-weight:600;">Returned</span>';
-
-				return `<tr>
-					<td class="acad-mono"><strong>${esc(i.issueLabel)}</strong></td>
-					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerCode)}</span></td>
-					<td><strong>${esc(i.bookTitle)}</strong></td>
-					<td class="acad-mono">${esc(i.dueDate)}</td>
-					<td class="hr-num">${daysLate}</td>
-					<td class="hr-num"><span class="lp-fine-tag">৳${fine}</span></td>
-					<td>${statusBadge}</td>
-					<td>${btn}</td>
-				</tr>`;
-			}).join('');
-		}
-
-		/* ================= NOTICES ================= */
-		function renderNotices() {
-			const container = $('libNoticeList');
-			if (lpErrors.notices) {
-				container.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.notices)}</div>`;
-				return;
-			}
-			if (!state.notices.length) {
-				container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">No official notices published yet.</div>';
-				return;
-			}
-
-			const notices = state.notices.slice().sort((a, b) => (b.created_at || b.date || '').localeCompare(a.created_at || a.date || ''));
-			container.innerHTML = notices.map(n => `
-				<article class="acc-notice-card">
-					<div>
-						<div class="acc-notice-meta">
-							<span class="acad-mono">${esc(n.ref_no || 'NTC-' + (n.id || 0))}</span>
-							<span class="acc-meeting-cat">${esc(n.audience || 'All Students & Staff')}</span>
-						</div>
-						<h3>${esc(n.title)}</h3>
-						<p>${esc(n.body || n.content || '')}</p>
-					</div>
-					<div class="acc-notice-foot">
-						<span>Issued by <strong>${esc(n.posted_by || 'Principal')}</strong></span>
-						<span class="acad-mono">${esc(String(n.created_at || n.date || '—').slice(0, 10))}</span>
-					</div>
-				</article>`).join('');
-		}
-
-		/* ================= PROFILE & PASSWORD ================= */
-		function saveLibrarianProfile(ev) {
-			ev.preventDefault();
-			showToast('Contact details noted for this session.');
-		}
-
-		async function handleLibrarianPassword(ev) {
-			ev.preventDefault();
-			const curr = $('lpPwCurr').value;
-			const next = $('lpPwNew').value;
-			const conf = $('lpPwConf').value;
-			const fb = $('lpPwFeedback');
-			fb.className = 'tp-pw-feedback';
-
-			if (!curr) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'Please enter your current password.';
-				return;
-			}
-			if (next.length < 6) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New password must be at least 6 characters.';
-				return;
-			}
-			if (next !== conf) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New Password and Confirm Password do not match.';
-				return;
-			}
-			if (next === curr) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New password must be different from your current password.';
-				return;
-			}
-
-			try {
-				await api('/me/password', 'PUT', { current_password: curr, new_password: next });
-				$('lpPasswordForm').reset();
-				$('lpPwLastUpdated').textContent = `Last password update: ${new Date().toISOString().slice(0, 10)}`;
-				fb.className = 'tp-pw-feedback ok';
-				fb.textContent = 'Librarian Portal password updated successfully.';
-				showToast('Password updated successfully.');
-			} catch (err) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = err.message || 'Failed to update password.';
-			}
-		}
+		// ANCHOR: LP_FUNCTIONS
 
 		async function init() {
-			$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+			// ANCHOR: INIT_SETUP
 			hydrateIdentity();
+			renderDashboard();
 
 			await loadProfile();
 			await Promise.all([
-				loadBooks(),
-				loadIssues(),
-				loadNotices()
+				// ANCHOR: INIT_LOADERS
 			]);
 		}
 
