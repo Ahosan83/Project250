@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Student Portal - Project250 School &amp; College</title>
+	<link rel="stylesheet" href="css/style.css">
+	<script src="js/api.js"></script>
+	<script>
+		const _spUser = Auth.user();
+		if (!Auth.token() || !_spUser || (_spUser.role !== 'student' && _spUser.role !== 'admin')) {
+			location.href = 'student_login.html';
+		}
+	</script>
+</head>
+
+<body>
+	<div class="layout">
+		<!-- Unified Dark Forest-Green Sidebar (#0A3622) -->
+		<aside id="sidebar" class="admin-sidebar" aria-label="Student Portal Navigation">
+			<div class="admin-brand">
+				<h2>Project250</h2>
+				<small>Student Portal &middot; School &amp; College</small>
+			</div>
+			<div class="admin-nav-group-label">Student Menu</div>
+			<a href="#dashboard" id="spNav-dashboard" class="active" onclick="switchView('dashboard');return false;">Dashboard</a>
+			<a href="#attendance" id="spNav-attendance" onclick="switchView('attendance');return false;">Attendance</a>
+			<a href="#routine" id="spNav-routine" onclick="switchView('routine');return false;">Class Routine</a>
+			<a href="#exams" id="spNav-exams" onclick="switchView('exams');return false;">Exams &amp; Results</a>
+			<a href="#fees" id="spNav-fees" onclick="switchView('fees');return false;">Tuition Fees</a>
+			<a href="#documents" id="spNav-documents" onclick="switchView('documents');return false;">Documents</a>
+			<a href="#library" id="spNav-library" onclick="switchView('library');return false;">Library Books</a>
+			<a href="#notices" id="spNav-notices" onclick="switchView('notices');return false;">Notices &amp; Meetings</a>
+			<a href="#profile" id="spNav-profile" onclick="switchView('profile');return false;">My Profile &amp; Security</a>
+			<div class="user admin-sidebar-user">
+				<strong id="sbStudentName">Student</strong>
+				<span id="sbStudentMeta">Class 10 &middot; Section A</span>
+				<a href="#" onclick="Auth.logout();return false;" class="admin-logout-link">Sign Out</a>
+			</div>
+		</aside>
+
+		<main class="acad-main">
+			<div class="acad-topbar">
+				<div>
+					<h1 id="spHeading">Student Dashboard</h1>
+					<p id="spSubheading">Project250 School &amp; College &middot; Academic overview and quick links to your daily school records.</p>
+				</div>
+				<span class="sp-session-tag" id="topSessionBadge">Academic Session 2026</span>
+			</div>
+
+			<!-- ==================== 1. DASHBOARD (CLEAN & LIGHTWEIGHT — 2 WHITE CARDS) ==================== -->
+			<section id="spView-dashboard" aria-label="Student Dashboard">
+				<!-- White Card 1: Academic Summary Card -->
+				<div class="acad-card">
+					<div class="sp-summary-card">
+						<div>
+							<div class="sp-summary-heading">
+								<h2 id="dashStudentName">Arafat Hossain</h2>
+								<span class="sp-session-tag" id="dashSession">Session: 2026</span>
+							</div>
+							<div class="sp-meta-grid">
+								<div class="sp-meta-item">
+									<span>Student ID</span>
+									<strong class="acad-mono" id="dashStudentId">P250-10A-01</strong>
+								</div>
+								<div class="sp-meta-item">
+									<span>Class &amp; Section</span>
+									<strong id="dashClassSection">Class 10 &middot; Section A</strong>
+								</div>
+								<div class="sp-meta-item">
+									<span>Roll No</span>
+									<strong class="acad-mono" id="dashRollNo">1001</strong>
+								</div>
+								<div class="sp-meta-item">
+									<span>Group</span>
+									<strong id="dashGroup">Science</strong>
+								</div>
+								<div class="sp-meta-item">
+									<span>Session</span>
+									<strong class="acad-mono" id="dashSessionVal">2026</strong>
+								</div>
+								<div class="sp-meta-item">
+									<span>Class Teacher</span>
+									<strong>Md. Mahmudur Rahman</strong>
+								</div>
+							</div>
+						</div>
+
+						<!-- Right-side Student Photo Frame -->
+						<div class="sp-photo-frame">
+							<div class="sp-photo-box">
+								<img id="studentPhotoImg" src="" alt="Student Portrait" style="display:none;">
+								<span id="studentPhotoInitials" class="sp-photo-initials">AH</span>
+							</div>
+							<span class="sp-photo-caption" id="photoIdCaption">ID: P250-10A-01</span>
+						</div>
+					</div>
+				</div>
+
+				<!-- White Card 2: Quick Navigation Card (4-Column Icon Card Grid) -->
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Quick Navigation</h2>
+							<p>Jump directly to your attendance, timetable, results, tuition fees, certificates, library books, notices, or profile.</p>
+						</div>
+					</div>
+					<div class="sp-quick-grid">
+						<button type="button" class="sp-quick-tile" onclick="switchView('attendance')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+							</span>
+							<div>
+								<strong>Attendance</strong>
+								<small>View monthly presence &amp; percentage</small>
+							</div>
+						</button>
+
+						<button type="button" class="sp-quick-tile" onclick="switchView('routine')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+							</span>
+							<div>
+								<strong>Class Routine</strong>
+								<small>Sun&ndash;Thu schedule &amp; teacher notes</small>
+							</div>
+						</button>
+
+						<button type="button" class="sp-quick-tile" onclick="switchView('exams')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+							</span>
+							<div>
+								<strong>Exams &amp; Results</strong>
+								<small>Admit card &amp; GPA 5.00 marksheet</small>
+							</div>
+						</button>
+
+						<button type="button" class="sp-quick-tile" onclick="switchView('fees')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+							</span>
+							<div>
+								<strong>Tuition Fees</strong>
+								<small>Invoices, paid history &amp; receipts</small>
+							</div>
+						</button>
+
+						<button type="button" class="sp-quick-tile" onclick="switchView('documents')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+							</span>
+							<div>
+								<strong>Documents</strong>
+								<small>Apply for TC, Testimonial &amp; Cert</small>
+							</div>
+						</button>
+
+						<button type="button" class="sp-quick-tile" onclick="switchView('library')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+							</span>
+							<div>
+								<strong>Library Books</strong>
+								<small>Borrowed books &amp; return dates</small>
+							</div>
+						</button>
+
+						<button type="button" class="sp-quick-tile" onclick="switchView('notices')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+							</span>
+							<div>
+								<strong>Notices &amp; Meetings</strong>
+								<small>Official circulars &amp; announcements</small>
+							</div>
+						</button>
+
+						<button type="button" class="sp-quick-tile" onclick="switchView('profile')">
+							<span class="sp-quick-icon" aria-hidden="true">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+							</span>
+							<div>
+								<strong>My Profile</strong>
+								<small>Admission record &amp; password</small>
+							</div>
+						</button>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 2. ATTENDANCE (READ-ONLY — NO QR/CAMERA SCANNER) ==================== -->
+			<section id="spView-attendance" style="display:none;" aria-label="Student Attendance Read-Only">
+				<div class="tp-kpi-grid">
+					<div class="tp-kpi-card">
+						<span>Working Days</span>
+						<b id="attWorkingDays">0</b>
+						<small>Recorded school days</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Present</span>
+						<b id="attPresentDays" style="color:#15803d;">0</b>
+						<small>Verified by class teacher</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Absent</span>
+						<b id="attAbsentDays" style="color:#b91c1c;">0</b>
+						<small>Missed school days</small>
+					</div>
+					<div class="tp-kpi-card forest">
+						<span>Attendance %</span>
+						<b id="attPercent">0%</b>
+						<small>Minimum 75% required for exams</small>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Date-wise Attendance Log (Read-Only)</h2>
+							<p>Official daily attendance recorded by your class teacher. Contact the Academic Office if a correction is required.</p>
+						</div>
+						<select id="spAttMonthFilter" onchange="renderAttendance()" aria-label="Filter attendance by month" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="all">All Recorded Months</option>
+							<option value="2026-12">December 2026</option>
+							<option value="2026-11">November 2026</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Date</th>
+									<th>Day</th>
+									<th>Status</th>
+									<th>Recorded By</th>
+									<th>Remarks</th>
+								</tr>
+							</thead>
+							<tbody id="spAttendanceBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 3. CLASS ROUTINE & SYLLABUS ==================== -->
+			<section id="spView-routine" style="display:none;" aria-label="Class Routine and Study Materials">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Class Routine (Sunday &ndash; Thursday)</h2>
+							<p>Weekly timetable for Class 10 &middot; Section A (Science). Friday and Saturday are weekly holidays.</p>
+						</div>
+						<select id="routineDayFilter" onchange="renderRoutine()" aria-label="Filter routine by day" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="all">Full Week (Sun&ndash;Thu)</option>
+							<option value="Sunday">Sunday</option>
+							<option value="Monday">Monday</option>
+							<option value="Tuesday">Tuesday</option>
+							<option value="Wednesday">Wednesday</option>
+							<option value="Thursday">Thursday</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Day</th>
+									<th>Period &amp; Timing</th>
+									<th>Subject</th>
+									<th>Teacher</th>
+									<th>Room / Lab</th>
+								</tr>
+							</thead>
+							<tbody id="spRoutineBody"></tbody>
+						</table>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Syllabus &amp; Teacher Study Materials</h2>
+							<p>Download class notes, syllabus PDFs, and homework sheets uploaded by your subject teachers.</p>
+						</div>
+						<select id="spMatSubjectFilter" onchange="renderStudentMaterials()" aria-label="Filter study materials by subject" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="all">All Subjects</option>
+							<option value="Physics">Physics</option>
+							<option value="Chemistry">Chemistry</option>
+							<option value="Higher Mathematics">Higher Mathematics</option>
+							<option value="Mathematics">Mathematics</option>
+							<option value="English">English</option>
+							<option value="ICT">ICT</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Title &amp; File</th>
+									<th>Type</th>
+									<th>Subject</th>
+									<th>Uploaded On</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="spMaterialsBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 4. EXAMS & RESULTS ==================== -->
+			<section id="spView-exams" style="display:none;" aria-label="Exams and Results">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Upcoming Exam Schedule</h2>
+							<p>Annual Final Examination 2026 timetable for Class 10 &middot; Section A (Science).</p>
+						</div>
+						<div class="sec-btn-row">
+							<button type="button" class="acad-btn-outline" onclick="openAdmitCardModal()">Preview &amp; Print Admit Card</button>
+							<button type="button" class="acad-btn-forest" onclick="printMarksheet()">Print Marksheet</button>
+						</div>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Date</th>
+									<th>Day</th>
+									<th>Time</th>
+									<th>Subject</th>
+									<th>Hall / Room</th>
+								</tr>
+							</thead>
+							<tbody id="spExamScheduleBody"></tbody>
+						</table>
+					</div>
+				</div>
+
+				<!-- Subject-wise Marksheet (GPA 5.00 Scale) -->
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Subject-wise Marksheet (GPA 5.00 Scale)</h2>
+							<p>Verified Half-Yearly Examination 2026 academic transcript published by the Principal's office.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="printMarksheet()">Print Marksheet</button>
+					</div>
+
+					<div id="printableMarksheet" class="sp-doc-box">
+						<div class="sp-doc-head">
+							<div>
+								<h3>Project250 School &amp; College &mdash; Academic Marksheet</h3>
+								<small>Half-Yearly Examination 2026 &middot; GPA 5.00 Grading Scale</small>
+							</div>
+							<span class="acc-status-badge approved">PASSED</span>
+						</div>
+
+						<div class="tp-readonly-meta">
+							<div><span>Student Name</span><strong id="msStudentName">Arafat Hossain</strong></div>
+							<div><span>Student ID &amp; Roll</span><strong class="acad-mono" id="msStudentIdRoll">P250-10A-01 &middot; Roll 1001</strong></div>
+							<div><span>Class &amp; Section</span><strong id="msClassSec">Class 10 &middot; Section A</strong></div>
+							<div><span>Group &amp; Session</span><strong id="msGroupSession">Science &middot; Session 2026</strong></div>
+						</div>
+
+						<div class="acad-table-wrap">
+							<table class="acad-table">
+								<thead>
+									<tr>
+										<th>Subject</th>
+										<th class="hr-num-head">Written</th>
+										<th class="hr-num-head">MCQ</th>
+										<th class="hr-num-head">Practical</th>
+										<th class="hr-num-head">Total (100)</th>
+										<th>Letter Grade</th>
+										<th class="hr-num-head">GPA (5.00)</th>
+									</tr>
+								</thead>
+								<tbody id="spMarksheetBody"></tbody>
+							</table>
+						</div>
+
+						<div class="sp-marksheet-footer">
+							<div><strong>Total Marks Obtained:</strong> <span class="acad-mono" id="msTotalMarks">0 / 700</span></div>
+							<div><strong>Overall GPA:</strong> <span class="acad-mono" id="msOverallGpa">0.00 / 5.00</span></div>
+							<div><strong>Overall Grade:</strong> <strong id="msOverallGrade">A+</strong></div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 5. TUITION FEES ==================== -->
+			<section id="spView-fees" style="display:none;" aria-label="Tuition Fees">
+				<div class="sp-fee-kpi-grid">
+					<div class="tp-kpi-card">
+						<span>Annual Fee (2026)</span>
+						<b id="feeAnnualTotal">৳0</b>
+						<small>Tuition, exam &amp; lab charges</small>
+					</div>
+					<div class="tp-kpi-card">
+						<span>Total Paid</span>
+						<b id="feePaidTotal" style="color:#15803d;">৳0</b>
+						<small>Cleared via school accounts</small>
+					</div>
+					<div class="tp-kpi-card warn">
+						<span>Current Due</span>
+						<b id="feeDueTotal">৳0</b>
+						<small>Payable at Accounts Office counter</small>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Monthly Fee Invoices &amp; Receipts</h2>
+							<p>Track monthly tuition and examination invoices and open verified payment receipts.</p>
+						</div>
+						<select id="feeStatusFilter" onchange="renderFees()" aria-label="Filter fee invoices by status" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="all">All Statuses</option>
+							<option value="Paid">Paid</option>
+							<option value="Partial">Partial</option>
+							<option value="Unpaid">Unpaid</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Invoice No</th>
+									<th>Month</th>
+									<th>Fee Particulars</th>
+									<th class="hr-num-head">Total Fee</th>
+									<th class="hr-num-head">Paid</th>
+									<th class="hr-num-head">Due</th>
+									<th>Status</th>
+									<th>Receipt</th>
+								</tr>
+							</thead>
+							<tbody id="spFeesBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 6. DOCUMENTS ==================== -->
+			<section id="spView-documents" style="display:none;" aria-label="Student Document Requests">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Apply for Official Certificate / Document</h2>
+							<p>Submit an application for a Transfer Certificate (TC), Testimonial, or Character Certificate for Principal approval.</p>
+						</div>
+					</div>
+					<form id="docRequestForm" onsubmit="submitDocRequest(event)">
+						<div class="tp-leave-form-grid">
+							<div>
+								<label for="docType">Certificate Type</label>
+								<select id="docType" required>
+									<option value="Testimonial">Testimonial</option>
+									<option value="Character Certificate">Character Certificate</option>
+									<option value="Transfer Certificate (TC)">Transfer Certificate (TC)</option>
+								</select>
+							</div>
+							<div>
+								<label for="docCopies">Required Copies</label>
+								<select id="docCopies" required>
+									<option value="1 Original Copy">1 Original Copy</option>
+									<option value="2 Attested Copies">2 Attested Copies</option>
+								</select>
+							</div>
+							<div>
+								<label for="docNeededBy">Needed By Date</label>
+								<input id="docNeededBy" type="date" required>
+							</div>
+							<div class="full">
+								<label for="docReason">Purpose / Application Details</label>
+								<textarea id="docReason" rows="2" placeholder="Briefly explain why you need this document (e.g., scholarship portfolio, board registration, family relocation)..." required></textarea>
+							</div>
+						</div>
+						<div style="display:flex;justify-content:flex-end;margin-top:12px;">
+							<button type="submit" class="acad-btn-forest">Submit Document Application</button>
+						</div>
+					</form>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>My Document Application Status</h2>
+							<p>Track verification and approval progress from the Academic Office.</p>
+						</div>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Request ID</th>
+									<th>Document Type</th>
+									<th>Applied Date</th>
+									<th>Purpose</th>
+									<th>Status</th>
+								</tr>
+							</thead>
+							<tbody id="spDocRequestsBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 7. LIBRARY BOOKS ==================== -->
+			<section id="spView-library" style="display:none;" aria-label="Borrowed Library Books">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>My Borrowed Library Books</h2>
+							<p>View books currently issued under your Student ID along with return dates and overdue status. Late fee is ৳5 per overdue day.</p>
+						</div>
+						<span class="sp-session-tag" id="libBorrowCount">0 Active Books</span>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Book ID / ISBN</th>
+									<th>Book Title</th>
+									<th>Author</th>
+									<th>Issued Date</th>
+									<th>Return Due Date</th>
+									<th>Status</th>
+								</tr>
+							</thead>
+							<tbody id="spLibraryBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 8. NOTICES & MEETINGS (READ-ONLY) ==================== -->
+			<section id="spView-notices" style="display:none;" aria-label="School Notices and Meetings">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>School Notices &amp; Meeting Announcements</h2>
+							<p>Read-only official circulars and student representative announcements published by the administration.</p>
+						</div>
+						<span class="acc-status-badge archived">Read-Only</span>
+					</div>
+
+					<div class="acc-subtabs" role="tablist" aria-label="Student Notices and Meetings">
+						<button type="button" class="acc-subtab-btn active" id="spCommTab-notices" onclick="setStudentCommTab('notices')">Official Notices <span class="hr-cat-count" id="spNoticeCount">(0)</span></button>
+						<button type="button" class="acc-subtab-btn" id="spCommTab-meetings" onclick="setStudentCommTab('meetings')">Meetings &amp; Events <span class="hr-cat-count" id="spMeetingCount">(0)</span></button>
+					</div>
+
+					<div id="spCommNotices">
+						<div class="acc-notice-list" id="spNoticeList"></div>
+					</div>
+					<div id="spCommMeetings" style="display:none;">
+						<div class="acc-meeting-list" id="spMeetingList"></div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 9. MY PROFILE & SECURITY ==================== -->
+			<section id="spView-profile" style="display:none;" aria-label="My Profile and Security">
+				<div class="tp-profile-grid">
+					<!-- Official Admission Record (Read-Only / Verified by Office) + Editable Contact -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Official Admission Record</h2>
+								<p>Verified institutional admission details. These records are locked and can only be updated by the Academic Office.</p>
+							</div>
+						</div>
+
+						<div class="sp-locked-banner">
+							<span>Verified by Academic Office &mdash; Locked from Student Editing</span>
+							<span class="acc-status-badge archived">Read-Only</span>
+						</div>
+
+						<div class="tp-readonly-meta">
+							<div><span>Student Name</span><strong id="prName">Arafat Hossain</strong></div>
+							<div><span>Student ID / Roll</span><strong class="acad-mono" id="prIdRoll">P250-10A-01 / 1001</strong></div>
+							<div><span>Father's Name</span><strong id="prFather">Md. Abdul Karim</strong></div>
+							<div><span>Mother's Name</span><strong id="prMother">Mrs. Shamsun Nahar</strong></div>
+							<div><span>Date of Birth (DOB)</span><strong class="acad-mono" id="prDob">2010-04-18</strong></div>
+							<div><span>Blood Group</span><strong id="prBlood">O+ (Positive)</strong></div>
+							<div style="grid-column:1/-1;"><span>Permanent Address</span><strong id="prPermAddr">Village: Balaganj, Post: Balaganj-3120, District: Sylhet</strong></div>
+						</div>
+
+						<h3 style="margin:18px 0 10px;font-size:15px;color:#0f172a;">Editable Contact Details</h3>
+						<form class="tp-form-stack" onsubmit="saveStudentContact(event)">
+							<div>
+								<label for="prPhone">Phone Number</label>
+								<input id="prPhone" type="tel" required placeholder="+880 17XX-XXXXXX">
+							</div>
+							<div>
+								<label for="prEmail">Email Address</label>
+								<input id="prEmail" type="email" required placeholder="student@project250.edu.bd">
+							</div>
+							<div>
+								<label for="prPresentAddr">Present Address</label>
+								<textarea id="prPresentAddr" rows="2" required placeholder="House, Road, Area, City"></textarea>
+							</div>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Save Contact Details</button>
+							</div>
+						</form>
+					</div>
+
+					<!-- Dedicated Change Password Card -->
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Account Security &amp; Change Password</h2>
+								<p>Update your Student Portal password regularly to keep your academic records protected.</p>
+							</div>
+						</div>
+
+						<div id="spPwFeedback" class="tp-pw-feedback" role="alert"></div>
+
+						<form id="spPasswordForm" class="tp-form-stack" onsubmit="handleStudentPasswordChange(event)">
+							<div>
+								<label for="spPwCurr">Current Password</label>
+								<input id="spPwCurr" type="password" autocomplete="current-password" placeholder="Enter current password" required>
+							</div>
+							<div>
+								<label for="spPwNew">New Password</label>
+								<input id="spPwNew" type="password" autocomplete="new-password" placeholder="Minimum 8 characters with letters &amp; numbers" required>
+							</div>
+							<div>
+								<label for="spPwConf">Confirm New Password</label>
+								<input id="spPwConf" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
+							</div>
+							<small id="spPwLastUpdated" style="color:#64748b;font-size:12px;">Last password update: 2026-08-10</small>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Change Password</button>
+							</div>
+						</form>
+					</div>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<div class="acad-toast" id="spToast" role="status" aria-live="polite"></div>
+
+	<script>
+		const SP_STORE_KEY = 'p250_student_portal_v1';
+		const TEACHER_SHARED_KEY = 'p250_teacher_portal_v1';
+		const LIBRARIAN_SHARED_KEY = 'p250_librarian_portal_v1';
+		const ACCOUNTS_SHARED_KEY = 'p250_accounts_meetings_v1';
+
+		const VIEW_META = {
+			dashboard: ['Student Dashboard', 'Project250 School & College · Academic summary and quick navigation to your school records.'],
+			attendance: ['Attendance Record (Read-Only)', 'View your working days, presence percentage, and date-wise attendance log.'],
+			routine: ['Class Routine & Study Materials', 'Sunday–Thursday class schedule and downloadable teacher notes and syllabus PDFs.'],
+			exams: ['Exams & Results (GPA 5.00 Scale)', 'Upcoming examination schedule, printable Admit Card, and subject-wise marksheet.'],
+			fees: ['Tuition Fees & Payment Receipts', 'Review annual fee balance, monthly invoices, and verified school fee receipts.'],
+			documents: ['Official Document Requests', 'Apply for Transfer Certificate (TC), Testimonial, or Character Certificate and track status.'],
+			library: ['Library Books', 'Currently borrowed school library books, issue dates, and return deadlines.'],
+			notices: ['Notices & Meetings', 'Read-only school circulars and student representative meeting announcements.'],
+			profile: ['My Profile & Security', 'Verified office admission details, editable contact information, and account password security.']
+		};
+
+		const currentUser = Auth.user() || { name: 'Arafat Hossain', email: 'arafat.10a@project250.edu.bd', role: 'student' };
+
+		const DEFAULT_ATTENDANCE_LOG = [
+			{ date: '2026-12-02', day: 'Wednesday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Morning assembly & all periods' },
+			{ date: '2026-12-01', day: 'Tuesday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Regular attendance' },
+			{ date: '2026-11-30', day: 'Monday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Physics Lab 1 practical attended' },
+			{ date: '2026-11-29', day: 'Sunday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Regular attendance' },
+			{ date: '2026-11-26', day: 'Thursday', status: 'Absent', by: 'Md. Mahmudur Rahman', remarks: 'Medical note submitted by guardian' },
+			{ date: '2026-11-25', day: 'Wednesday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Regular attendance' },
+			{ date: '2026-11-24', day: 'Tuesday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Regular attendance' },
+			{ date: '2026-11-23', day: 'Monday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Regular attendance' },
+			{ date: '2026-11-22', day: 'Sunday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Regular attendance' },
+			{ date: '2026-11-19', day: 'Thursday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Science Club session' },
+			{ date: '2026-11-18', day: 'Wednesday', status: 'Absent', by: 'Md. Mahmudur Rahman', remarks: 'Unplanned family absence' },
+			{ date: '2026-11-17', day: 'Tuesday', status: 'Present', by: 'Md. Mahmudur Rahman', remarks: 'Regular attendance' }
+		];
+
+		const CLASS_ROUTINE = [
+			{ day: 'Sunday', period: '1st (08:30–09:15)', subject: 'Physics', teacher: 'Md. Mahmudur Rahman', room: 'Room 204' },
+			{ day: 'Sunday', period: '2nd (09:20–10:05)', subject: 'English First Paper', teacher: 'Nasrin Sultana', room: 'Room 204' },
+			{ day: 'Sunday', period: '3rd (10:05–10:50)', subject: 'Chemistry', teacher: 'Farhana Yasmin', room: 'Chemistry Lab' },
+			{ day: 'Sunday', period: '5th (11:55–12:40)', subject: 'Mathematics', teacher: 'Kamal Hossain', room: 'Room 204' },
+
+			{ day: 'Monday', period: '1st (08:30–09:15)', subject: 'Physics Practical', teacher: 'Md. Mahmudur Rahman', room: 'Physics Lab 1' },
+			{ day: 'Monday', period: '2nd (09:20–10:05)', subject: 'Bangla First Paper', teacher: 'Shamima Akter', room: 'Room 204' },
+			{ day: 'Monday', period: '3rd (10:05–10:50)', subject: 'Higher Mathematics', teacher: 'Kamal Hossain', room: 'Room 204' },
+			{ day: 'Monday', period: '4th (11:05–11:50)', subject: 'ICT', teacher: 'Tanvir Alam', room: 'ICT Lab 2' },
+
+			{ day: 'Tuesday', period: '1st (08:30–09:15)', subject: 'Higher Mathematics', teacher: 'Md. Mahmudur Rahman', room: 'Room 204' },
+			{ day: 'Tuesday', period: '2nd (09:20–10:05)', subject: 'Biology', teacher: 'Dr. Rasheda Begum', room: 'Biology Lab' },
+			{ day: 'Tuesday', period: '4th (11:05–11:50)', subject: 'English Second Paper', teacher: 'Nasrin Sultana', room: 'Room 204' },
+
+			{ day: 'Wednesday', period: '1st (08:30–09:15)', subject: 'Chemistry', teacher: 'Farhana Yasmin', room: 'Room 204' },
+			{ day: 'Wednesday', period: '2nd (09:20–10:05)', subject: 'Physics', teacher: 'Md. Mahmudur Rahman', room: 'Room 204' },
+			{ day: 'Wednesday', period: '3rd (10:05–10:50)', subject: 'Bangla Second Paper', teacher: 'Shamima Akter', room: 'Room 204' },
+			{ day: 'Wednesday', period: '5th (11:55–12:40)', subject: 'Mathematics', teacher: 'Kamal Hossain', room: 'Room 204' },
+
+			{ day: 'Thursday', period: '1st (08:30–09:15)', subject: 'Physics', teacher: 'Md. Mahmudur Rahman', room: 'Room 204' },
+			{ day: 'Thursday', period: '2nd (09:20–10:05)', subject: 'Biology', teacher: 'Dr. Rasheda Begum', room: 'Room 204' },
+			{ day: 'Thursday', period: '3rd (10:05–10:50)', subject: 'ICT Lab Practice', teacher: 'Tanvir Alam', room: 'ICT Lab 2' }
+		];
+
+		const DEFAULT_STUDENT_MATERIALS = [
+			{ id: 'SM-01', title: 'Chapter 7: Waves & Sound — Formula Sheet and Board Practice Problems', type: 'Class Notes', className: 'Class 10', subject: 'Physics', fileName: 'Class10_Physics_Ch7_Waves_Notes.pdf', uploadedDate: '2026-12-01', notes: 'Review before Annual Final Examination.' },
+			{ id: 'SM-02', title: 'Annual Final Examination 2026 Complete Syllabus (Class 10 Science)', type: 'Syllabus PDF', className: 'Class 10', subject: 'Chemistry', fileName: 'Class10_Science_Annual_Syllabus_2026.pdf', uploadedDate: '2026-11-25', notes: 'Includes practical viva chapter distribution.' },
+			{ id: 'SM-03', title: 'Trigonometry & Mensuration Model Test Solutions', type: 'Class Notes', className: 'Class 10', subject: 'Mathematics', fileName: 'Class10_Math_Trigonometry_Solutions.pdf', uploadedDate: '2026-11-28', notes: 'Solved 10 creative board questions.' },
+			{ id: 'SM-04', title: 'Homework Assignment: Formal Letter & Composition Writing', type: 'Homework Assignment', className: 'Class 10', subject: 'English', fileName: 'Class10_English_HW06.pdf', uploadedDate: '2026-11-29', notes: 'Submit to English teacher by Tuesday.' }
+		];
+
+		const UPCOMING_EXAMS = [
+			{ date: '2026-12-10', day: 'Thursday', time: '10:00 AM – 01:00 PM', subject: 'Bangla First Paper', room: 'Hall 1 (Block A)' },
+			{ date: '2026-12-13', day: 'Sunday', time: '10:00 AM – 01:00 PM', subject: 'English First Paper', room: 'Hall 1 (Block A)' },
+			{ date: '2026-12-15', day: 'Tuesday', time: '10:00 AM – 01:00 PM', subject: 'Mathematics', room: 'Hall 1 (Block A)' },
+			{ date: '2026-12-17', day: 'Thursday', time: '10:00 AM – 12:30 PM', subject: 'Physics (Theory)', room: 'Hall 2 (Science Block)' },
+			{ date: '2026-12-20', day: 'Sunday', time: '10:00 AM – 12:30 PM', subject: 'Chemistry (Theory)', room: 'Hall 2 (Science Block)' },
+			{ date: '2026-12-22', day: 'Tuesday', time: '10:00 AM – 12:30 PM', subject: 'Higher Mathematics', room: 'Hall 2 (Science Block)' }
+		];
+
+		const MARKSHEET_ROWS = [
+			{ subject: 'Bangla', w: 58, m: 25, p: 0 },
+			{ subject: 'English', w: 84, m: 0, p: 0 },
+			{ subject: 'Mathematics', w: 61, m: 27, p: 0 },
+			{ subject: 'Physics', w: 44, m: 23, p: 24 },
+			{ subject: 'Chemistry', w: 41, m: 21, p: 23 },
+			{ subject: 'Higher Mathematics', w: 40, m: 20, p: 22 },
+			{ subject: 'ICT', w: 43, m: 22, p: 24 }
+		];
+
+		const FEE_INVOICES = [
+			{ inv: 'INV-2026-0811', month: 'August 2026', desc: 'Monthly Tuition & Lab Maintenance Fee', total: 2500, paid: 2500, status: 'Paid', paidOn: '2026-08-09', receiptNo: 'RCP-8812' },
+			{ inv: 'INV-2026-0911', month: 'September 2026', desc: 'Monthly Tuition & Library Fee', total: 2500, paid: 2500, status: 'Paid', paidOn: '2026-09-08', receiptNo: 'RCP-9041' },
+			{ inv: 'INV-2026-1011', month: 'October 2026', desc: 'Monthly Tuition Fee', total: 2500, paid: 2500, status: 'Paid', paidOn: '2026-10-10', receiptNo: 'RCP-9418' },
+			{ inv: 'INV-2026-1111', month: 'November 2026', desc: 'Monthly Tuition + Annual Exam Registration Fee', total: 4000, paid: 2500, status: 'Partial', paidOn: '2026-11-12', receiptNo: 'RCP-9755' },
+			{ inv: 'INV-2026-1211', month: 'December 2026', desc: 'Monthly Tuition & Science Practical Fee', total: 2500, paid: 0, status: 'Unpaid', paidOn: '—', receiptNo: '—' }
+		];
+
+		const DEFAULT_DOC_REQUESTS = [
+			{ id: 'DOC-2026-201', type: 'Character Certificate', appliedDate: '2026-11-18', reason: 'District Inter-School Science Olympiad registration.', status: 'Approved' },
+			{ id: 'DOC-2026-209', type: 'Testimonial', appliedDate: '2026-11-30', reason: 'Merit scholarship dossier for regional foundation.', status: 'Pending' }
+		];
+
+		const DEFAULT_BORROWED_BOOKS = [
+			{ bookId: 'BK-SCI-104', title: 'Concepts of Physics (Secondary Edition)', author: 'Dr. Shahjahan Tapan', issueDate: '2026-11-20', dueDate: '2026-12-06', status: 'Issued' },
+			{ bookId: 'BK-MTH-211', title: 'Higher Secondary Algebra & Trigonometry Workbook', author: 'S. U. Ahmed', issueDate: '2026-11-14', dueDate: '2026-11-28', status: 'Overdue' }
+		];
+
+		const DEFAULT_STUDENT_NOTICES = [
+			{ refNo: 'P250/NTC/2026/142', title: 'Annual Examination 2026 Seat Plan & Admit Card Collection Schedule', audience: 'All Students & Staff', date: '2026-12-01', postedBy: 'Principal', body: 'Admit cards for Annual Examinations (Classes 6 to 11) will be distributed from the Academic Office starting Sunday, December 6, 2026 between 09:00 AM and 02:00 PM.' },
+			{ refNo: 'P250/NTC/2026/138', title: 'Science Practical Examination & Lab Notebook Sign-Off Reminder', audience: 'Classes 9–12', date: '2026-11-27', postedBy: 'Office Admin', body: 'All Class 9–12 Science students must have their Physics, Chemistry, and Biology practical notebooks verified by subject teachers before December 10.' }
+		];
+
+		const DEFAULT_STUDENT_MEETINGS = [
+			{ title: 'Student Representatives Council: Annual Sports & Cultural Week Planning', category: 'Student Representatives', date: '2026-12-13', time: '13:30', venue: 'College Auditorium Seminar Room', agenda: 'Class captains (Classes 6–12) event proposals, debate & science fair teams, and campus library reading club.', status: 'Upcoming' }
+		];
+
+		let state = loadState();
+
+		function loadState() {
+			try {
+				const raw = localStorage.getItem(SP_STORE_KEY);
+				if (raw) {
+					const parsed = JSON.parse(raw);
+					if (parsed && typeof parsed === 'object') {
+						return {
+							docRequests: Array.isArray(parsed.docRequests) ? parsed.docRequests : DEFAULT_DOC_REQUESTS.map(d => ({ ...d })),
+							contact: parsed.contact || {
+								phone: '+880 1711-223344',
+								email: currentUser.email || 'arafat.10a@project250.edu.bd',
+								presentAddress: 'House 24, Road 7, Amberkhana, Sylhet'
+							},
+							passwordMeta: parsed.passwordMeta || { lastUpdated: '2026-08-10', currentPass: '' }
+						};
+					}
+				}
+			} catch (e) { }
+			return {
+				docRequests: DEFAULT_DOC_REQUESTS.map(d => ({ ...d })),
+				contact: {
+					phone: '+880 1711-223344',
+					email: currentUser.email || 'arafat.10a@project250.edu.bd',
+					presentAddress: 'House 24, Road 7, Amberkhana, Sylhet'
+				},
+				passwordMeta: { lastUpdated: '2026-08-10', currentPass: '' }
+			};
+		}
+
+		function saveState() {
+			try { localStorage.setItem(SP_STORE_KEY, JSON.stringify(state)); } catch (e) { }
+		}
+
+		function showToast(msg) {
+			const el = $('spToast');
+			el.textContent = msg;
+			el.classList.add('show');
+			clearTimeout(el._timer);
+			el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+		}
+
+		function fmtMoney(n) {
+			return '৳' + (Number(n) || 0).toLocaleString('en-US');
+		}
+
+		function fmtTime12(hhmm) {
+			if (!hhmm || !hhmm.includes(':')) return hhmm || '—';
+			const parts = hhmm.split(':');
+			let h = parseInt(parts[0], 10);
+			const m = parts[1];
+			const ampm = h >= 12 ? 'PM' : 'AM';
+			h = h % 12 || 12;
+			return `${String(h).padStart(2, '0')}:${m} ${ampm}`;
+		}
+
+		function getStudentIdentity() {
+			return {
+				name: currentUser.name || 'Arafat Hossain',
+				studentId: currentUser.student_id || 'P250-10A-01',
+				className: 'Class 10',
+				section: 'A',
+				roll: '1001',
+				group: 'Science',
+				session: '2026',
+				father: 'Md. Abdul Karim',
+				mother: 'Mrs. Shamsun Nahar',
+				dob: '2010-04-18',
+				blood: 'O+ (Positive)',
+				permAddress: 'Village: Balaganj, Post: Balaganj-3120, District: Sylhet'
+			};
+		}
+
+		function switchView(key) {
+			if (!VIEW_META[key]) key = 'dashboard';
+			Object.keys(VIEW_META).forEach(k => {
+				const nav = $('spNav-' + k);
+				const sec = $('spView-' + k);
+				if (nav) nav.classList.toggle('active', k === key);
+				if (sec) sec.style.display = k === key ? '' : 'none';
+			});
+			$('spHeading').textContent = VIEW_META[key][0];
+			$('spSubheading').textContent = VIEW_META[key][1];
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		}
+
+		function hydrateIdentity() {
+			const stu = getStudentIdentity();
+			$('sbStudentName').textContent = stu.name;
+			$('sbStudentMeta').textContent = `${stu.className} · Section ${stu.section}`;
+			$('dashStudentName').textContent = stu.name;
+			$('dashStudentId').textContent = stu.studentId;
+			$('dashClassSection').textContent = `${stu.className} · Section ${stu.section}`;
+			$('dashRollNo').textContent = stu.roll;
+			$('dashGroup').textContent = stu.group;
+			$('dashSession').textContent = `Session: ${stu.session}`;
+			$('dashSessionVal').textContent = stu.session;
+			$('photoIdCaption').textContent = `ID: ${stu.studentId}`;
+
+			const initials = stu.name.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('') || 'ST';
+			$('studentPhotoInitials').textContent = initials;
+			if (currentUser.photo && currentUser.photo.length > 50) {
+				$('studentPhotoImg').src = currentUser.photo;
+				$('studentPhotoImg').style.display = 'block';
+				$('studentPhotoInitials').style.display = 'none';
+			}
+
+			$('msStudentName').textContent = stu.name;
+			$('msStudentIdRoll').textContent = `${stu.studentId} · Roll ${stu.roll}`;
+			$('msClassSec').textContent = `${stu.className} · Section ${stu.section}`;
+			$('msGroupSession').textContent = `${stu.group} · Session ${stu.session}`;
+
+			$('prName').textContent = stu.name;
+			$('prIdRoll').textContent = `${stu.studentId} / Roll ${stu.roll}`;
+			$('prFather').textContent = stu.father;
+			$('prMother').textContent = stu.mother;
+			$('prDob').textContent = stu.dob;
+			$('prBlood').textContent = stu.blood;
+			$('prPermAddr').textContent = stu.permAddress;
+			$('prPhone').value = state.contact.phone || '';
+			$('prEmail').value = state.contact.email || '';
+			$('prPresentAddr').value = state.contact.presentAddress || '';
+			$('spPwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated || '2026-08-10'}`;
+		}
+
+		/* ================= ATTENDANCE (READ-ONLY) ================= */
+		function renderAttendance() {
+			const m = $('spAttMonthFilter').value;
+			const rows = DEFAULT_ATTENDANCE_LOG.filter(r => m === 'all' || r.date.startsWith(m));
+			const total = rows.length;
+			const present = rows.filter(r => r.status === 'Present').length;
+			const absent = rows.filter(r => r.status === 'Absent').length;
+			const pct = total ? Math.round((present / total) * 100) : 0;
+
+			$('attWorkingDays').textContent = total;
+			$('attPresentDays').textContent = present;
+			$('attAbsentDays').textContent = absent;
+			$('attPercent').textContent = pct + '%';
+
+			$('spAttendanceBody').innerHTML = rows.map(r => {
+				const cls = r.status === 'Present' ? 'approved' : 'rejected';
+				return `<tr>
+					<td class="acad-mono">${esc(r.date)}</td>
+					<td>${esc(r.day)}</td>
+					<td><span class="acc-status-badge ${cls}">${esc(r.status)}</span></td>
+					<td>${esc(r.by)}</td>
+					<td>${esc(r.remarks)}</td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= CLASS ROUTINE & STUDY MATERIALS ================= */
+		function renderRoutine() {
+			const d = $('routineDayFilter').value;
+			const rows = CLASS_ROUTINE.filter(r => d === 'all' || r.day === d);
+			$('spRoutineBody').innerHTML = rows.map(r => `
+				<tr>
+					<td><strong>${esc(r.day)}</strong></td>
+					<td class="acad-mono">${esc(r.period)}</td>
+					<td><strong>${esc(r.subject)}</strong></td>
+					<td>${esc(r.teacher)}</td>
+					<td>${esc(r.room)}</td>
+				</tr>`).join('');
+		}
+
+		function getStudentMaterialsList() {
+			const stu = getStudentIdentity();
+			const combined = DEFAULT_STUDENT_MATERIALS.slice();
+			try {
+				const raw = localStorage.getItem(TEACHER_SHARED_KEY);
+				if (raw) {
+					const tp = JSON.parse(raw);
+					if (Array.isArray(tp.materials)) {
+						tp.materials.filter(m => m.className === stu.className).forEach(m => {
+							if (!combined.some(x => x.title === m.title)) combined.unshift(m);
+						});
+					}
+				}
+			} catch (e) { }
+			return combined;
+		}
+
+		function renderStudentMaterials() {
+			const subF = $('spMatSubjectFilter').value;
+			const rows = getStudentMaterialsList().filter(m => subF === 'all' || m.subject === subF);
+			const tbody = $('spMaterialsBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No materials available for the selected subject.</td></tr>';
+				return;
+			}
+			tbody.innerHTML = rows.map((m, idx) => `
+				<tr>
+					<td><strong>${esc(m.title)}</strong><span class="hr-shift-sub">${esc(m.fileName)}</span></td>
+					<td><span class="acc-cert-type">${esc(m.type)}</span></td>
+					<td>${esc(m.subject)}</td>
+					<td class="acad-mono">${esc(m.uploadedDate)}</td>
+					<td><button type="button" class="acad-btn-outline" onclick="downloadStudentMaterial(${idx})">Download</button></td>
+				</tr>`).join('');
+		}
+
+		function downloadStudentMaterial(idx) {
+			const subF = $('spMatSubjectFilter').value;
+			const rows = getStudentMaterialsList().filter(m => subF === 'all' || m.subject === subF);
+			const item = rows[idx];
+			if (!item) return;
+			const txt = [
+				'PROJECT250 SCHOOL & COLLEGE — STUDENT STUDY MATERIAL',
+				'====================================================',
+				`Title:    ${item.title}`,
+				`Type:     ${item.type}`,
+				`Subject:  ${item.subject}`,
+				`File:     ${item.fileName}`,
+				`Uploaded: ${item.uploadedDate}`,
+				'----------------------------------------------------',
+				item.notes || 'Prepared by subject teacher for class study.'
+			].join('\n');
+			const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = item.fileName.replace(/\.[^.]+$/, '') + '.txt';
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			URL.revokeObjectURL(url);
+			showToast(`Downloaded ${item.fileName}.`);
+		}
+
+		/* ================= EXAMS & RESULTS ================= */
+		function calcGradeGpa(total) {
+			if (total >= 80) return { grade: 'A+', gpa: 5.00 };
+			if (total >= 70) return { grade: 'A', gpa: 4.00 };
+			if (total >= 60) return { grade: 'A-', gpa: 3.50 };
+			if (total >= 50) return { grade: 'B', gpa: 3.00 };
+			if (total >= 40) return { grade: 'C', gpa: 2.00 };
+			if (total >= 33) return { grade: 'D', gpa: 1.00 };
+			return { grade: 'F', gpa: 0.00 };
+		}
+
+		function renderExamsAndMarksheet() {
+			$('spExamScheduleBody').innerHTML = UPCOMING_EXAMS.map(e => `
+				<tr>
+					<td class="acad-mono"><strong>${esc(e.date)}</strong></td>
+					<td>${esc(e.day)}</td>
+					<td class="acad-mono">${esc(e.time)}</td>
+					<td><strong>${esc(e.subject)}</strong></td>
+					<td>${esc(e.room)}</td>
+				</tr>`).join('');
+
+			let sumTotal = 0;
+			let sumGpa = 0;
+			let anyFail = false;
+
+			$('spMarksheetBody').innerHTML = MARKSHEET_ROWS.map(r => {
+				const tot = r.w + r.m + r.p;
+				const { grade, gpa } = calcGradeGpa(tot);
+				sumTotal += tot;
+				sumGpa += gpa;
+				if (grade === 'F') anyFail = true;
+				return `<tr>
+					<td><strong>${esc(r.subject)}</strong></td>
+					<td class="hr-num">${r.w}</td>
+					<td class="hr-num">${r.m > 0 ? r.m : '—'}</td>
+					<td class="hr-num">${r.p > 0 ? r.p : '—'}</td>
+					<td class="hr-num"><strong>${tot}</strong></td>
+					<td><span class="tp-grade-pill${grade === 'F' ? ' fail' : ''}">${grade}</span></td>
+					<td class="hr-num"><strong>${gpa.toFixed(2)}</strong></td>
+				</tr>`;
+			}).join('');
+
+			const avgGpa = anyFail ? 0 : (sumGpa / MARKSHEET_ROWS.length);
+			const overallGrade = avgGpa >= 5 ? 'A+' : (avgGpa >= 4 ? 'A' : (avgGpa >= 3.5 ? 'A-' : (avgGpa >= 3 ? 'B' : 'C')));
+			$('msTotalMarks').textContent = `${sumTotal} / ${MARKSHEET_ROWS.length * 100}`;
+			$('msOverallGpa').textContent = `${avgGpa.toFixed(2)} / 5.00`;
+			$('msOverallGrade').textContent = overallGrade;
+		}
+
+		function openAdmitCardModal() {
+			const stu = getStudentIdentity();
+			const rowsHtml = UPCOMING_EXAMS.map(e =>
+				`<tr><td class="acad-mono">${esc(e.date)}</td><td>${esc(e.subject)}</td><td class="acad-mono">${esc(e.time)}</td><td>${esc(e.room)}</td></tr>`
+			).join('');
+
+			const html = `
+				<div id="printableAdmitCard" class="sp-doc-box">
+					<div class="sp-doc-head">
+						<div>
+							<h3>Project250 School &amp; College &mdash; ADMIT CARD</h3>
+							<small>Annual Final Examination 2026 &middot; Official Hall Entry Permit</small>
+						</div>
+						<span class="sp-session-tag">Roll: ${esc(stu.roll)}</span>
+					</div>
+					<div class="tp-readonly-meta">
+						<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
+						<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
+						<div><span>Class &amp; Section</span><strong>${esc(stu.className)} &middot; Section ${esc(stu.section)}</strong></div>
+						<div><span>Group &amp; Session</span><strong>${esc(stu.group)} &middot; ${esc(stu.session)}</strong></div>
+					</div>
+					<table class="acad-table" style="margin-bottom:14px;">
+						<thead><tr><th>Date</th><th>Subject</th><th>Time</th><th>Exam Hall</th></tr></thead>
+						<tbody>${rowsHtml}</tbody>
+					</table>
+					<div class="acc-cert-sign">
+						<div><strong>Exam Controller</strong><br>Project250 School &amp; College</div>
+						<div style="text-align:right;"><strong>Principal</strong><br>Authorized Signatory</div>
+					</div>
+				</div>
+				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
+					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Admit Card</button>
+				</div>`;
+
+			openModal('Examination Admit Card Preview', html, null);
+			const m = $('modal');
+			if (m) m.classList.add('acad-modal-wide');
+		}
+
+		function printMarksheet() {
+			window.print();
+		}
+
+		/* ================= TUITION FEES ================= */
+		function renderFees() {
+			const stF = $('feeStatusFilter').value;
+			const annual = FEE_INVOICES.reduce((s, f) => s + f.total, 0);
+			const paid = FEE_INVOICES.reduce((s, f) => s + f.paid, 0);
+			const due = annual - paid;
+
+			$('feeAnnualTotal').textContent = fmtMoney(annual);
+			$('feePaidTotal').textContent = fmtMoney(paid);
+			$('feeDueTotal').textContent = fmtMoney(due);
+
+			const rows = FEE_INVOICES.filter(f => stF === 'all' || f.status === stF);
+			$('spFeesBody').innerHTML = rows.map(f => {
+				const rem = f.total - f.paid;
+				const badgeCls = f.status === 'Paid' ? 'approved' : (f.status === 'Partial' ? 'pending' : 'rejected');
+				const btn = f.paid > 0
+					? `<button type="button" class="acad-btn-outline" onclick="openFeeReceipt('${esc(f.inv)}')">View Receipt</button>`
+					: `<span style="font-size:12px;color:#64748b;">Unpaid</span>`;
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(f.inv)}</strong></td>
+					<td>${esc(f.month)}</td>
+					<td>${esc(f.desc)}</td>
+					<td class="hr-num">${fmtMoney(f.total)}</td>
+					<td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td>
+					<td class="hr-num ${rem > 0 ? 'acc-amt-expense' : ''}">${fmtMoney(rem)}</td>
+					<td><span class="acc-status-badge ${badgeCls}">${esc(f.status)}</span></td>
+					<td>${btn}</td>
+				</tr>`;
+			}).join('');
+		}
+
+		function openFeeReceipt(invNo) {
+			const f = FEE_INVOICES.find(x => x.inv === invNo);
+			if (!f) return;
+			const stu = getStudentIdentity();
+			const html = `
+				<div id="printableFeeReceipt" class="hr-payslip">
+					<div class="hr-payslip-head">
+						<div>
+							<h4>Project250 School &amp; College</h4>
+							<small>Official Tuition Fee Payment Receipt &middot; ${esc(f.receiptNo)}</small>
+						</div>
+						<span class="acc-status-badge ${f.status === 'Paid' ? 'approved' : 'pending'}">${esc(f.status)}</span>
+					</div>
+					<div class="hr-payslip-body">
+						<div class="hr-payslip-meta">
+							<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
+							<div><span>Student ID &amp; Class</span><strong class="acad-mono">${esc(stu.studentId)} (${esc(stu.className)}-${esc(stu.section)})</strong></div>
+							<div><span>Invoice No</span><strong class="acad-mono">${esc(f.inv)}</strong></div>
+							<div><span>Payment Date</span><strong class="acad-mono">${esc(f.paidOn)}</strong></div>
+						</div>
+						<table class="hr-payslip-table">
+							<thead><tr><th>Fee Particulars</th><th style="text-align:right;">Amount</th></tr></thead>
+							<tbody>
+								<tr><td>${esc(f.desc)} (${esc(f.month)})</td><td class="hr-num">${fmtMoney(f.total)}</td></tr>
+								<tr><td>Amount Paid</td><td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td></tr>
+								<tr><td>Remaining Balance</td><td class="hr-num">${fmtMoney(f.total - f.paid)}</td></tr>
+							</tbody>
+						</table>
+						<div class="hr-payslip-net">
+							<span>Verified Payment Received</span>
+							<span>${fmtMoney(f.paid)}</span>
+						</div>
+					</div>
+				</div>
+				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
+					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Receipt</button>
+				</div>`;
+			openModal(`Fee Receipt — ${f.receiptNo}`, html, null);
+			const m = $('modal');
+			if (m) m.classList.add('acad-modal-wide');
+		}
+
+		/* ================= DOCUMENTS ================= */
+		function submitDocRequest(ev) {
+			ev.preventDefault();
+			const type = $('docType').value;
+			const copies = $('docCopies').value;
+			const neededBy = $('docNeededBy').value;
+			const reason = $('docReason').value.trim();
+
+			const req = {
+				id: `DOC-2026-${210 + state.docRequests.length}`,
+				type,
+				appliedDate: new Date().toISOString().slice(0, 10),
+				reason: `${reason} (${copies}, needed by ${neededBy})`,
+				status: 'Pending'
+			};
+			state.docRequests.unshift(req);
+			saveState();
+			$('docRequestForm').reset();
+			renderDocRequests();
+			showToast(`${type} application (${req.id}) submitted to Academic Office.`);
+		}
+
+		function renderDocRequests() {
+			$('spDocRequestsBody').innerHTML = state.docRequests.map(d => {
+				const cls = (d.status || 'pending').toLowerCase();
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(d.id)}</strong></td>
+					<td><span class="acc-cert-type">${esc(d.type)}</span></td>
+					<td class="acad-mono">${esc(d.appliedDate)}</td>
+					<td>${esc(d.reason)}</td>
+					<td><span class="acc-status-badge ${cls}">${esc(d.status)}</span></td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= LIBRARY BOOKS ================= */
+		function getBorrowedBooksForStudent() {
+			const stu = getStudentIdentity();
+			try {
+				const raw = localStorage.getItem(LIBRARIAN_SHARED_KEY);
+				if (raw) {
+					const lib = JSON.parse(raw);
+					if (Array.isArray(lib.issues)) {
+						const mine = lib.issues.filter(i =>
+							!i.returned && (i.borrowerId === stu.studentId || i.borrowerName.toLowerCase() === stu.name.toLowerCase())
+						);
+						if (mine.length) {
+							return mine.map(i => ({
+								bookId: i.bookId,
+								title: i.bookTitle,
+								author: i.author || 'School Library',
+								issueDate: i.issueDate,
+								dueDate: i.dueDate,
+								status: new Date(i.dueDate + 'T00:00:00') < new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00') ? 'Overdue' : 'Issued'
+							}));
+						}
+					}
+				}
+			} catch (e) { }
+			return DEFAULT_BORROWED_BOOKS;
+		}
+
+		function renderBorrowedBooks() {
+			const books = getBorrowedBooksForStudent();
+			$('libBorrowCount').textContent = `${books.length} Active Book${books.length === 1 ? '' : 's'}`;
+			if (!books.length) {
+				$('spLibraryBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">You have no borrowed books currently checked out.</td></tr>';
+				return;
+			}
+			const todayMs = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00').getTime();
+			$('spLibraryBody').innerHTML = books.map(b => {
+				const dueMs = new Date(b.dueDate + 'T00:00:00').getTime();
+				const overdueDays = Math.max(0, Math.floor((todayMs - dueMs) / (1000 * 60 * 60 * 24)));
+				const isOverdue = overdueDays > 0;
+				const badge = isOverdue
+					? `<span class="acc-status-badge rejected">Overdue (${overdueDays}d &middot; ৳${overdueDays * 5})</span>`
+					: `<span class="acc-status-badge approved">Active &middot; On Time</span>`;
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(b.bookId)}</strong></td>
+					<td><strong>${esc(b.title)}</strong></td>
+					<td>${esc(b.author)}</td>
+					<td class="acad-mono">${esc(b.issueDate)}</td>
+					<td class="acad-mono">${esc(b.dueDate)}</td>
+					<td>${badge}</td>
+				</tr>`;
+			}).join('');
+		}
+
+		/* ================= NOTICES & MEETINGS ================= */
+		function setStudentCommTab(tab) {
+			$('spCommTab-notices').classList.toggle('active', tab === 'notices');
+			$('spCommTab-meetings').classList.toggle('active', tab === 'meetings');
+			$('spCommNotices').style.display = tab === 'notices' ? '' : 'none';
+			$('spCommMeetings').style.display = tab === 'meetings' ? '' : 'none';
+		}
+
+		function renderNoticesAndMeetings() {
+			let notices = DEFAULT_STUDENT_NOTICES;
+			let meetings = DEFAULT_STUDENT_MEETINGS;
+			try {
+				const raw = localStorage.getItem(ACCOUNTS_SHARED_KEY);
+				if (raw) {
+					const shared = JSON.parse(raw);
+					if (Array.isArray(shared.notices)) {
+						const fn = shared.notices.filter(n => ['All Students & Staff', 'Classes 9–12'].includes(n.audience));
+						if (fn.length) notices = fn;
+					}
+					if (Array.isArray(shared.meetings)) {
+						const fm = shared.meetings.filter(m => m.category === 'Student Representatives');
+						if (fm.length) meetings = fm;
+					}
+				}
+			} catch (e) { }
+
+			$('spNoticeCount').textContent = `(${notices.length})`;
+			$('spMeetingCount').textContent = `(${meetings.length})`;
+
+			$('spNoticeList').innerHTML = notices.map(n => `
+				<article class="acc-notice-card">
+					<div>
+						<div class="acc-notice-meta">
+							<span class="acad-mono">${esc(n.refNo)}</span>
+							<span class="acc-meeting-cat">${esc(n.audience)}</span>
+						</div>
+						<h3>${esc(n.title)}</h3>
+						<p>${esc(n.body)}</p>
+					</div>
+					<div class="acc-notice-foot">
+						<span>Issued by <strong>${esc(n.postedBy)}</strong></span>
+						<span class="acad-mono">${esc(n.date)}</span>
+					</div>
+				</article>`).join('');
+
+			$('spMeetingList').innerHTML = meetings.map(m => `
+				<article class="acc-meeting-card">
+					<div class="acc-meeting-date">
+						<strong>${esc(m.date)}</strong>
+						<span>${esc(fmtTime12(m.time))}</span>
+					</div>
+					<div class="acc-meeting-body">
+						<div class="acc-meeting-meta">
+							<span class="acc-meeting-cat">${esc(m.category)}</span>
+							<span class="acc-status-badge ${(m.status || 'upcoming').toLowerCase()}">${esc(m.status)}</span>
+							<span>Venue: <strong>${esc(m.venue)}</strong></span>
+						</div>
+						<h3>${esc(m.title)}</h3>
+						<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda)}</p>
+					</div>
+					<div class="acc-meeting-actions">
+						<span style="font-size:11px;color:#64748b;">Read-Only</span>
+					</div>
+				</article>`).join('');
+		}
+
+		/* ================= PROFILE & PASSWORD ================= */
+		function saveStudentContact(ev) {
+			ev.preventDefault();
+			state.contact.phone = $('prPhone').value.trim();
+			state.contact.email = $('prEmail').value.trim();
+			state.contact.presentAddress = $('prPresentAddr').value.trim();
+			saveState();
+			showToast('Contact phone, email, and present address saved.');
+		}
+
+		function handleStudentPasswordChange(ev) {
+			ev.preventDefault();
+			const curr = $('spPwCurr').value;
+			const next = $('spPwNew').value;
+			const conf = $('spPwConf').value;
+			const fb = $('spPwFeedback');
+			fb.className = 'tp-pw-feedback';
+
+			if (!curr || curr.length < 4) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'Please enter your current password.';
+				return;
+			}
+			if (state.passwordMeta.currentPass && curr !== state.passwordMeta.currentPass) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'Current password does not match your saved password.';
+				return;
+			}
+			if (next.length < 8 || !/[A-Za-z]/.test(next) || !/[0-9]/.test(next)) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be at least 8 characters with letters and numbers.';
+				return;
+			}
+			if (next !== conf) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New Password and Confirm Password do not match.';
+				return;
+			}
+			if (next === curr) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = 'New password must be different from your current password.';
+				return;
+			}
+
+			state.passwordMeta.currentPass = next;
+			state.passwordMeta.lastUpdated = new Date().toISOString().slice(0, 10);
+			saveState();
+			$('spPasswordForm').reset();
+			$('spPwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated}`;
+			fb.className = 'tp-pw-feedback ok';
+			fb.textContent = 'Student Portal password updated successfully.';
+			showToast('Password updated successfully.');
+		}
+
+		function init() {
+			hydrateIdentity();
+			$('docNeededBy').value = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+			renderAttendance();
+			renderRoutine();
+			renderStudentMaterials();
+			renderExamsAndMarksheet();
+			renderFees();
+			renderDocRequests();
+			renderBorrowedBooks();
+			renderNoticesAndMeetings();
+		}
+
+		init();
+	</script>
+</body>
+
+</html>
