@@ -279,7 +279,75 @@
 				</tr>`;
 			}).join('');
 		}
+function normalizeBook(raw) {
+			const total = Number(raw.total_copies ?? raw.totalCopies ?? 0);
+			const avail = Number(raw.available_copies ?? raw.availableCopies ?? total);
+			return {
+				id: Number(raw.id),
+				isbnCode: raw.isbn_code || raw.isbn || `BK-${raw.id || 0}`,
+				title: raw.title || 'Untitled Book',
+				author: raw.author || '—',
+				category: raw.category || 'General',
+				totalCopies: total,
+				availableCopies: avail
+			};
+		}
 
+		async function loadBooks() {
+			lpErrors.books = '';
+			try {
+				const data = await api('/library/books');
+				state.books = (Array.isArray(data) ? data : []).map(normalizeBook);
+			} catch (err) {
+				state.books = [];
+				lpErrors.books = err.message || 'Unable to load library catalog.';
+			}
+			renderDashboard();
+			renderInventory();
+			// ANCHOR: ON_BOOKS_LOADED
+		}
+
+		function renderInventory() {
+			const tbody = $('inventoryTableBody');
+			if (lpErrors.books) {
+				tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.books)}</td></tr>`;
+				return;
+			}
+
+			const catF = $('invCatFilter').value;
+			const q = $('invSearch').value.trim().toLowerCase();
+
+			const rows = state.books.filter(b => {
+				if (catF !== 'all' && b.category !== catF) return false;
+				if (q) {
+					const hay = `${b.id} ${b.isbnCode} ${b.title} ${b.author} ${b.category}`.toLowerCase();
+					if (!hay.includes(q)) return false;
+				}
+				return true;
+			});
+
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No books found in the library catalog.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(b => {
+				const availCls = b.availableCopies > 0 ? 'approved' : 'rejected';
+				return `<tr>
+					<td><strong class="acad-mono">${esc(b.isbnCode)}</strong><span class="hr-shift-sub">Catalog #${b.id}</span></td>
+					<td><strong>${esc(b.title)}</strong></td>
+					<td>${esc(b.author)}</td>
+					<td>${esc(b.category)}</td>
+					<td class="hr-num">${b.totalCopies}</td>
+					<td class="hr-num"><span class="acc-status-badge ${availCls}">${b.availableCopies}</span></td>
+					<td>
+						<div class="sec-btn-row">
+							<button type="button" class="acad-btn-outline" ${b.availableCopies <= 0 ? 'disabled' : ''} onclick="quickSelectBookToIssue(${b.id})">Issue Copy</button>
+						</div>
+					</td>
+				</tr>`;
+			}).join('');
+		}
 		// ANCHOR: LP_FUNCTIONS
 
 		async function init() {
