@@ -204,6 +204,7 @@
 	</div>
 
 	<script src="js/api.js"></script>
+	<script src="js/api.js"></script>
 	<script>
 		let base64Photo = "";
 
@@ -212,10 +213,19 @@
 			if (!file) return;
 			const reader = new FileReader();
 			reader.onload = function (event) {
-				base64Photo = event.target.result;
-				const img = document.getElementById('picPreview');
-				img.src = base64Photo;
-				img.style.display = 'block';
+				const imgObj = new Image();
+				imgObj.onload = function () {
+					const canvas = document.createElement('canvas');
+					canvas.width = 200;
+					canvas.height = 200;
+					const ctx = canvas.getContext('2d');
+					ctx.drawImage(imgObj, 0, 0, 200, 200);
+					base64Photo = canvas.toDataURL('image/jpeg', 0.75);
+					const img = document.getElementById('picPreview');
+					img.src = base64Photo;
+					img.style.display = 'block';
+				};
+				imgObj.src = event.target.result;
 			};
 			reader.readAsDataURL(file);
 		}
@@ -256,34 +266,7 @@
 			}
 		}
 
-		async function doTeacherRegister() {
-			const err = document.getElementById('tRegErr');
-			err.textContent = '';
-
-			const payload = {
-				name: document.getElementById('tRegName').value.trim(),
-				email: document.getElementById('tRegEmail').value.trim(),
-				password: document.getElementById('tRegPw').value,
-				role: 'teacher',
-				faculty_code: document.getElementById('tRegPasscode').value.trim(),
-				subject: document.getElementById('tRegSubject').value.trim(),
-				phone: document.getElementById('tRegPhone').value.trim(),
-				photo: base64Photo
-			};
-
-			if (!payload.name || !payload.email || payload.password.length < 6) {
-				err.textContent = 'Name, valid email and min 6 length password required.';
-				return;
-			}
-
-			try {
-				await api('/register', 'POST', payload);
-				alert('Teacher account created successfully! Please sign in.');
-				switchTab('login');
-			} catch (x) {
-				err.textContent = x.message;
-			}
-		}
+		
 	</script>
 </body>
 
