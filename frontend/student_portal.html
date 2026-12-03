@@ -548,6 +548,158 @@
 
 		// ANCHOR: MODULE_FUNCTIONS
 
+
+		async function loadExamsAndResults() {
+			spErrors.exams = '';
+			try {
+				const exams = await api('/exams');
+				state.exams = Array.isArray(exams) ? exams : [];
+			} catch (err) {
+				state.exams = [];
+				spErrors.exams = err.message || 'Unable to load exams.';
+			}
+
+			if (state.exams.length) {
+				const settled = await Promise.allSettled(state.exams.map(e => api(`/exams/${e.id}/results`)));
+				const rows = [];
+				settled.forEach((res, idx) => {
+					if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+						const exam = state.exams[idx];
+						res.value.forEach(item => {
+							if (Number(item.marks) >= 0) {
+								rows.push({
+									examName: exam.name || 'Exam',
+									subject: exam.subject || 'Subject',
+									date: (exam.date || '—').slice(0, 10),
+									totalMarks: Number(exam.total_marks) || 100,
+									obtained: Number(item.marks)
+								});
+							}
+						});
+					}
+				});
+				state.examResults = rows;
+			} else {
+				state.examResults = [];
+			}
+			renderExamsAndMarksheet();
+		}
+
+		function renderRoutine() {
+			$('spRoutineBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Class routine will appear here once published by your class teacher.</td></tr>';
+		}
+
+		function renderStudentMaterials() {
+			$('spMaterialsBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No study materials published for your class yet.</td></tr>';
+		}
+
+		function calcGradeGpa(marks, totalMarks = 100) {
+			const pct = totalMarks > 0 ? (Number(marks) / Number(totalMarks)) * 100 : 0;
+			if (pct >= 80) return { grade: 'A+', gpa: 5.00 };
+			if (pct >= 70) return { grade: 'A', gpa: 4.00 };
+			if (pct >= 60) return { grade: 'A-', gpa: 3.50 };
+			if (pct >= 50) return { grade: 'B', gpa: 3.00 };
+			if (pct >= 40) return { grade: 'C', gpa: 2.00 };
+			if (pct >= 33) return { grade: 'D', gpa: 1.00 };
+			return { grade: 'F', gpa: 0.00 };
+		}
+
+		function renderExamsAndMarksheet() {
+			const schedBody = $('spExamScheduleBody');
+			if (spErrors.exams) {
+				schedBody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.exams)}</td></tr>`;
+			} else if (!state.exams.length) {
+				schedBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No upcoming exams scheduled for your class yet.</td></tr>';
+			} else {
+				schedBody.innerHTML = state.exams.map(e => `
+					<tr>
+						<td class="acad-mono"><strong>${esc(String(e.date || '—').slice(0, 10))}</strong></td>
+						<td><strong>${esc(e.name || 'Exam')}</strong></td>
+						<td><strong>${esc(e.subject || '—')}</strong></td>
+						<td>${esc(e.class_name || '—')}</td>
+						<td class="hr-num acad-mono">${Number(e.total_marks || 100)}</td>
+					</tr>`).join('');
+			}
+
+			const msBody = $('spMarksheetBody');
+			if (!state.examResults.length) {
+				msBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No examination results have been published yet.</td></tr>';
+				$('msTotalMarks').textContent = '0 / 0';
+				$('msOverallGpa').textContent = '0.00 / 5.00';
+				$('msOverallGrade').textContent = '—';
+				$('msResultStatusBadge').textContent = 'PENDING';
+				$('msResultStatusBadge').className = 'acc-status-badge pending';
+				return;
+			}
+
+			let sumObtained = 0, sumFull = 0, sumGpa = 0, anyFail = false;
+			msBody.innerHTML = state.examResults.map(r => {
+				const { grade, gpa } = calcGradeGpa(r.obtained, r.totalMarks);
+				sumObtained += r.obtained;
+				sumFull += r.totalMarks;
+				sumGpa += gpa;
+				if (grade === 'F') anyFail = true;
+				return `<tr>
+					<td><strong>${esc(r.examName)}</strong></td>
+					<td><strong>${esc(r.subject)}</strong></td>
+					<td class="acad-mono">${esc(r.date)}</td>
+					<td class="hr-num">${r.totalMarks}</td>
+					<td class="hr-num"><strong>${r.obtained}</strong></td>
+					<td><span class="tp-grade-pill${grade === 'F' ? ' fail' : ''}">${grade}</span></td>
+					<td class="hr-num"><strong>${gpa.toFixed(2)}</strong></td>
+				</tr>`;
+			}).join('');
+
+			const avgGpa = anyFail ? 0 : (sumGpa / state.examResults.length);
+			const overallGrade = anyFail ? 'F' : (avgGpa >= 5 ? 'A+' : (avgGpa >= 4 ? 'A' : (avgGpa >= 3.5 ? 'A-' : (avgGpa >= 3 ? 'B' : (avgGpa >= 2 ? 'C' : 'D')))));
+			$('msTotalMarks').textContent = `${sumObtained} / ${sumFull}`;
+			$('msOverallGpa').textContent = `${avgGpa.toFixed(2)} / 5.00`;
+			$('msOverallGrade').textContent = overallGrade;
+			$('msResultStatusBadge').textContent = anyFail ? 'NEEDS IMPROVEMENT' : 'PASSED';
+			$('msResultStatusBadge').className = `acc-status-badge ${anyFail ? 'rejected' : 'approved'}`;
+		}
+
+		function openAdmitCardModal() {
+			const stu = getStudentIdentity();
+			const rowsHtml = state.exams.length
+				? state.exams.map(e => `<tr><td class="acad-mono">${esc(String(e.date || '—').slice(0, 10))}</td><td>${esc(e.name)}</td><td>${esc(e.subject)}</td><td class="hr-num">${Number(e.total_marks || 100)}</td></tr>`).join('')
+				: '<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px;">No exams scheduled yet.</td></tr>';
+
+			const html = `
+				<div id="printableAdmitCard" class="sp-doc-box">
+					<div class="sp-doc-head">
+						<div>
+							<h3>Project250 School &amp; College &mdash; ADMIT CARD</h3>
+							<small>Academic Session ${esc(stu.session)} &middot; Official Hall Entry Permit</small>
+						</div>
+						<span class="sp-session-tag">Roll: ${esc(stu.roll)}</span>
+					</div>
+					<div class="tp-readonly-meta">
+						<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
+						<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
+						<div><span>Class &amp; Section</span><strong>${esc(stu.className)}${stu.section ? ' · Section ' + esc(stu.section) : ''}</strong></div>
+						<div><span>Group &amp; Session</span><strong>${esc(stu.group)} &middot; ${esc(stu.session)}</strong></div>
+					</div>
+					<table class="acad-table" style="margin-bottom:14px;">
+						<thead><tr><th>Date</th><th>Exam</th><th>Subject</th><th class="hr-num-head">Total Marks</th></tr></thead>
+						<tbody>${rowsHtml}</tbody>
+					</table>
+					<div class="acc-cert-sign">
+						<div><strong>Exam Controller</strong><br>Project250 School &amp; College</div>
+						<div style="text-align:right;"><strong>Principal</strong><br>Authorized Signatory</div>
+					</div>
+				</div>
+				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
+					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Admit Card</button>
+				</div>`;
+
+			openModal('Examination Admit Card Preview', html, null);
+			const m = $('modal');
+			if (m) m.classList.add('acad-modal-wide');
+		}
+
+		function printMarksheet() { window.print(); }
+
 		async function init() {
 			hydrateIdentity();
 			// ANCHOR: INIT_SETUP
