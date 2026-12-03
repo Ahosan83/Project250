@@ -705,7 +705,8 @@
 			// ANCHOR: INIT_SETUP
 			await loadProfile();
 			await Promise.all([
-				loadAttendance(),
+				loadAttendance(),renderRoutine();
+			renderStudentMaterials();
 				// ANCHOR: INIT_LOADERS
 			]);
 		}
