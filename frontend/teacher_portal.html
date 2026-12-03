@@ -992,27 +992,390 @@
 			}
 		}
 
-		
-
-		/* ================= INITIALIZATION ================= */
-		async function init() {
-			hydrateIdentity();
-			$('dashDaySelect').value = getDefaultWeekday();
-			$('attDate').value = new Date().toISOString().slice(0, 10);
-			renderSelfAttendance();
-			renderMaterials();
-			renderLeaveRequests();
-
-			await loadProfile();
-			await Promise.all([
-				loadDashboard(),
-				loadClasses(),
-				loadStudents(),
-				loadTimetable(),
-				loadExams(),
-				loadNoticesAndMeetings()
-			]);
+		function renderSelfAttendance() {
+			$('selfDaysTotal').textContent = '0';
+			$('selfDaysPresent').textContent = '0';
+			$('selfDaysLate').textContent = '0';
+			$('selfDaysLeave').textContent = '0';
+			$('selfAttRate').textContent = '0% Attendance';
+			$('selfAttendanceBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No personal biometric/attendance log entries recorded for this period.</td></tr>';
 		}
+
+		/* ================= EXAMS & MARKS ENTRY (GPA 5.00 SCALE) ================= */
+		function calcGradeAndGpa(marks, totalMarks = 100) {
+			const m = Number(marks);
+			const max = Number(totalMarks) || 100;
+			if (isNaN(m) || m < 0) return { grade: '—', gpa: 0.00 };
+			const pct = (m / max) * 100;
+			if (pct >= 80) return { grade: 'A+', gpa: 5.00 };
+			if (pct >= 70) return { grade: 'A', gpa: 4.00 };
+			if (pct >= 60) return { grade: 'A-', gpa: 3.50 };
+			if (pct >= 50) return { grade: 'B', gpa: 3.00 };
+			if (pct >= 40) return { grade: 'C', gpa: 2.00 };
+			if (pct >= 33) return { grade: 'D', gpa: 1.00 };
+			return { grade: 'F', gpa: 0.00 };
+		}
+
+		function populateExamSelect() {
+			const sel = $('examSelect');
+			const prev = sel.value;
+			if (!state.exams.length) {
+				sel.innerHTML = '<option value="">No exams available</option>';
+				$('examTotalBadge').textContent = 'Total Marks: 100';
+				return;
+			}
+			sel.innerHTML = state.exams.map(e =>
+				`<option value="${esc(e.id)}">${esc(e.name)}${e.class_name ? ' — ' + esc(e.class_name) : ''} (${esc(e.subject || 'Subject')} · ${esc(e.date || '')})</option>`
+			).join('');
+			if (prev && state.exams.some(e => String(e.id) === String(prev))) {
+				sel.value = prev;
+			}
+		}
+
+		function getSelectedExam() {
+			const id = $('examSelect').value;
+			return state.exams.find(e => String(e.id) === String(id)) || null;
+		}
+
+		async function loadExamResults() {
+			const exam = getSelectedExam();
+			const tbody = $('marksEntryBody');
+			if (!exam) {
+				state.examResults = [];
+				renderMarksTable();
+				return;
+			}
+
+			const maxMarks = Number(exam.total_marks) || 100;
+			$('examTotalBadge').textContent = `Total Marks: ${maxMarks}`;
+			$('colMarksHead').textContent = `Marks Obtained (${maxMarks})`;
+			tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Loading exam roster...</td></tr>';
+
+			try {
+				const rows = await api(`/exams/${exam.id}/results`);
+				state.examResults = (Array.isArray(rows) ? rows : []).map(r => ({
+					student_id: Number(r.student_id),
+					name: r.name || 'Student',
+					roll: r.roll || '—',
+					marks: Number(r.marks) >= 0 ? Number(r.marks) : ''
+				}));
+			} catch (err) {
+				state.examResults = [];
+			}
+			renderMarksTable(true);
+		}
+
+		function renderMarksTable(isLoadedFromServer = false) {
+			const exam = getSelectedExam();
+			const maxMarks = exam ? (Number(exam.total_marks) || 100) : 100;
+			const tbody = $('marksEntryBody');
+
+			if (tpErrors.exams) {
+				tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;padding:24px;">${esc(tpErrors.exams)}</td></tr>`;
+				updateMarksSummary(isLoadedFromServer);
+				return;
+			}
+			if (!exam) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No exams scheduled yet.</td></tr>';
+				updateMarksSummary(false);
+				return;
+			}
+			if (!state.examResults.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No students enrolled in this exam class yet.</td></tr>';
+				updateMarksSummary(false);
+				return;
+			}
+
+			tbody.innerHTML = state.examResults.map(r => {
+				const hasVal = r.marks !== '' && r.marks !== null && !isNaN(Number(r.marks));
+				const { grade, gpa } = hasVal ? calcGradeAndGpa(r.marks, maxMarks) : { grade: '—', gpa: 0 };
+				const failCls = grade === 'F' ? ' fail' : '';
+				return `<tr data-sid="${r.student_id}">
+					<td class="acad-mono"><strong>${esc(r.roll)}</strong></td>
+					<td><strong>${esc(r.name)}</strong></td>
+					<td class="hr-num">
+						<input type="number" class="tp-mark-input" min="0" max="${maxMarks}" step="0.5" value="${hasVal ? esc(r.marks) : ''}" placeholder="0–${maxMarks}" aria-label="Marks for ${esc(r.name)}" oninput="onMarkInput(${r.student_id}, this)">
+					</td>
+					<td><span id="mkGrade-${r.student_id}" class="tp-grade-pill${failCls}">${grade}</span></td>
+					<td class="hr-num"><strong id="mkGpa-${r.student_id}">${hasVal ? gpa.toFixed(2) : '—'}</strong></td>
+				</tr>`;
+			}).join('');
+
+			updateMarksSummary(isLoadedFromServer);
+		}
+
+		function onMarkInput(studentId, inputEl) {
+			const exam = getSelectedExam();
+			const maxMarks = exam ? (Number(exam.total_marks) || 100) : 100;
+			const row = state.examResults.find(r => r.student_id === Number(studentId));
+			if (!row) return;
+
+			if (inputEl.value === '') {
+				row.marks = '';
+				const gEl = $('mkGrade-' + studentId);
+				const pEl = $('mkGpa-' + studentId);
+				if (gEl) { gEl.textContent = '—'; gEl.className = 'tp-grade-pill'; }
+				if (pEl) pEl.textContent = '—';
+				updateMarksSummary(false);
+				return;
+			}
+
+			let num = parseFloat(inputEl.value);
+			if (isNaN(num) || num < 0) num = 0;
+			if (num > maxMarks) {
+				num = maxMarks;
+				inputEl.value = String(maxMarks);
+			}
+			row.marks = num;
+
+			const { grade, gpa } = calcGradeAndGpa(num, maxMarks);
+			const gEl = $('mkGrade-' + studentId);
+			const pEl = $('mkGpa-' + studentId);
+			if (gEl) {
+				gEl.textContent = grade;
+				gEl.className = 'tp-grade-pill' + (grade === 'F' ? ' fail' : '');
+			}
+			if (pEl) pEl.textContent = gpa.toFixed(2);
+
+			updateMarksSummary(false);
+		}
+
+		function updateMarksSummary(saved = false) {
+			const exam = getSelectedExam();
+			const maxMarks = exam ? (Number(exam.total_marks) || 100) : 100;
+			const entered = state.examResults.filter(r => r.marks !== '' && !isNaN(Number(r.marks)));
+			let sumMarks = 0;
+			let sumGpa = 0;
+			let passCount = 0;
+
+			entered.forEach(r => {
+				const m = Number(r.marks);
+				const { grade, gpa } = calcGradeAndGpa(m, maxMarks);
+				sumMarks += m;
+				sumGpa += gpa;
+				if (grade !== 'F') passCount++;
+			});
+
+			const n = entered.length;
+			$('marksCount').textContent = state.examResults.length;
+			$('marksAvgTotal').textContent = n ? (sumMarks / n).toFixed(1) : '0.0';
+			$('marksAvgGpa').textContent = n ? (sumGpa / n).toFixed(2) : '0.00';
+			$('marksPassCount').textContent = `${passCount} / ${n}`;
+
+			const badge = $('marksSheetStatus');
+			if (saved && n > 0) {
+				badge.className = 'acc-status-badge approved';
+				badge.textContent = 'Saved in Database';
+			} else if (n > 0) {
+				badge.className = 'acc-status-badge pending';
+				badge.textContent = 'Unsaved Changes';
+			} else {
+				badge.className = 'acc-status-badge archived';
+				badge.textContent = 'Awaiting Entry';
+			}
+		}
+
+		async function submitExamMarks() {
+			const exam = getSelectedExam();
+			if (!exam) {
+				showToast('No exam selected.');
+				return;
+			}
+			const results = state.examResults
+				.filter(r => r.marks !== '' && !isNaN(Number(r.marks)))
+				.map(r => ({ student_id: Number(r.student_id), marks: Number(r.marks) }));
+
+			if (!results.length) {
+				showToast('Please enter marks for at least one student before submitting.');
+				return;
+			}
+
+			try {
+				await api(`/exams/${exam.id}/results`, 'POST', { results });
+				updateMarksSummary(true);
+				showToast(`Saved ${results.length} mark record(s) for ${exam.name}.`);
+			} catch (err) {
+				showToast(err.message || 'Failed to save exam marks.');
+			}
+		}
+
+		/* ================= STUDY MATERIALS / ASSIGNMENTS ================= */
+		function renderMaterials() {
+			const clsF = $('matClassFilter').value;
+			const q = $('matSearch').value.trim().toLowerCase();
+
+			const rows = state.materials.filter(m => {
+				if (clsF !== 'all' && String(m.class_id) !== String(clsF)) return false;
+				if (q) {
+					const hay = `${m.title} ${m.subject} ${m.className} ${m.description || ''}`.toLowerCase();
+					if (!hay.includes(q)) return false;
+				}
+				return true;
+			});
+
+			const tbody = $('materialsTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No homework assignments or materials published in this session yet. Click "+ Upload Assignment / Material" to create one.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(m => `
+				<tr>
+					<td>
+						<strong>${esc(m.title)}</strong>
+						${m.description ? `<span class="hr-shift-sub">${esc(m.description)}</span>` : ''}
+					</td>
+					<td>${esc(m.className)}</td>
+					<td>${esc(m.subject)}</td>
+					<td class="acad-mono">${esc(m.deadline)}</td>
+					<td><span class="acc-status-badge approved">Published</span></td>
+				</tr>`).join('');
+		}
+
+		function openMaterialModal() {
+			if (!state.classes.length) {
+				showToast('No assigned classes found to attach an assignment.');
+				return;
+			}
+			const classOpts = state.classes.map(c =>
+				`<option value="${esc(c.id)}">${esc(c.name)}${c.section ? ' · Section ' + esc(c.section) : ''}</option>`
+			).join('');
+			const defaultDeadline = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div class="full">
+						<label for="matTitle">Assignment / Material Title</label>
+						<input id="matTitle" name="title" placeholder="e.g., Chapter 9: Light & Refraction Homework" required>
+					</div>
+					<div>
+						<label for="matClass">Assigned Class</label>
+						<select id="matClass" name="class_id" required>${classOpts}</select>
+					</div>
+					<div>
+						<label for="matSubject">Subject</label>
+						<input id="matSubject" name="subject" value="${esc((state.classes[0] && state.classes[0].subject) || 'Physics')}" required>
+					</div>
+					<div>
+						<label for="matDeadline">Submission Deadline</label>
+						<input id="matDeadline" name="deadline" type="date" value="${defaultDeadline}" required>
+					</div>
+					<div class="full">
+						<label for="matNotes">Description &amp; Instructions</label>
+						<textarea id="matNotes" name="description" rows="3" placeholder="Chapter notes, textbook exercises, or submission guidelines..."></textarea>
+					</div>
+				</div>`;
+
+			openModal('Publish Assignment / Study Material', formHtml, async (data) => {
+				const classId = Number(data.class_id);
+				const cls = state.classes.find(c => Number(c.id) === classId);
+				const payload = {
+					class_id: classId,
+					subject: data.subject.trim(),
+					title: data.title.trim(),
+					description: (data.description || '').trim(),
+					deadline: data.deadline
+				};
+				await api('/teacher/assignments', 'POST', payload);
+				state.materials.unshift({
+					...payload,
+					className: cls ? `${cls.name}${cls.section ? ' ' + cls.section : ''}` : `Class #${classId}`
+				});
+				renderMaterials();
+				showToast(`Published "${payload.title}" to class students.`);
+			}, 'Publish');
+
+			const modalEl = $('modal');
+			if (modalEl) modalEl.classList.add('acad-modal-wide');
+		}
+
+		/* ================= LEAVE REQUESTS ================= */
+		function calcInclusiveDays(fromStr, toStr) {
+			if (!fromStr || !toStr) return 0;
+			const d1 = new Date(fromStr + 'T00:00:00');
+			const d2 = new Date(toStr + 'T00:00:00');
+			return Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+		}
+
+		function updateLeaveDaysHint() {
+			const f = $('leaveFrom').value;
+			const t = $('leaveTo').value;
+			const hint = $('leaveDaysHint');
+			if (!f || !t) {
+				hint.textContent = 'Select dates to calculate total leave days.';
+				hint.style.color = '#475569';
+				return;
+			}
+			const days = calcInclusiveDays(f, t);
+			if (days <= 0) {
+				hint.textContent = 'To Date must be on or after From Date.';
+				hint.style.color = '#b91c1c';
+			} else {
+				hint.textContent = `Duration: ${days} day${days === 1 ? '' : 's'} (submitted to Principal for approval).`;
+				hint.style.color = '#0A3622';
+			}
+		}
+
+		async function submitLeaveRequest(ev) {
+			ev.preventDefault();
+			const type = $('leaveType').value;
+			const fromDate = $('leaveFrom').value;
+			const toDate = $('leaveTo').value;
+			const reasonText = $('leaveReason').value.trim();
+			const days = calcInclusiveDays(fromDate, toDate);
+
+			if (days <= 0) {
+				showToast('To Date must be on or after From Date.');
+				return;
+			}
+
+			try {
+				await api('/teacher/leave-requests', 'POST', {
+					reason: `${type}: ${reasonText}`,
+					start_date: fromDate,
+					end_date: toDate
+				});
+				state.leaves.unshift({
+					id: `LVR-${Date.now().toString().slice(-5)}`,
+					type,
+					fromDate,
+					toDate,
+					days,
+					reason: reasonText,
+					status: 'Pending'
+				});
+				$('leaveApplyForm').reset();
+				updateLeaveDaysHint();
+				renderLeaveRequests();
+				showToast(`Leave request submitted to Principal (${days} day${days === 1 ? '' : 's'}).`);
+			} catch (err) {
+				showToast(err.message || 'Failed to submit leave request.');
+			}
+		}
+
+		function renderLeaveRequests() {
+			const stF = $('leaveStatusFilter').value;
+			const rows = state.leaves.filter(l => stF === 'all' || l.status === stF);
+			const tbody = $('leaveTableBody');
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No leave applications submitted in this session yet.</td></tr>';
+				return;
+			}
+			tbody.innerHTML = rows.map(l => {
+				const cls = (l.status || 'pending').toLowerCase();
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(l.id)}</strong></td>
+					<td>${esc(l.type)}</td>
+					<td class="acad-mono">${esc(l.fromDate)}</td>
+					<td class="acad-mono">${esc(l.toDate)}</td>
+					<td class="acad-mono">${esc(l.days)}</td>
+					<td>${esc(l.reason)}</td>
+					<td><span class="acc-status-badge ${cls}">${esc(l.status)}</span></td>
+				</tr>`;
+			}).join('');
+		}
+
+		
 
 		init();
 	</script>
