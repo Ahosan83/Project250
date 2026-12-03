@@ -703,6 +703,8 @@
 		async function init() {
 			hydrateIdentity();
 			// ANCHOR: INIT_SETUP
+			renderRoutine();
+			renderStudentMaterials();
 			await loadProfile();
 			await Promise.all([
 				loadAttendance(),renderRoutine();
