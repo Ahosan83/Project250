@@ -152,6 +152,78 @@
 					</div>
 				</div>
 			</section>
+			<!-- ==================== 3. ISSUE & RETURN ==================== -->
+			<section id="lpView-circulation" style="display:none;" aria-label="Issue and Return Books">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Quick Book Issue Form</h2>
+							<p>Issue an available book copy using a Student ID or Teacher ID and set the return due date.</p>
+						</div>
+					</div>
+					<form id="issueBookForm" onsubmit="handleIssueBook(event)">
+						<div class="lp-issue-grid">
+							<div>
+								<label for="issBorrowerType">Borrower Type</label>
+								<select id="issBorrowerType" required>
+									<option value="Student">Student</option>
+									<option value="Teacher">Teacher</option>
+								</select>
+							</div>
+							<div>
+								<label for="issBorrowerId">Student ID / Teacher ID</label>
+								<input id="issBorrowerId" placeholder="e.g., STU-101 or TCH-14" required>
+							</div>
+							<div>
+								<label for="issBorrowerName">Borrower Full Name</label>
+								<input id="issBorrowerName" placeholder="Enter borrower full name" required>
+							</div>
+							<div>
+								<label for="issDueDate">Due Date</label>
+								<input id="issDueDate" type="date" required>
+							</div>
+							<div style="grid-column:1 / span 3;">
+								<label for="issBookSelect">Select Book (Available Copies)</label>
+								<select id="issBookSelect" required></select>
+							</div>
+							<div>
+								<button type="submit" class="acad-btn-forest" style="width:100%;">Issue Book</button>
+							</div>
+						</div>
+					</form>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Circulation Register (Issue &amp; Return)</h2>
+							<p>Click "Mark Returned" to check in a book copy with automatic overdue fine calculation (৳5 per overdue day).</p>
+						</div>
+						<select id="circStatusFilter" onchange="renderCirculation()" aria-label="Filter circulation status" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="active">Active Issued Only</option>
+							<option value="returned">Returned History</option>
+							<option value="all">All Records</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Issue ID</th>
+									<th>Borrower (ID &amp; Name)</th>
+									<th>Book ID &amp; Title</th>
+									<th>Issued On</th>
+									<th>Due Date</th>
+									<th class="hr-num-head">Overdue Fine</th>
+									<th>Status</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="circulationTableBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
 			<!-- ANCHOR: LP_SECTIONS -->
 		</main>
 	</div>
