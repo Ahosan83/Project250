@@ -188,6 +188,153 @@
 			</section>
 
 			<!-- ANCHOR: PORTAL_SECTIONS -->
+
+
+			<!-- ==================== 3. CLASS ROUTINE & SYLLABUS ==================== -->
+			<section id="spView-routine" style="display:none;" aria-label="Class Routine and Study Materials">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Class Routine (Sunday &ndash; Thursday)</h2>
+							<p>Weekly timetable for Class 10 &middot; Section A (Science). Friday and Saturday are weekly holidays.</p>
+						</div>
+						<select id="routineDayFilter" onchange="renderRoutine()" aria-label="Filter routine by day" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="all">Full Week (Sun&ndash;Thu)</option>
+							<option value="Sunday">Sunday</option>
+							<option value="Monday">Monday</option>
+							<option value="Tuesday">Tuesday</option>
+							<option value="Wednesday">Wednesday</option>
+							<option value="Thursday">Thursday</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Day</th>
+									<th>Period &amp; Timing</th>
+									<th>Subject</th>
+									<th>Teacher</th>
+									<th>Room / Lab</th>
+								</tr>
+							</thead>
+							<tbody id="spRoutineBody"></tbody>
+						</table>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Syllabus &amp; Teacher Study Materials</h2>
+							<p>Download class notes, syllabus PDFs, and homework sheets uploaded by your subject teachers.</p>
+						</div>
+						<select id="spMatSubjectFilter" onchange="renderStudentMaterials()" aria-label="Filter study materials by subject" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+							<option value="all">All Subjects</option>
+							<option value="Physics">Physics</option>
+							<option value="Chemistry">Chemistry</option>
+							<option value="Higher Mathematics">Higher Mathematics</option>
+							<option value="Mathematics">Mathematics</option>
+							<option value="English">English</option>
+							<option value="ICT">ICT</option>
+						</select>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Title &amp; File</th>
+									<th>Type</th>
+									<th>Subject</th>
+									<th>Uploaded On</th>
+									<th>Action</th>
+								</tr>
+							</thead>
+							<tbody id="spMaterialsBody"></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ==================== 4. EXAMS & RESULTS ==================== -->
+			<section id="spView-exams" style="display:none;" aria-label="Exams and Results">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Upcoming Exam Schedule</h2>
+							<p>Annual Final Examination 2026 timetable for Class 10 &middot; Section A (Science).</p>
+						</div>
+						<div class="sec-btn-row">
+							<button type="button" class="acad-btn-outline" onclick="openAdmitCardModal()">Preview &amp; Print Admit Card</button>
+							<button type="button" class="acad-btn-forest" onclick="printMarksheet()">Print Marksheet</button>
+						</div>
+					</div>
+					<div class="acad-table-wrap">
+						<table class="acad-table">
+							<thead>
+								<tr>
+									<th>Date</th>
+									<th>Exam Name</th>
+									<th>Subject</th>
+									<th>Class</th>
+									<th class="hr-num-head">Total Marks</th>
+								</tr>
+							</thead>
+							<tbody id="spExamScheduleBody"></tbody>
+						</table>
+					</div>
+				</div>
+
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>Subject-wise Marksheet (GPA 5.00 Scale)</h2>
+							<p>Published examination results and GPA 5.00 calculation from school records.</p>
+						</div>
+						<button type="button" class="acad-btn-forest" onclick="printMarksheet()">Print Marksheet</button>
+					</div>
+
+					<div id="printableMarksheet" class="sp-doc-box">
+						<div class="sp-doc-head">
+							<div>
+								<h3>Project250 School &amp; College &mdash; Academic Marksheet</h3>
+								<small>Official Examination Results &middot; GPA 5.00 Grading Scale</small>
+							</div>
+							<span class="acc-status-badge approved" id="msResultStatusBadge">OFFICIAL</span>
+						</div>
+
+						<div class="tp-readonly-meta">
+							<div><span>Student Name</span><strong id="msStudentName">—</strong></div>
+							<div><span>Student ID &amp; Roll</span><strong class="acad-mono" id="msStudentIdRoll">—</strong></div>
+							<div><span>Class &amp; Section</span><strong id="msClassSec">—</strong></div>
+							<div><span>Group &amp; Session</span><strong id="msGroupSession">—</strong></div>
+						</div>
+
+						<div class="acad-table-wrap">
+							<table class="acad-table">
+								<thead>
+									<tr>
+										<th>Exam</th>
+										<th>Subject</th>
+										<th>Date</th>
+										<th class="hr-num-head">Full Marks</th>
+										<th class="hr-num-head">Obtained Marks</th>
+										<th>Letter Grade</th>
+										<th class="hr-num-head">GPA (5.00)</th>
+									</tr>
+								</thead>
+								<tbody id="spMarksheetBody"></tbody>
+							</table>
+						</div>
+
+						<div class="sp-marksheet-footer">
+							<div><strong>Total Marks Obtained:</strong> <span class="acad-mono" id="msTotalMarks">0 / 0</span></div>
+							<div><strong>Overall GPA:</strong> <span class="acad-mono" id="msOverallGpa">0.00 / 5.00</span></div>
+							<div><strong>Overall Grade:</strong> <strong id="msOverallGrade">—</strong></div>
+						</div>
+					</div>
+				</div>
+			</section>
 		</main>
 	</div>
 
