@@ -350,6 +350,56 @@ function normalizeBook(raw) {
 				</tr>`;
 			}).join('');
 		}
+		function openAddBookModal() {
+			const nextNum = 500 + state.books.length + 1;
+			const formHtml = `
+				<div class="acad-form-grid">
+					<div>
+						<label for="bkIsbn">ISBN / Book Code</label>
+						<input id="bkIsbn" name="isbn_code" value="978-984-33-0${nextNum}-0" required>
+					</div>
+					<div>
+						<label for="bkCopies">Total Copies</label>
+						<input id="bkCopies" name="total_copies" type="number" min="1" max="500" value="10" required>
+					</div>
+					<div class="full">
+						<label for="bkTitle">Book Title</label>
+						<input id="bkTitle" name="title" placeholder="e.g., Higher Secondary Biology Reference Guide" required>
+					</div>
+					<div>
+						<label for="bkAuthor">Author</label>
+						<input id="bkAuthor" name="author" placeholder="e.g., Dr. Gazi Azmal" required>
+					</div>
+					<div>
+						<label for="bkCategory">Category / Class</label>
+						<select id="bkCategory" name="category" required>
+							<option value="Classes 6–8 General">Classes 6&ndash;8 General</option>
+							<option value="Classes 9–10 Science">Classes 9&ndash;10 Science</option>
+							<option value="HSC Classes 11–12">HSC Classes 11&ndash;12</option>
+							<option value="Business & Humanities">Business &amp; Humanities</option>
+							<option value="ICT & Computing">ICT &amp; Computing</option>
+							<option value="Literature & Reference">Literature &amp; Reference</option>
+						</select>
+					</div>
+				</div>`;
+
+			openModal('Add New Book to Inventory', formHtml, async (data) => {
+				const copies = Math.max(1, parseInt(data.total_copies, 10) || 1);
+				const payload = {
+					isbn_code: data.isbn_code.trim(),
+					title: data.title.trim(),
+					author: data.author.trim(),
+					category: data.category,
+					total_copies: copies
+				};
+				await api('/library/books', 'POST', payload);
+				await loadBooks();
+				showToast(`Added "${payload.title}" (${copies} copies) to inventory.`);
+			}, 'Add Book');
+
+			const m = $('modal');
+			if (m) m.classList.add('acad-modal-wide');
+		}
 		// ANCHOR: LP_FUNCTIONS
 
 		async function init() {
