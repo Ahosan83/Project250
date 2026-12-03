@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"golang.org/x/crypto/bcrypt"
@@ -49,7 +50,7 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Role == "teacher" && req.FacultyCode != "TEACHER2026" {
-		httpErr(w, 403, "invalid faculty passcode")
+		httpErr(w, 403, "invalid teacher passcode (use TEACHER2026)")
 		return
 	}
 
@@ -66,21 +67,32 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		RETURNING id`,
 		req.Name, req.Email, string(hash), req.Role, req.Photo).Scan(&userID)
 	if err != nil {
+		log.Println("user insert error:", err)
 		httpErr(w, 400, "email already in use or registration failed")
 		return
 	}
 
 	if req.Role == "teacher" {
-		_, _ = pool.Exec(ctx, `
+		_, err = pool.Exec(ctx, `
 			INSERT INTO teachers (user_id, name, email, subject, phone, photo)
-			VALUES ($1, $2, $3, $4, $5, $6)`,
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (email) DO UPDATE SET user_id = $1`,
 			userID, req.Name, req.Email, req.Subject, req.Phone, req.Photo)
+		if err != nil {
+			log.Println("teacher profile insert error:", err)
+		}
 	} else if req.Role == "student" {
-		_, _ = pool.Exec(ctx, `
+		_, err = pool.Exec(ctx, `
 			INSERT INTO students (user_id, name, roll, class_id, phone)
 			VALUES ($1, $2, $3, NULLIF($4, 0), $5)`,
 			userID, req.Name, req.Roll, req.ClassID, req.Phone)
+		if err != nil {
+			log.Println("student profile insert error:", err)
+		}
 	}
+
+	_, _ = pool.Exec(ctx, `INSERT INTO audit_logs (actor_name, actor_role, action_taken) VALUES ($1, $2, $3)`,
+		req.Name, req.Role, "Registered new "+req.Role+" account")
 
 	writeJSON(w, 201, map[string]any{"message": "account created successfully", "user_id": userID})
 }
@@ -95,10 +107,11 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 	var u User
 	var hash string
 	var photo *string
-	err := pool.QueryRow(ctx, `SELECT id, name, email, password_hash, role, photo FROM users WHERE email = $1`, req.Email).
-		Scan(&u.ID, &u.Name, &u.Email, &hash, &u.Role, &photo)
+	var twoFA bool
+	err := pool.QueryRow(ctx, `SELECT id, name, email, password_hash, role, photo, COALESCE(two_fa_enabled, false) FROM users WHERE email = $1`, req.Email).
+		Scan(&u.ID, &u.Name, &u.Email, &hash, &u.Role, &photo, &twoFA)
 	if err != nil {
-		httpErr(w, 401, "invalid credentials")
+		httpErr(w, 401, "invalid email or password")
 		return
 	}
 
@@ -107,17 +120,20 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Role != "" && req.Role != u.Role {
-		httpErr(w, 403, "unauthorized role for this account")
+		httpErr(w, 403, "this account is registered as "+u.Role+", please use the "+u.Role+" login portal")
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.Password)); err != nil {
-		httpErr(w, 401, "invalid credentials")
+		httpErr(w, 401, "invalid email or password")
 		return
 	}
 
+	var teacherID int
 	if u.Role == "student" {
 		_ = pool.QueryRow(ctx, `SELECT id FROM students WHERE user_id = $1`, u.ID).Scan(&u.StudentID)
+	} else if u.Role == "teacher" {
+		_ = pool.QueryRow(ctx, `SELECT id FROM teachers WHERE user_id = $1 OR email = $2 LIMIT 1`, u.ID, u.Email).Scan(&teacherID)
 	}
 
 	token, err := makeToken(u)
@@ -126,7 +142,19 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, 200, map[string]any{"token": token, "user": u})
+	writeJSON(w, 200, map[string]any{
+		"token": token,
+		"user": map[string]any{
+			"id":             u.ID,
+			"name":           u.Name,
+			"email":          u.Email,
+			"role":           u.Role,
+			"photo":          u.Photo,
+			"student_id":     u.StudentID,
+			"teacher_id":     teacherID,
+			"two_fa_enabled": twoFA,
+		},
+	})
 }
 
 func handleResetPassword(w http.ResponseWriter, r *http.Request) {
@@ -170,8 +198,9 @@ func handleMe(w http.ResponseWriter, r *http.Request) {
 
 	var u User
 	var photo *string
-	err := pool.QueryRow(ctx, `SELECT id, name, email, role, photo FROM users WHERE id = $1`, c.UserID).
-		Scan(&u.ID, &u.Name, &u.Email, &u.Role, &photo)
+	var twoFA bool
+	err := pool.QueryRow(ctx, `SELECT id, name, email, role, photo, COALESCE(two_fa_enabled, false) FROM users WHERE id = $1`, c.UserID).
+		Scan(&u.ID, &u.Name, &u.Email, &u.Role, &photo, &twoFA)
 	if err != nil {
 		httpErr(w, 401, "unauthorized")
 		return
@@ -181,5 +210,45 @@ func handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	u.StudentID = c.StudentID
 
-	writeJSON(w, 200, u)
+	writeJSON(w, 200, map[string]any{
+		"id":             u.ID,
+		"name":           u.Name,
+		"email":          u.Email,
+		"role":           u.Role,
+		"photo":          u.Photo,
+		"student_id":     u.StudentID,
+		"two_fa_enabled": twoFA,
+	})
+}
+
+func handleChangePassword(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	var req struct {
+		CurrentPassword string `json:"current_password"`
+		NewPassword     string `json:"new_password"`
+	}
+	if err := readJSON(r, &req); err != nil || len(req.NewPassword) < 6 {
+		httpErr(w, 400, "new password must be at least 6 characters")
+		return
+	}
+
+	var hash string
+	if err := pool.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, c.UserID).Scan(&hash); err != nil {
+		httpErr(w, 404, "user not found")
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.CurrentPassword)); err != nil {
+		httpErr(w, 401, "current password is incorrect")
+		return
+	}
+
+	newHash, _ := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	_, err := pool.Exec(ctx, `UPDATE users SET password_hash = $1 WHERE id = $2`, string(newHash), c.UserID)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	writeJSON(w, 200, map[string]string{"message": "password changed successfully"})
 }
