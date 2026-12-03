@@ -271,6 +271,90 @@
 					</div>
 				</div>
 			</section>
+			<!-- ==================== 5. NOTICES ==================== -->
+			<section id="lpView-notices" style="display:none;" aria-label="School Notices">
+				<div class="acad-card">
+					<div class="acad-card-head">
+						<div>
+							<h2>School &amp; Library Official Notices</h2>
+							<p>Read-only circulars issued by the Principal and Administrative Office.</p>
+						</div>
+						<span class="acc-status-badge archived">Read-Only</span>
+					</div>
+					<div class="acc-notice-list" id="libNoticeList"></div>
+				</div>
+			</section>
+
+			<!-- ==================== 6. MY PROFILE & SECURITY ==================== -->
+			<section id="lpView-profile" style="display:none;" aria-label="My Profile and Security">
+				<div class="tp-profile-grid">
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Librarian Profile &amp; Contact Information</h2>
+								<p>Institutional library officer profile. Update your phone number, email, or address below.</p>
+							</div>
+						</div>
+
+						<div class="tp-readonly-meta">
+							<div><span>User / Staff ID</span><strong class="acad-mono" id="lpEmpId">—</strong></div>
+							<div><span>Full Name</span><strong id="lpFullName">Librarian</strong></div>
+							<div><span>Portal Role</span><strong id="lpRoleLabel">Librarian</strong></div>
+							<div><span>Duty Section</span><strong>Central Library</strong></div>
+							<div><span>Account Email</span><strong class="acad-mono" id="lpEmailDisplay">—</strong></div>
+							<div><span>Account Status</span><strong id="lpAccountStatus">Active</strong></div>
+						</div>
+
+						<form class="tp-form-stack" onsubmit="saveLibrarianProfile(event)">
+							<div>
+								<label for="lpPhone">Phone Number</label>
+								<input id="lpPhone" type="tel" required placeholder="+880 17XX-XXXXXX">
+							</div>
+							<div>
+								<label for="lpEmail">Official Email</label>
+								<input id="lpEmail" type="email" required placeholder="library@project250.edu.bd">
+							</div>
+							<div>
+								<label for="lpAddress">Present Address</label>
+								<textarea id="lpAddress" rows="2" required placeholder="House, Road, Area, City"></textarea>
+							</div>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Save Contact Info</button>
+							</div>
+						</form>
+					</div>
+
+					<div class="acad-card">
+						<div class="acad-card-head">
+							<div>
+								<h2>Change Password &amp; Account Security</h2>
+								<p>Update your Librarian Portal password to protect catalog and circulation access.</p>
+							</div>
+						</div>
+
+						<div id="lpPwFeedback" class="tp-pw-feedback" role="alert"></div>
+
+						<form id="lpPasswordForm" class="tp-form-stack" onsubmit="handleLibrarianPassword(event)">
+							<div>
+								<label for="lpPwCurr">Current Password</label>
+								<input id="lpPwCurr" type="password" autocomplete="current-password" placeholder="Enter current password" required>
+							</div>
+							<div>
+								<label for="lpPwNew">New Password</label>
+								<input id="lpPwNew" type="password" autocomplete="new-password" placeholder="Minimum 6 characters" required>
+							</div>
+							<div>
+								<label for="lpPwConf">Confirm New Password</label>
+								<input id="lpPwConf" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
+							</div>
+							<small id="lpPwLastUpdated" style="color:#64748b;font-size:12px;">Last password update: 2026-09-01</small>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="acad-btn-forest">Change Password</button>
+							</div>
+						</form>
+					</div>
+				</div>
+			</section>
 			<!-- ANCHOR: LP_SECTIONS -->
 		</main>
 	</div>
