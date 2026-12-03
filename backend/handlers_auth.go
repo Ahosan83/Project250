@@ -156,3 +156,35 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 }
+
+func handleResetPassword(w http.ResponseWriter, r *http.Request) {
+	var req ResetPasswordRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		httpErr(w, 400, "invalid input")
+		return
+	}
+
+	if req.Email == "" || len(req.NewPassword) < 6 {
+		httpErr(w, 400, "email and password (min 6 characters) required")
+		return
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	res, err := pool.Exec(ctx, `UPDATE users SET password_hash = $1 WHERE email = $2`, string(hash), req.Email)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	if res.RowsAffected() == 0 {
+		httpErr(w, 404, "no account associated with this email")
+		return
+	}
+
+	writeJSON(w, 200, map[string]any{"message": "password updated successfully"})
+}
