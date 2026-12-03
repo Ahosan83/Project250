@@ -382,7 +382,7 @@ function normalizeBook(raw) {
 				lpErrors.books = err.message || 'Unable to load library catalog.';
 			}
 			renderDashboard();
-			renderInventory();
+			renderInventory();populateBookSelect();
 			// ANCHOR: ON_BOOKS_LOADED
 		}
 
