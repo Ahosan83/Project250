@@ -133,6 +133,78 @@
 			reader.readAsDataURL(file);
 		}
 
+		function openSignIn(e) {
+			if (e) e.preventDefault();
+			document.getElementById('sLoginErr').textContent = '';
+			document.getElementById('sRegErr').textContent = '';
+			document.getElementById('tabSignIn').classList.add('active');
+			document.getElementById('tabSignUp').classList.remove('active');
+			document.getElementById('signInBlock').style.display = 'block';
+			document.getElementById('signUpBlock').style.display = 'none';
+		}
+
+		function openSignUp(e) {
+			if (e) e.preventDefault();
+			document.getElementById('sLoginErr').textContent = '';
+			document.getElementById('sRegErr').textContent = '';
+			document.getElementById('tabSignUp').classList.add('active');
+			document.getElementById('tabSignIn').classList.remove('active');
+			document.getElementById('signInBlock').style.display = 'none';
+			document.getElementById('signUpBlock').style.display = 'block';
+		}
+
+		async function submitStudentLogin(e) {
+			if (e) e.preventDefault();
+			const email = document.getElementById('sEmail').value.trim();
+			const password = document.getElementById('sPw').value;
+			const err = document.getElementById('sLoginErr');
+			err.textContent = '';
+
+			if (!email || !password) {
+				err.textContent = 'Please enter both email and password.';
+				return;
+			}
+
+			try {
+				const d = await api('/login', 'POST', { email, password, role: 'student' });
+				Auth.set(d.token, d.user);
+				location.href = 'student_portal.html';
+			} catch (x) {
+				err.textContent = x.message;
+			}
+		}
+
+		async function submitStudentRegister(e) {
+			if (e) e.preventDefault();
+			const err = document.getElementById('sRegErr');
+			err.textContent = '';
+
+			const payload = {
+				name: document.getElementById('sRegName').value.trim(),
+				email: document.getElementById('sRegEmail').value.trim(),
+				password: document.getElementById('sRegPw').value,
+				role: 'student',
+				roll: document.getElementById('sRegRoll').value.trim(),
+				class_id: 0,
+				phone: document.getElementById('sRegPhone').value.trim(),
+				photo: studentPhotoBase64
+			};
+
+			if (!payload.name || !payload.email || payload.password.length < 6) {
+				err.textContent = 'Name, email, and minimum 6 character password required.';
+				return;
+			}
+
+			try {
+				await api('/register', 'POST', payload);
+				// Auto-login immediately after registration
+				const d = await api('/login', 'POST', { email: payload.email, password: payload.password, role: 'student' });
+				Auth.set(d.token, d.user);
+				location.href = 'student_portal.html';
+			} catch (x) {
+				err.textContent = x.message;
+			}
+		}
 		
 	</script>
 </body>
