@@ -354,16 +354,17 @@
 		let currentUser = Auth.user() || { name: 'Student', email: '', role: 'student', photo: '' };
 
 		let state = {
-			attendance: [],
+			attendance: [],exams: [],
+			examResults: [],
 			// ANCHOR: STATE_KEYS
 
-			exams: [],
-			examResults: [],
+			
 		};
 
 		let spErrors = {
-			attendance: '',
+			attendance: '',exams: '',
 			// ANCHOR: ERROR_KEYS
+			
 		};
 
 		function showToast(msg) {
