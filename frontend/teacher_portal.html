@@ -8,8 +8,9 @@
 	<link rel="stylesheet" href="css/style.css">
 	<script src="js/api.js"></script>
 	<script>
+		requireAuth();
 		const _tpUser = Auth.user();
-		if (!Auth.token() || !_tpUser || (_tpUser.role !== 'teacher' && _tpUser.role !== 'admin')) {
+		if (!_tpUser || (_tpUser.role !== 'teacher' && _tpUser.role !== 'admin')) {
 			location.href = 'teacher_login.html';
 		}
 	</script>
@@ -65,9 +66,9 @@
 						<small id="kpiTodayDayLabel">Sunday &middot; Scheduled periods</small>
 					</div>
 					<div class="tp-kpi-card forest">
-						<span>Assigned Class Teacher Role</span>
-						<b id="kpiClassTeacher">Class 10 &middot; Sec A</b>
-						<small>Science Group &middot; 42 Students</small>
+						<span>Assigned Classes</span>
+						<b id="kpiClassTeacher">—</b>
+						<small id="kpiClassStudentsSub">0 assigned students</small>
 					</div>
 					<div class="tp-kpi-card warn">
 						<span>Pending Marks Entry</span>
@@ -186,22 +187,11 @@
 					<!-- Tab 1: Student Attendance Sheet -->
 					<div id="attPanelStudents">
 						<div class="acad-filter-bar">
-							<select id="attClass" onchange="renderStudentAttendance()" aria-label="Select Class">
-								<option value="Class 6">Class 6</option>
-								<option value="Class 7">Class 7</option>
-								<option value="Class 8">Class 8</option>
-								<option value="Class 9">Class 9</option>
-								<option value="Class 10" selected>Class 10</option>
-								<option value="Class 11">Class 11</option>
-								<option value="Class 12">Class 12</option>
+							<select id="attClass" onchange="loadClassAttendance()" aria-label="Select Class">
+								<option value="">Loading classes...</option>
 							</select>
-							<select id="attSection" onchange="renderStudentAttendance()" aria-label="Select Section">
-								<option value="A" selected>Section A</option>
-								<option value="B">Section B</option>
-								<option value="C">Section C</option>
-							</select>
-							<input type="date" id="attDate" onchange="renderStudentAttendance()" aria-label="Attendance Date">
-							<button type="button" class="acad-btn-outline" onclick="markAllStudents('Present')">Mark All Present</button>
+							<input type="date" id="attDate" onchange="loadClassAttendance()" aria-label="Attendance Date">
+							<button type="button" class="acad-btn-outline" onclick="markAllStudents('present')">Mark All Present</button>
 							<button type="button" class="acad-btn-forest" onclick="submitStudentAttendance()">Submit Attendance</button>
 						</div>
 
@@ -222,7 +212,7 @@
 										<th>Roll</th>
 										<th>Student ID</th>
 										<th>Student Name</th>
-										<th>Group</th>
+										<th>Guardian / Contact</th>
 										<th>Attendance Status</th>
 									</tr>
 								</thead>
@@ -275,51 +265,26 @@
 					<div class="acad-card-head">
 						<div>
 							<h2>Exams &amp; Marks Entry (GPA 5.00 Scale)</h2>
-							<p>Enter Written, MCQ, and Practical marks for each student. Total, Letter Grade, and GPA (5.00 scale) calculate automatically.</p>
+							<p>Select an exam and enter marks for each student. Letter Grade and GPA (5.00 scale) calculate automatically and save to the database.</p>
 						</div>
 						<button type="button" class="acad-btn-forest" onclick="submitExamMarks()">Save / Submit Marks</button>
 					</div>
 
 					<div class="acad-filter-bar">
-						<select id="examTerm" onchange="renderMarksTable()" aria-label="Select Exam Term">
-							<option value="Annual Final Examination 2026" selected>Annual Final Examination 2026</option>
-							<option value="Half-Yearly Examination 2026">Half-Yearly Examination 2026</option>
-							<option value="HSC Pre-Test Examination 2026">HSC Pre-Test Examination 2026</option>
-							<option value="Class Test — Term 2">Class Test &mdash; Term 2</option>
+						<select id="examSelect" onchange="loadExamResults()" aria-label="Select Exam" style="min-width:300px;flex:1;">
+							<option value="">Loading exams...</option>
 						</select>
-						<select id="examClass" onchange="renderMarksTable()" aria-label="Select Exam Class">
-							<option value="Class 6">Class 6</option>
-							<option value="Class 7">Class 7</option>
-							<option value="Class 8">Class 8</option>
-							<option value="Class 9">Class 9</option>
-							<option value="Class 10" selected>Class 10</option>
-							<option value="Class 11">Class 11</option>
-							<option value="Class 12">Class 12</option>
-						</select>
-						<select id="examSection" onchange="renderMarksTable()" aria-label="Select Exam Section">
-							<option value="A" selected>Section A</option>
-							<option value="B">Section B</option>
-							<option value="C">Section C</option>
-						</select>
-						<select id="examSubject" onchange="renderMarksTable()" aria-label="Select Subject">
-							<option value="Physics" selected>Physics (50W / 25M / 25P)</option>
-							<option value="Chemistry">Chemistry (50W / 25M / 25P)</option>
-							<option value="Higher Mathematics">Higher Mathematics (50W / 25M / 25P)</option>
-							<option value="ICT">ICT (50W / 25M / 25P)</option>
-							<option value="Mathematics">Mathematics (70W / 30M / 0P)</option>
-							<option value="General Science">General Science (70W / 30M / 0P)</option>
-							<option value="English">English (100W / 0M / 0P)</option>
-						</select>
+						<span id="examTotalBadge" class="acc-status-badge archived">Total Marks: 100</span>
 					</div>
 
 					<div class="tp-att-summary">
 						<div class="tp-att-counters">
 							<span>Students: <strong id="marksCount">0</strong></span>
-							<span>Class Avg Total: <strong id="marksAvgTotal">0.0</strong></span>
+							<span>Class Avg Marks: <strong id="marksAvgTotal">0.0</strong></span>
 							<span>Class Avg GPA: <strong id="marksAvgGpa">0.00</strong></span>
 							<span style="color:#15803d;">Passed: <strong id="marksPassCount">0</strong></span>
 						</div>
-						<span id="marksSheetStatus" class="acc-status-badge pending">Draft &mdash; Pending Submission</span>
+						<span id="marksSheetStatus" class="acc-status-badge pending">Ready</span>
 					</div>
 
 					<div class="acad-table-wrap">
@@ -328,10 +293,7 @@
 								<tr>
 									<th>Roll</th>
 									<th>Student Name</th>
-									<th class="hr-num-head" id="colWrittenHead">Written (50)</th>
-									<th class="hr-num-head" id="colMcqHead">MCQ (25)</th>
-									<th class="hr-num-head" id="colPracHead">Practical (25)</th>
-									<th class="hr-num-head">Total (100)</th>
+									<th class="hr-num-head" id="colMarksHead">Marks Obtained (100)</th>
 									<th>Letter Grade</th>
 									<th class="hr-num-head">GPA (5.00)</th>
 								</tr>
@@ -348,50 +310,27 @@
 					<div class="acad-card-head">
 						<div>
 							<h2>Study Materials &amp; Homework Assignments</h2>
-							<p>Upload and manage class notes, syllabus PDFs, and homework assignments filtered by Class and Subject.</p>
+							<p>Create and publish homework assignments and study materials for your assigned classes.</p>
 						</div>
-						<button type="button" class="acad-btn-forest" onclick="openMaterialModal()">+ Upload Study Material</button>
+						<button type="button" class="acad-btn-forest" onclick="openMaterialModal()">+ Upload Assignment / Material</button>
 					</div>
 
 					<div class="acad-filter-bar">
 						<select id="matClassFilter" onchange="renderMaterials()" aria-label="Filter materials by class">
 							<option value="all">All Classes</option>
-							<option value="Class 6">Class 6</option>
-							<option value="Class 7">Class 7</option>
-							<option value="Class 8">Class 8</option>
-							<option value="Class 9">Class 9</option>
-							<option value="Class 10">Class 10</option>
-							<option value="Class 11">Class 11</option>
-							<option value="Class 12">Class 12</option>
 						</select>
-						<select id="matSubjectFilter" onchange="renderMaterials()" aria-label="Filter materials by subject">
-							<option value="all">All Subjects</option>
-							<option value="Physics">Physics</option>
-							<option value="Mathematics">Mathematics</option>
-							<option value="Higher Mathematics">Higher Mathematics</option>
-							<option value="General Science">General Science</option>
-							<option value="ICT">ICT</option>
-							<option value="Chemistry">Chemistry</option>
-						</select>
-						<select id="matTypeFilter" onchange="renderMaterials()" aria-label="Filter materials by type">
-							<option value="all">All Material Types</option>
-							<option value="Class Notes">Class Notes</option>
-							<option value="Syllabus PDF">Syllabus PDF</option>
-							<option value="Homework Assignment">Homework Assignment</option>
-						</select>
-						<input type="search" id="matSearch" oninput="renderMaterials()" placeholder="Search title, file name, or chapter..." aria-label="Search study materials">
+						<input type="search" id="matSearch" oninput="renderMaterials()" placeholder="Search title, subject, or instructions..." aria-label="Search study materials">
 					</div>
 
 					<div class="acad-table-wrap">
 						<table class="acad-table">
 							<thead>
 								<tr>
-									<th>Title &amp; File</th>
-									<th>Type</th>
+									<th>Title &amp; Instructions</th>
 									<th>Class</th>
 									<th>Subject</th>
-									<th>Uploaded On</th>
-									<th>Actions</th>
+									<th>Deadline</th>
+									<th>Status</th>
 								</tr>
 							</thead>
 							<tbody id="materialsTableBody"></tbody>
@@ -510,14 +449,14 @@
 						</div>
 
 						<div class="tp-readonly-meta">
-							<div><span>Teacher ID</span><strong class="acad-mono" id="profTeacherId">TCH-2021-014</strong></div>
+							<div><span>User / Teacher ID</span><strong class="acad-mono" id="profTeacherId">—</strong></div>
 							<div><span>Full Name</span><strong id="profName">Teacher</strong></div>
-							<div><span>Designation</span><strong id="profDesignation">Senior Assistant Teacher (Physics)</strong></div>
-							<div><span>Assigned Class Teacher</span><strong id="profClassRole">Class 10 &middot; Section A (Science)</strong></div>
-							<div><span>Subject Specialization</span><strong id="profSubjects">Physics, Higher Mathematics &amp; General Science</strong></div>
-							<div><span>Academic Qualification</span><strong id="profQualification">M.Sc. in Physics, B.Ed. (First Class)</strong></div>
-							<div><span>Joining Date</span><strong class="acad-mono" id="profJoining">2021-01-12</strong></div>
-							<div><span>Official Email</span><strong class="acad-mono" id="profEmail">teacher@project250.edu.bd</strong></div>
+							<div><span>Portal Role</span><strong id="profDesignation">Teacher</strong></div>
+							<div><span>Assigned Classes</span><strong id="profClassRole">—</strong></div>
+							<div><span>Subject Specialization</span><strong id="profSubjects">—</strong></div>
+							<div><span>Account Status</span><strong id="profQualification">Verified Account</strong></div>
+							<div><span>Session</span><strong class="acad-mono" id="profJoining">2026</strong></div>
+							<div><span>Official Email</span><strong class="acad-mono" id="profEmail">—</strong></div>
 						</div>
 
 						<form class="tp-form-stack" onsubmit="saveTeacherProfile(event)">
@@ -577,319 +516,43 @@
 	<div class="acad-toast" id="tpToast" role="status" aria-live="polite"></div>
 
 	<script>
-		const TP_STORE_KEY = 'p250_teacher_portal_v1';
-		const ACCOUNTS_SHARED_KEY = 'p250_accounts_meetings_v1';
-
 		const SECTION_META = {
-			dashboard: ['Teacher Dashboard', 'Project250 School & College · Daily class schedule, assigned responsibilities, pending marks, and upcoming meetings.'],
-			schedule: ['My Schedule & Work', 'Sunday–Thursday weekly teaching routine and official institutional committee duties.'],
-			attendance: ['Student Attendance & My Attendance', 'Mark daily class attendance with one-click toggles or review your monthly teacher attendance log.'],
-			exams: ['Exams & Marks Entry (GPA 5.00 Scale)', 'Record Written, MCQ, and Practical scores with automatic Letter Grade and 5.00 GPA calculation.'],
-			materials: ['Study Materials & Homework', 'Upload and organize class notes, syllabus PDFs, and homework assignments by Class and Subject.'],
-			leave: ['Leave Requests', 'Apply for Casual or Medical Leave and monitor approval status from the Principal.'],
-			notices: ['Notices & Meetings', 'Read-only official notices and meeting schedules curated for teachers.'],
-			profile: ['My Profile & Security', 'Review personal and academic details, update contact information, and change your account password.']
+			dashboard: ['Teacher Dashboard', 'Project250 School & College · Daily class schedule, assigned classes, marks entry, and upcoming meetings.'],
+			schedule: ['My Schedule & Work', 'Sunday–Thursday weekly teaching routine and assigned institutional classes.'],
+			attendance: ['Student Attendance & My Attendance', 'Mark daily class attendance with one-click toggles or review personal attendance records.'],
+			exams: ['Exams & Marks Entry (GPA 5.00 Scale)', 'Record exam marks with automatic Letter Grade and 5.00 GPA calculation.'],
+			materials: ['Study Materials & Homework', 'Publish homework assignments and study materials for your assigned classes.'],
+			leave: ['Leave Requests', 'Apply for Casual or Medical Leave and track submitted requests.'],
+			notices: ['Notices & Meetings', 'Read-only official notices and meeting schedules from administration.'],
+			profile: ['My Profile & Security', 'Review your account details, update local contact preferences, and change your account password.']
 		};
 
-		const SUBJECT_LIMITS = {
-			'Physics': { w: 50, m: 25, p: 25 },
-			'Chemistry': { w: 50, m: 25, p: 25 },
-			'Higher Mathematics': { w: 50, m: 25, p: 25 },
-			'ICT': { w: 50, m: 25, p: 25 },
-			'Mathematics': { w: 70, m: 30, p: 0 },
-			'General Science': { w: 70, m: 30, p: 0 },
-			'English': { w: 100, m: 0, p: 0 }
-		};
-
-		const WEEKLY_TIMETABLE = [
-			{ day: 'Sunday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 204' },
-			{ day: 'Sunday', period: '3rd Period', time: '10:05–10:50', className: 'Class 12', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
-			{ day: 'Sunday', period: '5th Period', time: '11:55–12:40', className: 'Class 9', section: 'A', group: 'Science', subject: 'Higher Mathematics', room: 'Room 201' },
-			{ day: 'Sunday', period: '6th Period', time: '12:45–01:30', className: 'Class 8', section: 'B', group: 'General', subject: 'General Science', room: 'Room 108' },
-
-			{ day: 'Monday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
-			{ day: 'Monday', period: '2nd Period', time: '09:20–10:05', className: 'Class 11', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 302' },
-			{ day: 'Monday', period: '4th Period', time: '11:05–11:50', className: 'Class 9', section: 'B', group: 'Science', subject: 'Physics', room: 'Room 203' },
-
-			{ day: 'Tuesday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Higher Mathematics', room: 'Room 204' },
-			{ day: 'Tuesday', period: '3rd Period', time: '10:05–10:50', className: 'Class 12', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 305' },
-			{ day: 'Tuesday', period: '5th Period', time: '11:55–12:40', className: 'Class 11', section: 'A', group: 'Science', subject: 'ICT', room: 'ICT Lab 2' },
-			{ day: 'Tuesday', period: '6th Period', time: '12:45–01:30', className: 'Class 7', section: 'A', group: 'General', subject: 'General Science', room: 'Room 104' },
-
-			{ day: 'Wednesday', period: '2nd Period', time: '09:20–10:05', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 204' },
-			{ day: 'Wednesday', period: '3rd Period', time: '10:05–10:50', className: 'Class 9', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
-			{ day: 'Wednesday', period: '5th Period', time: '11:55–12:40', className: 'Class 12', section: 'A', group: 'Science', subject: 'Higher Mathematics', room: 'Room 305' },
-
-			{ day: 'Thursday', period: '1st Period', time: '08:30–09:15', className: 'Class 10', section: 'A', group: 'Science', subject: 'Physics', room: 'Room 204' },
-			{ day: 'Thursday', period: '2nd Period', time: '09:20–10:05', className: 'Class 11', section: 'A', group: 'Science', subject: 'Physics', room: 'Physics Lab 1' },
-			{ day: 'Thursday', period: '4th Period', time: '11:05–11:50', className: 'Class 8', section: 'B', group: 'General', subject: 'General Science', room: 'Room 108' }
-		];
-
-		const ASSIGNED_COMMITTEES = [
-			{
-				name: 'Class Teacher — Class 10 (Section A, Science)',
-				position: 'Class Teacher',
-				duties: 'Daily morning assembly attendance, guardian coordination, monthly progress report sign-off, and discipline mentoring for 42 students.',
-				authority: 'Principal',
-				status: 'Active'
-			},
-			{
-				name: 'Annual Examination Committee',
-				position: 'Member & Science Coordinator',
-				duties: 'Question paper moderation for Classes 9–12 Physics, practical lab viva scheduling, and answer script verification.',
-				authority: 'Exam Controller / Principal',
-				status: 'Active'
-			},
-			{
-				name: 'Project250 Science & Robotics Club',
-				position: 'Lead Moderator',
-				duties: 'Weekly Thursday afternoon lab mentoring and district science fair project supervision for Classes 7–12.',
-				authority: 'Principal',
-				status: 'Active'
-			},
-			{
-				name: 'Campus Library & Lab Safety Audit Panel',
-				position: 'Physics Lab Custodian',
-				duties: 'Quarterly calibration and inventory log of optical benches, meters, and laboratory safety equipment.',
-				authority: 'Office Admin & Principal',
-				status: 'Active'
-			}
-		];
-
-		const SELF_ATTENDANCE_LOGS = {
-			'2026-12': [
-				{ date: '2026-12-02', day: 'Wednesday', checkIn: '08:08 AM', checkOut: '02:35 PM', status: 'Present', remarks: 'Regular academic schedule' },
-				{ date: '2026-12-01', day: 'Tuesday', checkIn: '08:12 AM', checkOut: '02:40 PM', status: 'Present', remarks: 'Exam committee briefing after 6th period' }
-			],
-			'2026-11': [
-				{ date: '2026-11-30', day: 'Monday', checkIn: '08:14 AM', checkOut: '02:30 PM', status: 'Present', remarks: 'Physics Lab 1 practical supervision' },
-				{ date: '2026-11-29', day: 'Sunday', checkIn: '08:09 AM', checkOut: '02:32 PM', status: 'Present', remarks: 'Morning assembly duty' },
-				{ date: '2026-11-26', day: 'Thursday', checkIn: '08:34 AM', checkOut: '02:45 PM', status: 'Late', remarks: 'Traffic delay (4 mins past grace window)' },
-				{ date: '2026-11-25', day: 'Wednesday', checkIn: '08:10 AM', checkOut: '02:30 PM', status: 'Present', remarks: 'Regular academic schedule' },
-				{ date: '2026-11-24', day: 'Tuesday', checkIn: '—', checkOut: '—', status: 'On Leave', remarks: 'Approved Casual Leave (LVR-2026-031)' },
-				{ date: '2026-11-23', day: 'Monday', checkIn: '08:07 AM', checkOut: '02:35 PM', status: 'Present', remarks: 'Regular academic schedule' },
-				{ date: '2026-11-22', day: 'Sunday', checkIn: '08:11 AM', checkOut: '02:30 PM', status: 'Present', remarks: 'Regular academic schedule' },
-				{ date: '2026-11-19', day: 'Thursday', checkIn: '08:13 AM', checkOut: '03:15 PM', status: 'Present', remarks: 'Science Club project review' }
-			]
-		};
-
-		const STUDENT_ROSTER_NAMES = [
-			'Arafat Hossain', 'Nusrat Jahan Mim', 'Tanvir Ahmed Chowdhury', 'Farhana Akter',
-			'Mehedi Hasan Rifat', 'Sadia Afrin Orpa', 'Mahmudul Hasan', 'Tasnim Tabassum',
-			'Rafiqul Islam Fahim', 'Maliha Rahman'
-		];
-
-		const DEFAULT_MATERIALS = [
-			{
-				id: 'MAT-01',
-				title: 'Chapter 7: Waves & Sound — Formula Sheet and Board Practice Problems',
-				type: 'Class Notes',
-				className: 'Class 10',
-				subject: 'Physics',
-				fileName: 'Class10_Physics_Ch7_Waves_Notes.pdf',
-				uploadedDate: '2026-12-01',
-				notes: 'Covers longitudinal waves, echo calculation, and 15 creative questions for Annual Final revision.'
-			},
-			{
-				id: 'MAT-02',
-				title: 'HSC Annual & Pre-Test Official Physics Practical Syllabus 2026',
-				type: 'Syllabus PDF',
-				className: 'Class 12',
-				subject: 'Physics',
-				fileName: 'HSC_2026_Physics_Practical_Syllabus.pdf',
-				uploadedDate: '2026-11-28',
-				notes: 'Includes Vernier calipers, spherometer, meter bridge, and optics viva checklist.'
-			},
-			{
-				id: 'MAT-03',
-				title: 'Homework Set #8: Quadratic Equations & Graph Plotting',
-				type: 'Homework Assignment',
-				className: 'Class 9',
-				subject: 'Higher Mathematics',
-				fileName: 'Class9_HigherMath_HW08.pdf',
-				uploadedDate: '2026-11-29',
-				notes: 'Submission deadline: Sunday, December 6 during 5th period.'
-			},
-			{
-				id: 'MAT-04',
-				title: 'Chapter 5: Acids, Bases & Indicators — Illustrated Summary',
-				type: 'Class Notes',
-				className: 'Class 8',
-				subject: 'General Science',
-				fileName: 'Class8_GenScience_Acids_Bases.pdf',
-				uploadedDate: '2026-11-25',
-				notes: 'Prepared for Section A & B revision ahead of Annual Final Examination.'
-			},
-			{
-				id: 'MAT-05',
-				title: 'Boolean Algebra & Logic Gates Practice Worksheet',
-				type: 'Homework Assignment',
-				className: 'Class 11',
-				subject: 'ICT',
-				fileName: 'Class11_ICT_LogicGates_Worksheet.pdf',
-				uploadedDate: '2026-11-30',
-				notes: 'Complete truth tables for NAND and NOR universal gate circuits.'
-			}
-		];
-
-		const DEFAULT_LEAVES = [
-			{
-				id: 'LVR-2026-031',
-				type: 'Casual Leave',
-				fromDate: '2026-11-24',
-				toDate: '2026-11-24',
-				days: 1,
-				reason: 'Personal family legal documentation; Mr. Kamal Hossain covered 1st period.',
-				status: 'Approved'
-			},
-			{
-				id: 'LVR-2026-026',
-				type: 'Medical Leave',
-				fromDate: '2026-10-12',
-				toDate: '2026-10-13',
-				days: 2,
-				reason: 'Seasonal viral fever with physician consultation note submitted to Office Admin.',
-				status: 'Approved'
-			},
-			{
-				id: 'LVR-2026-038',
-				type: 'Casual Leave',
-				fromDate: '2026-12-10',
-				toDate: '2026-12-10',
-				days: 1,
-				reason: 'Attending sibling convocation ceremony in Sylhet; morning period swap arranged.',
-				status: 'Pending'
-			}
-		];
-
-		const DEFAULT_TEACHER_NOTICES = [
-			{
-				id: 'TNTC-01',
-				refNo: 'P250/NTC/2026/142',
-				title: 'Annual Examination 2026 Seat Plan & Admit Card Collection Schedule',
-				audience: 'All Students & Staff',
-				date: '2026-12-01',
-				postedBy: 'Principal',
-				body: 'Admit cards for Annual Examinations (Classes 6 to 11) will be distributed from the Academic Office starting Sunday, December 6, 2026 between 09:00 AM and 02:00 PM.'
-			},
-			{
-				id: 'TNTC-02',
-				refNo: 'P250/NTC/2026/140',
-				title: 'Mandatory Question Paper Custody & Invigilation Briefing for Teachers',
-				audience: 'Teachers & Officers',
-				date: '2026-11-29',
-				postedBy: 'Principal',
-				body: 'All class teachers and hall invigilators are requested to attend the briefing in the Conference Hall regarding sealed question paper handover protocols and OMR script packing guidelines.'
-			},
-			{
-				id: 'TNTC-03',
-				refNo: 'P250/NTC/2026/137',
-				title: 'Deadline for Entering Annual Exam Marks in Teacher Portal',
-				audience: 'Teachers & Officers',
-				date: '2026-11-26',
-				postedBy: 'Principal',
-				body: 'Subject teachers must complete Written, MCQ, and Practical marks entry on the 5.00 GPA scale within 7 working days of each examination paper.'
-			}
-		];
-
-		const DEFAULT_TEACHER_MEETINGS = [
-			{
-				id: 'TMTG-01',
-				title: "Teachers' Council: Annual Exam Evaluation & Result Publishing Timeline",
-				category: "Teachers' Council",
-				date: '2026-12-09',
-				time: '14:15',
-				venue: 'Teachers Conference Hall (Block A)',
-				agenda: '1. Answer script distribution & moderation deadlines. 2. Class 10 & Class 12 board preparation remedial plan. 3. Assignment of invigilation reserve duties.',
-				status: 'Upcoming',
-				attachmentName: 'Teachers_Council_Exam_Schedule_Dec2026.docx',
-				minutesNotes: 'Principal will chair; all subject coordinators must bring syllabus completion reports.'
-			},
-			{
-				id: 'TMTG-02',
-				title: 'Admin, Accounts & Teaching Staff Operational Coordination',
-				category: 'Admin & Staff',
-				date: '2026-11-28',
-				time: '11:00',
-				venue: 'Principal Office Meeting Room',
-				agenda: '1. Exam week invigilation rotation. 2. Science lab practical schedule verification. 3. Timely submission of student progress reports.',
-				status: 'Completed',
-				attachmentName: 'Admin_Staff_Minutes_Nov28_2026.pdf',
-				minutesNotes: 'Resolved: Practical notebooks must be signed by subject teachers 3 days before exam start.'
-			}
-		];
-
-		const currentUser = Auth.user() || { name: 'Md. Mahmudur Rahman', email: 'teacher@project250.edu.bd', role: 'teacher' };
-		let state = loadState();
+		let currentUser = Auth.user() || { name: 'Teacher', email: '', role: 'teacher', photo: '' };
 		let currentSection = 'dashboard';
 
-		function loadState() {
-			try {
-				const raw = localStorage.getItem(TP_STORE_KEY);
-				if (raw) {
-					const parsed = JSON.parse(raw);
-					if (parsed && typeof parsed === 'object') {
-						return {
-							attendanceSheets: parsed.attendanceSheets || {},
-							marksSheets: parsed.marksSheets || buildDefaultMarksSheets(),
-							materials: Array.isArray(parsed.materials) ? parsed.materials : DEFAULT_MATERIALS.map(m => ({ ...m })),
-							leaves: Array.isArray(parsed.leaves) ? parsed.leaves : DEFAULT_LEAVES.map(l => ({ ...l })),
-							profile: parsed.profile || defaultProfile(),
-							passwordMeta: parsed.passwordMeta || { lastUpdated: '2026-09-15', currentPass: '' }
-						};
-					}
-				}
-			} catch (e) { }
-			return {
-				attendanceSheets: {},
-				marksSheets: buildDefaultMarksSheets(),
-				materials: DEFAULT_MATERIALS.map(m => ({ ...m })),
-				leaves: DEFAULT_LEAVES.map(l => ({ ...l })),
-				profile: defaultProfile(),
-				passwordMeta: { lastUpdated: '2026-09-15', currentPass: '' }
-			};
-		}
+		let state = {
+			dashboard: { assigned_classes: 0, assigned_students: 0, today_classes: 0, pending_reviews: 0, upcoming_exams: 0 },
+			classes: [],
+			students: [],
+			timetable: [],
+			exams: [],
+			examResults: [],
+			attendanceRecords: {},
+			attendanceSubmitted: false,
+			materials: [],
+			leaves: [],
+			notices: [],
+			meetings: []
+		};
 
-		function defaultProfile() {
-			return {
-				teacherId: 'TCH-2021-014',
-				name: currentUser.name || 'Md. Mahmudur Rahman',
-				designation: 'Senior Assistant Teacher (Physics)',
-				classRole: 'Class 10 · Section A (Science)',
-				subjects: 'Physics, Higher Mathematics & General Science',
-				qualification: 'M.Sc. in Physics, B.Ed. (First Class)',
-				joiningDate: '2021-01-12',
-				email: currentUser.email || 'teacher@project250.edu.bd',
-				phone: '+880 1714-552890',
-				emergency: '+880 1819-441023',
-				address: 'House 18, Road 4, Zindabazar Residential Area, Sylhet'
-			};
-		}
-
-		function buildDefaultMarksSheets() {
-			const key = 'Annual Final Examination 2026|Class 10|A|Physics';
-			const sampleRows = [
-				{ roll: '1001', w: 44, m: 23, p: 24 },
-				{ roll: '1002', w: 39, m: 21, p: 23 },
-				{ roll: '1003', w: 34, m: 18, p: 22 },
-				{ roll: '1004', w: 46, m: 24, p: 25 },
-				{ roll: '1005', w: 28, m: 15, p: 20 },
-				{ roll: '1006', w: 41, m: 20, p: 23 },
-				{ roll: '1007', w: 22, m: 12, p: 18 },
-				{ roll: '1008', w: 36, m: 19, p: 22 },
-				{ roll: '1009', w: 14, m: 8, p: 9 },
-				{ roll: '1010', w: 42, m: 22, p: 24 }
-			];
-			const scores = {};
-			sampleRows.forEach(r => { scores[r.roll] = { w: r.w, m: r.m, p: r.p }; });
-			return {
-				[key]: { submitted: false, updatedAt: '', scores }
-			};
-		}
-
-		function saveState() {
-			try { localStorage.setItem(TP_STORE_KEY, JSON.stringify(state)); } catch (e) { }
-		}
+		let tpErrors = {
+			classes: '',
+			students: '',
+			timetable: '',
+			exams: '',
+			notices: '',
+			meetings: ''
+		};
 
 		function showToast(msg) {
 			const el = $('tpToast');
@@ -900,10 +563,12 @@
 		}
 
 		function fmtTime12(hhmm) {
-			if (!hhmm || !hhmm.includes(':')) return hhmm || '—';
-			const parts = hhmm.split(':');
+			if (!hhmm || !String(hhmm).includes(':')) return hhmm || '—';
+			if (/am|pm/i.test(String(hhmm))) return hhmm;
+			const parts = String(hhmm).split(':');
 			let h = parseInt(parts[0], 10);
-			const m = parts[1];
+			if (isNaN(h)) return hhmm;
+			const m = (parts[1] || '00').slice(0, 2);
 			const ampm = h >= 12 ? 'PM' : 'AM';
 			h = h % 12 || 12;
 			return `${String(h).padStart(2, '0')}:${m} ${ampm}`;
@@ -926,22 +591,40 @@
 			window.scrollTo({ top: 0, behavior: 'smooth' });
 		}
 
-		/* ================= TEACHER IDENTITY & DASHBOARD ================= */
-		function hydrateHeader() {
-			const displayName = state.profile.name || currentUser.name || 'Teacher';
+		/* ================= TEACHER IDENTITY & PROFILE ================= */
+		function hydrateIdentity() {
+			const displayName = currentUser.name || 'Teacher';
+			const roleLabel = currentUser.role ? (currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1)) : 'Teacher';
+			const subjectsList = [...new Set(state.classes.map(c => c.subject).filter(Boolean))];
+			const classesList = state.classes.map(c => `${c.name}${c.section ? ' (' + c.section + ')' : ''}`);
+
 			$('sidebarTeacherName').textContent = displayName;
-			$('sidebarTeacherRole').textContent = state.profile.designation || 'Teacher';
+			$('sidebarTeacherRole').textContent = currentUser.designation || roleLabel;
 			$('headerTeacherName').textContent = displayName;
-			$('headerTeacherMeta').textContent = state.profile.classRole || 'Class Teacher';
+			$('headerTeacherMeta').textContent = classesList.length ? `${classesList[0]} · ${currentUser.email || roleLabel}` : (currentUser.email || roleLabel);
 
 			const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('') || 'TR';
 			$('teacherAvatarInitials').textContent = initials;
 
-			if (currentUser.photo && currentUser.photo.length > 50) {
+			if (currentUser.photo && String(currentUser.photo).length > 20) {
 				$('teacherAvatarImg').src = currentUser.photo;
 				$('teacherAvatarImg').style.display = 'block';
 				$('teacherAvatarInitials').style.display = 'none';
+			} else {
+				$('teacherAvatarImg').style.display = 'none';
+				$('teacherAvatarInitials').style.display = 'flex';
 			}
+
+			$('profTeacherId').textContent = currentUser.teacher_id ? `TCH-${currentUser.teacher_id}` : `USR-${currentUser.id || '—'}`;
+			$('profName').textContent = displayName;
+			$('profDesignation').textContent = currentUser.designation || roleLabel;
+			$('profClassRole').textContent = classesList.length ? classesList.join(', ') : 'No classes assigned yet';
+			$('profSubjects').textContent = subjectsList.length ? subjectsList.join(', ') : (currentUser.subject || '—');
+			$('profQualification').textContent = currentUser.two_fa_enabled ? '2FA Enabled · Active' : 'Active Account';
+			$('profJoining').textContent = '2026';
+			$('profEmail').textContent = currentUser.email || '—';
+
+			if (currentUser.phone && !$('profPhone').value) $('profPhone').value = currentUser.phone;
 		}
 
 		function getDefaultWeekday() {
@@ -950,85 +633,231 @@
 			return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'].includes(todayName) ? todayName : 'Sunday';
 		}
 
-		function countPendingMarksSheets() {
-			const expectedKeys = [
-				'Annual Final Examination 2026|Class 10|A|Physics',
-				'Annual Final Examination 2026|Class 12|A|Physics',
-				'Annual Final Examination 2026|Class 9|A|Higher Mathematics'
-			];
-			let pending = 0;
-			expectedKeys.forEach(k => {
-				if (!state.marksSheets[k] || !state.marksSheets[k].submitted) pending++;
-			});
-			return pending;
+		/* ================= LIVE API LOADERS ================= */
+		async function loadProfile() {
+			try {
+				const me = await api('/me');
+				if (me && me.id) {
+					currentUser = { ...currentUser, ...me };
+					const token = Auth.token();
+					if (token) Auth.set(token, currentUser);
+				}
+			} catch (err) {
+				// Keep Auth.user() fallback if /api/me transiently fails
+			}
+			hydrateIdentity();
 		}
 
+		async function loadDashboard() {
+			try {
+				const d = await api('/teacher/dashboard');
+				if (d && typeof d === 'object') state.dashboard = d;
+			} catch (err) {
+				state.dashboard = { assigned_classes: 0, assigned_students: 0, today_classes: 0, pending_reviews: 0, upcoming_exams: 0 };
+			}
+			renderDashboardKPIs();
+		}
+
+		async function loadClasses() {
+			tpErrors.classes = '';
+			try {
+				const data = await api('/teacher/classes');
+				state.classes = Array.isArray(data) ? data : [];
+			} catch (err) {
+				state.classes = [];
+				tpErrors.classes = err.message || 'Unable to load assigned classes.';
+			}
+			populateClassDropdowns();
+			renderCommittees();
+			hydrateIdentity();
+			renderDashboardKPIs();
+		}
+
+		async function loadStudents() {
+			tpErrors.students = '';
+			try {
+				const data = await api('/teacher/students');
+				state.students = Array.isArray(data) ? data : [];
+			} catch (err) {
+				state.students = [];
+				tpErrors.students = err.message || 'Unable to load students.';
+			}
+			await loadClassAttendance();
+		}
+
+		async function loadTimetable() {
+			tpErrors.timetable = '';
+			try {
+				const data = await api('/teacher/timetable');
+				state.timetable = Array.isArray(data) ? data : [];
+			} catch (err) {
+				state.timetable = [];
+				tpErrors.timetable = err.message || 'Unable to load timetable.';
+			}
+			renderDashboardSchedule();
+			renderCommittees();
+		}
+
+		async function loadExams() {
+			tpErrors.exams = '';
+			try {
+				const data = await api('/exams');
+				state.exams = Array.isArray(data) ? data : [];
+			} catch (err) {
+				state.exams = [];
+				tpErrors.exams = err.message || 'Unable to load exams.';
+			}
+			populateExamSelect();
+			await loadExamResults();
+			renderDashboardKPIs();
+		}
+
+		async function loadNoticesAndMeetings() {
+			tpErrors.notices = '';
+			tpErrors.meetings = '';
+			const [nRes, mRes] = await Promise.allSettled([api('/notices'), api('/meetings')]);
+			if (nRes.status === 'fulfilled') {
+				state.notices = Array.isArray(nRes.value) ? nRes.value : [];
+			} else {
+				state.notices = [];
+				tpErrors.notices = nRes.reason ? nRes.reason.message : 'Unable to load notices.';
+			}
+			if (mRes.status === 'fulfilled') {
+				state.meetings = Array.isArray(mRes.value) ? mRes.value : [];
+			} else {
+				state.meetings = [];
+				tpErrors.meetings = mRes.reason ? mRes.reason.message : 'Unable to load meetings.';
+			}
+			renderTeacherNoticesAndMeetings();
+			renderDashboardKPIs();
+		}
+
+		function populateClassDropdowns() {
+			const attSel = $('attClass');
+			const matFilter = $('matClassFilter');
+			const prevAtt = attSel.value;
+
+			// Deduplicate classes by id
+			const seen = new Set();
+			const uniqueClasses = [];
+			state.classes.forEach(c => {
+				if (c.id && !seen.has(String(c.id))) {
+					seen.add(String(c.id));
+					uniqueClasses.push(c);
+				}
+			});
+
+			if (!uniqueClasses.length) {
+				attSel.innerHTML = '<option value="">No assigned classes found</option>';
+			} else {
+				attSel.innerHTML = uniqueClasses.map(c =>
+					`<option value="${esc(c.id)}">${esc(c.name)}${c.section ? ' · Section ' + esc(c.section) : ''}${c.subject ? ' (' + esc(c.subject) + ')' : ''}</option>`
+				).join('');
+				if (prevAtt && uniqueClasses.some(c => String(c.id) === String(prevAtt))) {
+					attSel.value = prevAtt;
+				}
+			}
+
+			matFilter.innerHTML = '<option value="all">All Classes</option>' + uniqueClasses.map(c => {
+				const label = `${c.name}${c.section ? ' ' + c.section : ''}`;
+				return `<option value="${esc(c.id)}">${esc(label)}</option>`;
+			}).join('');
+		}
+
+		/* ================= DASHBOARD & SCHEDULE ================= */
 		function renderDashboardKPIs() {
 			const day = $('dashDaySelect').value || getDefaultWeekday();
-			const todayPeriods = WEEKLY_TIMETABLE.filter(p => p.day === day);
-			$('kpiTodayClasses').textContent = todayPeriods.length;
+			const todayPeriods = state.timetable.filter(p => (p.day_of_week || '') === day);
+			$('kpiTodayClasses').textContent = state.dashboard.today_classes || todayPeriods.length;
 			$('kpiTodayDayLabel').textContent = `${day} · ${todayPeriods.length} scheduled period${todayPeriods.length === 1 ? '' : 's'}`;
-			$('kpiClassTeacher').textContent = state.profile.classRole.split('(')[0].trim();
 
-			const pendingCount = countPendingMarksSheets();
-			$('kpiPendingMarks').textContent = pendingCount;
-			$('kpiPendingMarksSub').textContent = pendingCount === 0
-				? 'All assigned exam sheets submitted'
-				: `${pendingCount} exam sheet${pendingCount === 1 ? '' : 's'} awaiting final submission`;
+			if (state.classes.length) {
+				const first = state.classes[0];
+				$('kpiClassTeacher').textContent = `${first.name}${first.section ? ' · Sec ' + first.section : ''}`;
+				const totalStu = state.dashboard.assigned_students || state.students.length || first.student_count || 0;
+				$('kpiClassStudentsSub').textContent = `${state.dashboard.assigned_classes || state.classes.length} class(es) · ${totalStu} students`;
+			} else {
+				$('kpiClassTeacher').textContent = 'Not Assigned';
+				$('kpiClassStudentsSub').textContent = '0 assigned students';
+			}
 
-			const meetings = getTeacherMeetings();
-			const upcoming = meetings.filter(m => m.status === 'Upcoming').length;
+			const pendingCount = Number(state.dashboard.pending_reviews || 0);
+			$('kpiPendingMarks').textContent = pendingCount || state.exams.length;
+			$('kpiPendingMarksSub').textContent = state.exams.length
+				? `${state.exams.length} exam${state.exams.length === 1 ? '' : 's'} available for marks entry`
+				: 'No active exams awaiting marks entry';
+
+			const upcoming = state.meetings.filter(m => (m.status || 'Upcoming').toLowerCase() === 'upcoming').length;
 			$('kpiUpcomingMeetings').textContent = upcoming;
 		}
 
 		function renderDashboardSchedule() {
 			const day = $('dashDaySelect').value;
-			const list = WEEKLY_TIMETABLE.filter(p => p.day === day);
+			const list = state.timetable.filter(p => (p.day_of_week || '') === day);
 			const el = $('dashScheduleList');
-			if (!list.length) {
+			if (tpErrors.timetable) {
+				el.innerHTML = `<div style="text-align:center;color:#64748b;padding:20px;">${esc(tpErrors.timetable)}</div>`;
+			} else if (!list.length) {
 				el.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">No classes scheduled on this day.</div>';
 			} else {
 				el.innerHTML = list.map(p => `
 					<div class="tp-period-row">
-						<div class="tp-period-time">${esc(p.time)}</div>
+						<div class="tp-period-time">${esc(p.start_time || '—')}${p.end_time ? ' – ' + esc(p.end_time) : ''}</div>
 						<div class="tp-period-info">
-							<strong>${esc(p.subject)} &mdash; ${esc(p.className)} (Section ${esc(p.section)})</strong>
-							<small>${esc(p.period)} &middot; ${esc(p.group)} Group</small>
+							<strong>${esc(p.subject || 'Subject')} &mdash; ${esc(p.class_name || 'Class')}</strong>
+							<small>${esc(p.day_of_week)}</small>
 						</div>
-						<span class="tp-period-room">${esc(p.room)}</span>
+						<span class="tp-period-room">${esc(p.room_no || '—')}</span>
 					</div>`).join('');
 			}
 			renderDashboardKPIs();
 		}
 
 		function renderCommittees() {
-			$('dashCommitteeList').innerHTML = ASSIGNED_COMMITTEES.slice(0, 3).map(c => `
-				<div class="tp-committee-item">
-					<div class="tp-committee-head">
-						<strong>${esc(c.name)}</strong>
-						<span class="acc-status-badge approved">${esc(c.position)}</span>
-					</div>
-					<p>${esc(c.duties)}</p>
-				</div>`).join('');
+			const dashList = $('dashCommitteeList');
+			if (tpErrors.classes) {
+				dashList.innerHTML = `<div style="text-align:center;color:#64748b;padding:20px;">${esc(tpErrors.classes)}</div>`;
+			} else if (!state.classes.length) {
+				dashList.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">No assigned classes or subject duties found yet.</div>';
+			} else {
+				dashList.innerHTML = state.classes.slice(0, 4).map(c => `
+					<div class="tp-committee-item">
+						<div class="tp-committee-head">
+							<strong>${esc(c.name)}${c.section ? ' (Section ' + esc(c.section) + ')' : ''}</strong>
+							<span class="acc-status-badge approved">${esc(c.subject || 'Class Teacher')}</span>
+						</div>
+						<p>${Number(c.student_count || 0)} enrolled student${Number(c.student_count || 0) === 1 ? '' : 's'} assigned.</p>
+					</div>`).join('');
+			}
 
-			$('fullTimetableBody').innerHTML = WEEKLY_TIMETABLE.map(p => `
-				<tr>
-					<td><strong>${esc(p.day)}</strong></td>
-					<td class="acad-mono">${esc(p.period)} (${esc(p.time)})</td>
-					<td><strong>${esc(p.className)}</strong> &middot; Section ${esc(p.section)}</td>
-					<td>${esc(p.group)}</td>
-					<td>${esc(p.subject)}</td>
-					<td>${esc(p.room)}</td>
-				</tr>`).join('');
+			const ttBody = $('fullTimetableBody');
+			if (!state.timetable.length) {
+				ttBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No weekly timetable entries assigned yet.</td></tr>';
+			} else {
+				ttBody.innerHTML = state.timetable.map(p => `
+					<tr>
+						<td><strong>${esc(p.day_of_week)}</strong></td>
+						<td class="acad-mono">${esc(p.start_time || '—')}${p.end_time ? ' – ' + esc(p.end_time) : ''}</td>
+						<td><strong>${esc(p.class_name || '—')}</strong></td>
+						<td>General</td>
+						<td>${esc(p.subject || '—')}</td>
+						<td>${esc(p.room_no || '—')}</td>
+					</tr>`).join('');
+			}
 
-			$('fullCommitteeBody').innerHTML = ASSIGNED_COMMITTEES.map(c => `
-				<tr>
-					<td><strong>${esc(c.name)}</strong></td>
-					<td>${esc(c.position)}</td>
-					<td>${esc(c.duties)}</td>
-					<td>${esc(c.authority)}</td>
-					<td><span class="acc-status-badge approved">${esc(c.status)}</span></td>
-				</tr>`).join('');
+			const comBody = $('fullCommitteeBody');
+			if (!state.classes.length) {
+				comBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No assigned class duties recorded yet.</td></tr>';
+			} else {
+				comBody.innerHTML = state.classes.map(c => `
+					<tr>
+						<td><strong>${esc(c.name)}${c.section ? ' · Section ' + esc(c.section) : ''}</strong></td>
+						<td>Subject / Class Teacher</td>
+						<td>Teaching ${esc(c.subject || 'Core Subject')} (${Number(c.student_count || 0)} students)</td>
+						<td>Principal</td>
+						<td><span class="acc-status-badge approved">Active</span></td>
+					</tr>`).join('');
+			}
 		}
 
 		/* ================= STUDENT ATTENDANCE & MY ATTENDANCE ================= */
@@ -1039,60 +868,74 @@
 			$('attPanelSelf').style.display = tab === 'self' ? '' : 'none';
 		}
 
-		function getRosterForClass(className, section) {
-			const classNum = parseInt(className.replace(/\D/g, ''), 10) || 10;
-			const secOffset = section === 'B' ? 20 : (section === 'C' ? 40 : 0);
-			const groupName = classNum <= 8 ? 'General' : (section === 'A' ? 'Science' : (section === 'B' ? 'Business Studies' : 'Humanities'));
-			return STUDENT_ROSTER_NAMES.map((name, idx) => {
-				const rollNum = classNum * 100 + secOffset + idx + 1;
-				return {
-					roll: String(rollNum),
-					studentId: `P250-${classNum}${section}-${String(idx + 1).padStart(2, '0')}`,
-					name,
-					group: groupName
-				};
-			});
+		function getFilteredAttendanceStudents() {
+			const classId = $('attClass').value;
+			if (!classId) return [];
+			return state.students.filter(s => String(s.class_id) === String(classId));
 		}
 
-		function getAttendanceKey() {
-			return `${$('attClass').value}|${$('attSection').value}|${$('attDate').value}`;
-		}
+		async function loadClassAttendance() {
+			const classId = $('attClass').value;
+			const date = $('attDate').value;
+			const roster = getFilteredAttendanceStudents();
+			state.attendanceRecords = {};
+			state.attendanceSubmitted = false;
 
-		function ensureAttendanceSheet() {
-			const key = getAttendanceKey();
-			const roster = getRosterForClass($('attClass').value, $('attSection').value);
-			if (!state.attendanceSheets[key]) {
-				const records = {};
-				roster.forEach(s => { records[s.roll] = 'Present'; });
-				state.attendanceSheets[key] = { submitted: false, submittedAt: '', records };
+			roster.forEach(s => { state.attendanceRecords[s.id] = 'present'; });
+
+			if (classId && date && roster.length) {
+				try {
+					const existing = await api(`/attendance?class_id=${encodeURIComponent(classId)}&date=${encodeURIComponent(date)}`);
+					if (Array.isArray(existing) && existing.length) {
+						existing.forEach(rec => {
+							if (rec.student_id && rec.status) {
+								state.attendanceRecords[rec.student_id] = String(rec.status).toLowerCase();
+							}
+						});
+						state.attendanceSubmitted = true;
+					}
+				} catch (err) {
+					// Keep default 'present' state if no attendance saved yet
+				}
 			}
-			return { key, roster, sheet: state.attendanceSheets[key] };
+			renderStudentAttendance();
 		}
 
 		function renderStudentAttendance() {
-			const { roster, sheet } = ensureAttendanceSheet();
+			const roster = getFilteredAttendanceStudents();
+			const tbody = $('studentAttendanceBody');
+
+			if (tpErrors.students) {
+				tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">${esc(tpErrors.students)}</td></tr>`;
+			} else if (!roster.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No students found for the selected class.</td></tr>';
+			} else {
+				tbody.innerHTML = roster.map(s => {
+					const st = (state.attendanceRecords[s.id] || 'present').toLowerCase();
+					const guardianInfo = [s.guardian, s.phone].filter(Boolean).join(' · ') || '—';
+					return `<tr>
+						<td class="acad-mono"><strong>${esc(s.roll || '—')}</strong></td>
+						<td class="acad-mono">STU-${esc(s.id)}</td>
+						<td><strong>${esc(s.name)}</strong></td>
+						<td>${esc(guardianInfo)}</td>
+						<td>
+							<div class="tp-att-toggle" role="group" aria-label="Attendance for ${esc(s.name)}">
+								<button type="button" class="tp-att-btn${st === 'present' ? ' active-present' : ''}" onclick="setStudentStatus(${Number(s.id)},'present')">Present</button>
+								<button type="button" class="tp-att-btn${st === 'absent' ? ' active-absent' : ''}" onclick="setStudentStatus(${Number(s.id)},'absent')">Absent</button>
+								<button type="button" class="tp-att-btn${st === 'late' ? ' active-late' : ''}" onclick="setStudentStatus(${Number(s.id)},'late')">Late</button>
+							</div>
+						</td>
+					</tr>`;
+				}).join('');
+			}
+
 			let present = 0, absent = 0, late = 0;
-
-			$('studentAttendanceBody').innerHTML = roster.map(s => {
-				const st = sheet.records[s.roll] || 'Present';
-				if (st === 'Present') present++;
-				else if (st === 'Absent') absent++;
-				else if (st === 'Late') late++;
-
-				return `<tr>
-					<td class="acad-mono"><strong>${esc(s.roll)}</strong></td>
-					<td class="acad-mono">${esc(s.studentId)}</td>
-					<td><strong>${esc(s.name)}</strong></td>
-					<td>${esc(s.group)}</td>
-					<td>
-						<div class="tp-att-toggle" role="group" aria-label="Attendance for ${esc(s.name)}">
-							<button type="button" class="tp-att-btn${st === 'Present' ? ' active-present' : ''}" onclick="setStudentStatus('${esc(s.roll)}','Present')">Present</button>
-							<button type="button" class="tp-att-btn${st === 'Absent' ? ' active-absent' : ''}" onclick="setStudentStatus('${esc(s.roll)}','Absent')">Absent</button>
-							<button type="button" class="tp-att-btn${st === 'Late' ? ' active-late' : ''}" onclick="setStudentStatus('${esc(s.roll)}','Late')">Late</button>
-						</div>
-					</td>
-				</tr>`;
-			}).join('');
+			roster.forEach(s => {
+				const st = (state.attendanceRecords[s.id] || 'present').toLowerCase();
+				if (st === 'present') present++;
+				else if (st === 'absent') absent++;
+				else if (st === 'late') late++;
+			});
 
 			$('attCountTotal').textContent = roster.length;
 			$('attCountPresent').textContent = present;
@@ -1100,232 +943,279 @@
 			$('attCountLate').textContent = late;
 
 			const badge = $('attSheetStatus');
-			if (sheet.submitted) {
+			if (state.attendanceSubmitted) {
 				badge.className = 'acc-status-badge approved';
-				badge.textContent = `Submitted (${sheet.submittedAt})`;
+				badge.textContent = 'Saved in Database';
 			} else {
 				badge.className = 'acc-status-badge pending';
-				badge.textContent = 'Draft — Not Submitted';
+				badge.textContent = roster.length ? 'Draft — Not Submitted' : 'No Students';
 			}
 		}
 
-		function setStudentStatus(roll, status) {
-			const { sheet } = ensureAttendanceSheet();
-			sheet.records[roll] = status;
-			sheet.submitted = false;
+		function setStudentStatus(studentId, status) {
+			state.attendanceRecords[studentId] = status;
+			state.attendanceSubmitted = false;
 			renderStudentAttendance();
 		}
 
 		function markAllStudents(status) {
-			const { roster, sheet } = ensureAttendanceSheet();
-			roster.forEach(s => { sheet.records[s.roll] = status; });
-			sheet.submitted = false;
+			const roster = getFilteredAttendanceStudents();
+			if (!roster.length) {
+				showToast('No students available to mark.');
+				return;
+			}
+			roster.forEach(s => { state.attendanceRecords[s.id] = status; });
+			state.attendanceSubmitted = false;
 			renderStudentAttendance();
 			showToast(`All students marked ${status}. Click Submit Attendance to save.`);
 		}
 
-		function submitStudentAttendance() {
-			const { sheet } = ensureAttendanceSheet();
-			sheet.submitted = true;
-			sheet.submittedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-			saveState();
-			renderStudentAttendance();
-			showToast(`Attendance submitted for ${$('attClass').value} (Section ${$('attSection').value}) on ${$('attDate').value}.`);
+		async function submitStudentAttendance() {
+			const classId = Number($('attClass').value);
+			const date = $('attDate').value;
+			const roster = getFilteredAttendanceStudents();
+			if (!classId || !roster.length) {
+				showToast('Please select a class with enrolled students.');
+				return;
+			}
+			const records = roster.map(s => ({
+				student_id: Number(s.id),
+				status: (state.attendanceRecords[s.id] || 'present').toLowerCase()
+			}));
+			try {
+				await api('/attendance', 'POST', { class_id: classId, date, records });
+				state.attendanceSubmitted = true;
+				renderStudentAttendance();
+				showToast(`Attendance saved for ${records.length} student(s) on ${date}.`);
+			} catch (err) {
+				showToast(err.message || 'Failed to submit attendance.');
+			}
 		}
 
 		function renderSelfAttendance() {
-			const monthKey = $('selfAttMonth').value;
-			const logs = SELF_ATTENDANCE_LOGS[monthKey] || [];
-			const total = logs.length;
-			const present = logs.filter(l => l.status === 'Present').length;
-			const late = logs.filter(l => l.status === 'Late').length;
-			const leave = logs.filter(l => l.status === 'On Leave').length;
-			const rate = total ? Math.round(((present + late) / total) * 100) : 0;
-
-			$('selfDaysTotal').textContent = total;
-			$('selfDaysPresent').textContent = present;
-			$('selfDaysLate').textContent = late;
-			$('selfDaysLeave').textContent = leave;
-			$('selfAttRate').textContent = `${rate}% Attendance Rate`;
-
-			$('selfAttendanceBody').innerHTML = logs.map(l => {
-				const cls = l.status === 'Present' ? 'approved' : (l.status === 'Late' ? 'pending' : 'archived');
-				return `<tr>
-					<td class="acad-mono">${esc(l.date)}</td>
-					<td>${esc(l.day)}</td>
-					<td class="acad-mono">${esc(l.checkIn)}</td>
-					<td class="acad-mono">${esc(l.checkOut)}</td>
-					<td><span class="acc-status-badge ${cls}">${esc(l.status)}</span></td>
-					<td>${esc(l.remarks)}</td>
-				</tr>`;
-			}).join('');
+			$('selfDaysTotal').textContent = '0';
+			$('selfDaysPresent').textContent = '0';
+			$('selfDaysLate').textContent = '0';
+			$('selfDaysLeave').textContent = '0';
+			$('selfAttRate').textContent = '0% Attendance';
+			$('selfAttendanceBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No personal biometric/attendance log entries recorded for this period.</td></tr>';
 		}
 
 		/* ================= EXAMS & MARKS ENTRY (GPA 5.00 SCALE) ================= */
-		function calcGradeAndGpa(total) {
-			const t = Number(total) || 0;
-			if (t >= 80) return { grade: 'A+', gpa: 5.00 };
-			if (t >= 70) return { grade: 'A', gpa: 4.00 };
-			if (t >= 60) return { grade: 'A-', gpa: 3.50 };
-			if (t >= 50) return { grade: 'B', gpa: 3.00 };
-			if (t >= 40) return { grade: 'C', gpa: 2.00 };
-			if (t >= 33) return { grade: 'D', gpa: 1.00 };
+		function calcGradeAndGpa(marks, totalMarks = 100) {
+			const m = Number(marks);
+			const max = Number(totalMarks) || 100;
+			if (isNaN(m) || m < 0) return { grade: '—', gpa: 0.00 };
+			const pct = (m / max) * 100;
+			if (pct >= 80) return { grade: 'A+', gpa: 5.00 };
+			if (pct >= 70) return { grade: 'A', gpa: 4.00 };
+			if (pct >= 60) return { grade: 'A-', gpa: 3.50 };
+			if (pct >= 50) return { grade: 'B', gpa: 3.00 };
+			if (pct >= 40) return { grade: 'C', gpa: 2.00 };
+			if (pct >= 33) return { grade: 'D', gpa: 1.00 };
 			return { grade: 'F', gpa: 0.00 };
 		}
 
-		function getMarksKey() {
-			return `${$('examTerm').value}|${$('examClass').value}|${$('examSection').value}|${$('examSubject').value}`;
-		}
-
-		function ensureMarksSheet() {
-			const key = getMarksKey();
-			const roster = getRosterForClass($('examClass').value, $('examSection').value);
-			const subject = $('examSubject').value;
-			const lim = SUBJECT_LIMITS[subject] || { w: 70, m: 30, p: 0 };
-
-			if (!state.marksSheets[key]) {
-				const scores = {};
-				roster.forEach((s, i) => {
-					const w = Math.min(lim.w, Math.max(0, Math.round(lim.w * (0.62 + ((i * 7) % 30) / 100))));
-					const m = lim.m > 0 ? Math.min(lim.m, Math.max(0, Math.round(lim.m * (0.65 + ((i * 5) % 28) / 100)))) : 0;
-					const p = lim.p > 0 ? Math.min(lim.p, Math.max(0, Math.round(lim.p * (0.78 + ((i * 3) % 20) / 100)))) : 0;
-					scores[s.roll] = { w, m, p };
-				});
-				state.marksSheets[key] = { submitted: false, updatedAt: '', scores };
+		function populateExamSelect() {
+			const sel = $('examSelect');
+			const prev = sel.value;
+			if (!state.exams.length) {
+				sel.innerHTML = '<option value="">No exams available</option>';
+				$('examTotalBadge').textContent = 'Total Marks: 100';
+				return;
 			}
-			return { key, roster, lim, sheet: state.marksSheets[key] };
+			sel.innerHTML = state.exams.map(e =>
+				`<option value="${esc(e.id)}">${esc(e.name)}${e.class_name ? ' — ' + esc(e.class_name) : ''} (${esc(e.subject || 'Subject')} · ${esc(e.date || '')})</option>`
+			).join('');
+			if (prev && state.exams.some(e => String(e.id) === String(prev))) {
+				sel.value = prev;
+			}
 		}
 
-		function renderMarksTable() {
-			const { roster, lim, sheet } = ensureMarksSheet();
-			$('colWrittenHead').textContent = `Written (${lim.w})`;
-			$('colMcqHead').textContent = `MCQ (${lim.m})`;
-			$('colPracHead').textContent = `Practical (${lim.p})`;
+		function getSelectedExam() {
+			const id = $('examSelect').value;
+			return state.exams.find(e => String(e.id) === String(id)) || null;
+		}
 
-			$('marksEntryBody').innerHTML = roster.map(s => {
-				const sc = sheet.scores[s.roll] || { w: 0, m: 0, p: 0 };
-				const w = Math.min(lim.w, Math.max(0, Number(sc.w) || 0));
-				const m = lim.m > 0 ? Math.min(lim.m, Math.max(0, Number(sc.m) || 0)) : 0;
-				const p = lim.p > 0 ? Math.min(lim.p, Math.max(0, Number(sc.p) || 0)) : 0;
-				const total = w + m + p;
-				const { grade, gpa } = calcGradeAndGpa(total);
+		async function loadExamResults() {
+			const exam = getSelectedExam();
+			const tbody = $('marksEntryBody');
+			if (!exam) {
+				state.examResults = [];
+				renderMarksTable();
+				return;
+			}
+
+			const maxMarks = Number(exam.total_marks) || 100;
+			$('examTotalBadge').textContent = `Total Marks: ${maxMarks}`;
+			$('colMarksHead').textContent = `Marks Obtained (${maxMarks})`;
+			tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Loading exam roster...</td></tr>';
+
+			try {
+				const rows = await api(`/exams/${exam.id}/results`);
+				state.examResults = (Array.isArray(rows) ? rows : []).map(r => ({
+					student_id: Number(r.student_id),
+					name: r.name || 'Student',
+					roll: r.roll || '—',
+					marks: Number(r.marks) >= 0 ? Number(r.marks) : ''
+				}));
+			} catch (err) {
+				state.examResults = [];
+			}
+			renderMarksTable(true);
+		}
+
+		function renderMarksTable(isLoadedFromServer = false) {
+			const exam = getSelectedExam();
+			const maxMarks = exam ? (Number(exam.total_marks) || 100) : 100;
+			const tbody = $('marksEntryBody');
+
+			if (tpErrors.exams) {
+				tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;padding:24px;">${esc(tpErrors.exams)}</td></tr>`;
+				updateMarksSummary(isLoadedFromServer);
+				return;
+			}
+			if (!exam) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No exams scheduled yet.</td></tr>';
+				updateMarksSummary(false);
+				return;
+			}
+			if (!state.examResults.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No students enrolled in this exam class yet.</td></tr>';
+				updateMarksSummary(false);
+				return;
+			}
+
+			tbody.innerHTML = state.examResults.map(r => {
+				const hasVal = r.marks !== '' && r.marks !== null && !isNaN(Number(r.marks));
+				const { grade, gpa } = hasVal ? calcGradeAndGpa(r.marks, maxMarks) : { grade: '—', gpa: 0 };
 				const failCls = grade === 'F' ? ' fail' : '';
-
-				return `<tr data-roll="${esc(s.roll)}">
-					<td class="acad-mono"><strong>${esc(s.roll)}</strong></td>
-					<td><strong>${esc(s.name)}</strong></td>
+				return `<tr data-sid="${r.student_id}">
+					<td class="acad-mono"><strong>${esc(r.roll)}</strong></td>
+					<td><strong>${esc(r.name)}</strong></td>
 					<td class="hr-num">
-						<input type="number" class="tp-mark-input" min="0" max="${lim.w}" value="${w}" aria-label="Written marks for ${esc(s.name)}" oninput="onMarkInput('${esc(s.roll)}','w',this)">
+						<input type="number" class="tp-mark-input" min="0" max="${maxMarks}" step="0.5" value="${hasVal ? esc(r.marks) : ''}" placeholder="0–${maxMarks}" aria-label="Marks for ${esc(r.name)}" oninput="onMarkInput(${r.student_id}, this)">
 					</td>
-					<td class="hr-num">
-						<input type="number" class="tp-mark-input" min="0" max="${lim.m}" value="${m}" ${lim.m === 0 ? 'disabled' : ''} aria-label="MCQ marks for ${esc(s.name)}" oninput="onMarkInput('${esc(s.roll)}','m',this)">
-					</td>
-					<td class="hr-num">
-						<input type="number" class="tp-mark-input" min="0" max="${lim.p}" value="${p}" ${lim.p === 0 ? 'disabled' : ''} aria-label="Practical marks for ${esc(s.name)}" oninput="onMarkInput('${esc(s.roll)}','p',this)">
-					</td>
-					<td class="hr-num"><strong id="mkTotal-${esc(s.roll)}">${total}</strong></td>
-					<td><span id="mkGrade-${esc(s.roll)}" class="tp-grade-pill${failCls}">${grade}</span></td>
-					<td class="hr-num"><strong id="mkGpa-${esc(s.roll)}">${gpa.toFixed(2)}</strong></td>
+					<td><span id="mkGrade-${r.student_id}" class="tp-grade-pill${failCls}">${grade}</span></td>
+					<td class="hr-num"><strong id="mkGpa-${r.student_id}">${hasVal ? gpa.toFixed(2) : '—'}</strong></td>
 				</tr>`;
 			}).join('');
 
-			updateMarksSummary();
+			updateMarksSummary(isLoadedFromServer);
 		}
 
-		function onMarkInput(roll, field, inputEl) {
-			const { lim, sheet } = ensureMarksSheet();
-			const maxVal = field === 'w' ? lim.w : (field === 'm' ? lim.m : lim.p);
-			let num = parseInt(inputEl.value, 10);
-			if (isNaN(num) || num < 0) num = 0;
-			if (num > maxVal) {
-				num = maxVal;
-				inputEl.value = String(maxVal);
+		function onMarkInput(studentId, inputEl) {
+			const exam = getSelectedExam();
+			const maxMarks = exam ? (Number(exam.total_marks) || 100) : 100;
+			const row = state.examResults.find(r => r.student_id === Number(studentId));
+			if (!row) return;
+
+			if (inputEl.value === '') {
+				row.marks = '';
+				const gEl = $('mkGrade-' + studentId);
+				const pEl = $('mkGpa-' + studentId);
+				if (gEl) { gEl.textContent = '—'; gEl.className = 'tp-grade-pill'; }
+				if (pEl) pEl.textContent = '—';
+				updateMarksSummary(false);
+				return;
 			}
-			if (!sheet.scores[roll]) sheet.scores[roll] = { w: 0, m: 0, p: 0 };
-			sheet.scores[roll][field] = num;
-			sheet.submitted = false;
 
-			const sc = sheet.scores[roll];
-			const total = (Number(sc.w) || 0) + (lim.m > 0 ? (Number(sc.m) || 0) : 0) + (lim.p > 0 ? (Number(sc.p) || 0) : 0);
-			const { grade, gpa } = calcGradeAndGpa(total);
+			let num = parseFloat(inputEl.value);
+			if (isNaN(num) || num < 0) num = 0;
+			if (num > maxMarks) {
+				num = maxMarks;
+				inputEl.value = String(maxMarks);
+			}
+			row.marks = num;
 
-			const tEl = $('mkTotal-' + roll);
-			const gEl = $('mkGrade-' + roll);
-			const pEl = $('mkGpa-' + roll);
-			if (tEl) tEl.textContent = total;
+			const { grade, gpa } = calcGradeAndGpa(num, maxMarks);
+			const gEl = $('mkGrade-' + studentId);
+			const pEl = $('mkGpa-' + studentId);
 			if (gEl) {
 				gEl.textContent = grade;
 				gEl.className = 'tp-grade-pill' + (grade === 'F' ? ' fail' : '');
 			}
 			if (pEl) pEl.textContent = gpa.toFixed(2);
 
-			updateMarksSummary();
+			updateMarksSummary(false);
 		}
 
-		function updateMarksSummary() {
-			const { roster, lim, sheet } = ensureMarksSheet();
-			let sumTotal = 0;
+		function updateMarksSummary(saved = false) {
+			const exam = getSelectedExam();
+			const maxMarks = exam ? (Number(exam.total_marks) || 100) : 100;
+			const entered = state.examResults.filter(r => r.marks !== '' && !isNaN(Number(r.marks)));
+			let sumMarks = 0;
 			let sumGpa = 0;
 			let passCount = 0;
 
-			roster.forEach(s => {
-				const sc = sheet.scores[s.roll] || { w: 0, m: 0, p: 0 };
-				const total = (Number(sc.w) || 0) + (lim.m > 0 ? (Number(sc.m) || 0) : 0) + (lim.p > 0 ? (Number(sc.p) || 0) : 0);
-				const { grade, gpa } = calcGradeAndGpa(total);
-				sumTotal += total;
+			entered.forEach(r => {
+				const m = Number(r.marks);
+				const { grade, gpa } = calcGradeAndGpa(m, maxMarks);
+				sumMarks += m;
 				sumGpa += gpa;
 				if (grade !== 'F') passCount++;
 			});
 
-			const n = roster.length || 1;
-			$('marksCount').textContent = roster.length;
-			$('marksAvgTotal').textContent = (sumTotal / n).toFixed(1);
-			$('marksAvgGpa').textContent = (sumGpa / n).toFixed(2);
-			$('marksPassCount').textContent = `${passCount} / ${roster.length}`;
+			const n = entered.length;
+			$('marksCount').textContent = state.examResults.length;
+			$('marksAvgTotal').textContent = n ? (sumMarks / n).toFixed(1) : '0.0';
+			$('marksAvgGpa').textContent = n ? (sumGpa / n).toFixed(2) : '0.00';
+			$('marksPassCount').textContent = `${passCount} / ${n}`;
 
 			const badge = $('marksSheetStatus');
-			if (sheet.submitted) {
+			if (saved && n > 0) {
 				badge.className = 'acc-status-badge approved';
-				badge.textContent = `Submitted (${sheet.updatedAt})`;
-			} else {
+				badge.textContent = 'Saved in Database';
+			} else if (n > 0) {
 				badge.className = 'acc-status-badge pending';
-				badge.textContent = 'Draft — Pending Submission';
+				badge.textContent = 'Unsaved Changes';
+			} else {
+				badge.className = 'acc-status-badge archived';
+				badge.textContent = 'Awaiting Entry';
 			}
 		}
 
-		function submitExamMarks() {
-			const { sheet } = ensureMarksSheet();
-			sheet.submitted = true;
-			sheet.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-			saveState();
-			updateMarksSummary();
-			renderDashboardKPIs();
-			showToast(`Marks saved & submitted for ${$('examClass').value} (${$('examSection').value}) — ${$('examSubject').value}.`);
+		async function submitExamMarks() {
+			const exam = getSelectedExam();
+			if (!exam) {
+				showToast('No exam selected.');
+				return;
+			}
+			const results = state.examResults
+				.filter(r => r.marks !== '' && !isNaN(Number(r.marks)))
+				.map(r => ({ student_id: Number(r.student_id), marks: Number(r.marks) }));
+
+			if (!results.length) {
+				showToast('Please enter marks for at least one student before submitting.');
+				return;
+			}
+
+			try {
+				await api(`/exams/${exam.id}/results`, 'POST', { results });
+				updateMarksSummary(true);
+				showToast(`Saved ${results.length} mark record(s) for ${exam.name}.`);
+			} catch (err) {
+				showToast(err.message || 'Failed to save exam marks.');
+			}
 		}
 
-		/* ================= STUDY MATERIALS ================= */
+		/* ================= STUDY MATERIALS / ASSIGNMENTS ================= */
 		function renderMaterials() {
 			const clsF = $('matClassFilter').value;
-			const subF = $('matSubjectFilter').value;
-			const typeF = $('matTypeFilter').value;
 			const q = $('matSearch').value.trim().toLowerCase();
 
-			const rows = state.materials
-				.filter(m => {
-					if (clsF !== 'all' && m.className !== clsF) return false;
-					if (subF !== 'all' && m.subject !== subF) return false;
-					if (typeF !== 'all' && m.type !== typeF) return false;
-					if (q) {
-						const hay = `${m.title} ${m.fileName} ${m.subject} ${m.className} ${m.notes || ''}`.toLowerCase();
-						if (!hay.includes(q)) return false;
-					}
-					return true;
-				})
-				.sort((a, b) => (b.uploadedDate || '').localeCompare(a.uploadedDate || ''));
+			const rows = state.materials.filter(m => {
+				if (clsF !== 'all' && String(m.class_id) !== String(clsF)) return false;
+				if (q) {
+					const hay = `${m.title} ${m.subject} ${m.className} ${m.description || ''}`.toLowerCase();
+					if (!hay.includes(q)) return false;
+				}
+				return true;
+			});
 
 			const tbody = $('materialsTableBody');
 			if (!rows.length) {
-				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No study materials match the selected Class and Subject filters.</td></tr>';
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No homework assignments or materials published in this session yet. Click "+ Upload Assignment / Material" to create one.</td></tr>';
 				return;
 			}
 
@@ -1333,129 +1223,70 @@
 				<tr>
 					<td>
 						<strong>${esc(m.title)}</strong>
-						<span class="hr-shift-sub">${esc(m.fileName)}${m.notes ? ' · ' + esc(m.notes) : ''}</span>
+						${m.description ? `<span class="hr-shift-sub">${esc(m.description)}</span>` : ''}
 					</td>
-					<td><span class="acc-cert-type">${esc(m.type)}</span></td>
 					<td>${esc(m.className)}</td>
 					<td>${esc(m.subject)}</td>
-					<td class="acad-mono">${esc(m.uploadedDate)}</td>
-					<td>
-						<div class="sec-btn-row">
-							<button type="button" class="acad-btn-outline" onclick="downloadMaterialInfo('${esc(m.id)}')">Download</button>
-							<button type="button" class="acc-btn-reject" onclick="deleteMaterial('${esc(m.id)}')">Remove</button>
-						</div>
-					</td>
+					<td class="acad-mono">${esc(m.deadline)}</td>
+					<td><span class="acc-status-badge approved">Published</span></td>
 				</tr>`).join('');
 		}
 
 		function openMaterialModal() {
+			if (!state.classes.length) {
+				showToast('No assigned classes found to attach an assignment.');
+				return;
+			}
+			const classOpts = state.classes.map(c =>
+				`<option value="${esc(c.id)}">${esc(c.name)}${c.section ? ' · Section ' + esc(c.section) : ''}</option>`
+			).join('');
+			const defaultDeadline = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+
 			const formHtml = `
 				<div class="acad-form-grid">
 					<div class="full">
-						<label for="matTitle">Material Title</label>
-						<input id="matTitle" name="title" placeholder="e.g., Chapter 9: Light & Refraction Class Notes" required>
+						<label for="matTitle">Assignment / Material Title</label>
+						<input id="matTitle" name="title" placeholder="e.g., Chapter 9: Light & Refraction Homework" required>
 					</div>
 					<div>
-						<label for="matType">Material Type</label>
-						<select id="matType" name="type" required>
-							<option value="Class Notes">Class Notes</option>
-							<option value="Syllabus PDF">Syllabus PDF</option>
-							<option value="Homework Assignment">Homework Assignment</option>
-						</select>
-					</div>
-					<div>
-						<label for="matClass">Class</label>
-						<select id="matClass" name="className" required>
-							<option value="Class 6">Class 6</option>
-							<option value="Class 7">Class 7</option>
-							<option value="Class 8">Class 8</option>
-							<option value="Class 9">Class 9</option>
-							<option value="Class 10" selected>Class 10</option>
-							<option value="Class 11">Class 11</option>
-							<option value="Class 12">Class 12</option>
-						</select>
+						<label for="matClass">Assigned Class</label>
+						<select id="matClass" name="class_id" required>${classOpts}</select>
 					</div>
 					<div>
 						<label for="matSubject">Subject</label>
-						<select id="matSubject" name="subject" required>
-							<option value="Physics">Physics</option>
-							<option value="Mathematics">Mathematics</option>
-							<option value="Higher Mathematics">Higher Mathematics</option>
-							<option value="General Science">General Science</option>
-							<option value="ICT">ICT</option>
-							<option value="Chemistry">Chemistry</option>
-						</select>
+						<input id="matSubject" name="subject" value="${esc((state.classes[0] && state.classes[0].subject) || 'Physics')}" required>
 					</div>
 					<div>
-						<label for="matFile">Attachment File (PDF / DOCX / PPTX)</label>
-						<input id="matFile" name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt">
+						<label for="matDeadline">Submission Deadline</label>
+						<input id="matDeadline" name="deadline" type="date" value="${defaultDeadline}" required>
 					</div>
 					<div class="full">
-						<label for="matNotes">Student Instructions / Due Date</label>
-						<textarea id="matNotes" name="notes" rows="2" placeholder="Optional chapter notes or homework submission instructions..."></textarea>
+						<label for="matNotes">Description &amp; Instructions</label>
+						<textarea id="matNotes" name="description" rows="3" placeholder="Chapter notes, textbook exercises, or submission guidelines..."></textarea>
 					</div>
 				</div>`;
 
-			openModal('Upload Study Material', formHtml, async (data) => {
-				const fInput = $('matFile');
-				const pickedName = fInput && fInput.files && fInput.files[0]
-					? fInput.files[0].name
-					: `${data.className.replace(/\s+/g, '')}_${data.subject.replace(/\s+/g, '_')}_Material.pdf`;
-
-				const item = {
-					id: 'MAT-' + Date.now(),
+			openModal('Publish Assignment / Study Material', formHtml, async (data) => {
+				const classId = Number(data.class_id);
+				const cls = state.classes.find(c => Number(c.id) === classId);
+				const payload = {
+					class_id: classId,
+					subject: data.subject.trim(),
 					title: data.title.trim(),
-					type: data.type,
-					className: data.className,
-					subject: data.subject,
-					fileName: pickedName,
-					uploadedDate: new Date().toISOString().slice(0, 10),
-					notes: (data.notes || '').trim()
+					description: (data.description || '').trim(),
+					deadline: data.deadline
 				};
-				state.materials.unshift(item);
-				saveState();
+				await api('/teacher/assignments', 'POST', payload);
+				state.materials.unshift({
+					...payload,
+					className: cls ? `${cls.name}${cls.section ? ' ' + cls.section : ''}` : `Class #${classId}`
+				});
 				renderMaterials();
-				showToast(`Uploaded "${item.title}" for ${item.className}.`);
-			}, 'Upload Material');
+				showToast(`Published "${payload.title}" to class students.`);
+			}, 'Publish');
 
 			const modalEl = $('modal');
 			if (modalEl) modalEl.classList.add('acad-modal-wide');
-		}
-
-		function downloadMaterialInfo(id) {
-			const item = state.materials.find(m => m.id === id);
-			if (!item) return;
-			const content = [
-				'PROJECT250 SCHOOL & COLLEGE — STUDY MATERIAL SHEET',
-				'==================================================',
-				`Title:         ${item.title}`,
-				`Category:      ${item.type}`,
-				`Class:         ${item.className}`,
-				`Subject:       ${item.subject}`,
-				`File Name:     ${item.fileName}`,
-				`Uploaded Date: ${item.uploadedDate}`,
-				`Teacher:       ${state.profile.name}`,
-				'--------------------------------------------------',
-				'NOTES & INSTRUCTIONS:',
-				item.notes || 'Please review before the next scheduled class.'
-			].join('\n');
-			const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement('a');
-			a.href = url;
-			a.download = item.fileName.replace(/\.[^.]+$/, '') + '_sheet.txt';
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
-			URL.revokeObjectURL(url);
-			showToast(`Downloaded study material sheet for ${item.className}.`);
-		}
-
-		function deleteMaterial(id) {
-			state.materials = state.materials.filter(m => m.id !== id);
-			saveState();
-			renderMaterials();
-			showToast('Study material removed.');
 		}
 
 		/* ================= LEAVE REQUESTS ================= */
@@ -1463,8 +1294,7 @@
 			if (!fromStr || !toStr) return 0;
 			const d1 = new Date(fromStr + 'T00:00:00');
 			const d2 = new Date(toStr + 'T00:00:00');
-			const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-			return diff;
+			return Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
 		}
 
 		function updateLeaveDaysHint() {
@@ -1473,6 +1303,7 @@
 			const hint = $('leaveDaysHint');
 			if (!f || !t) {
 				hint.textContent = 'Select dates to calculate total leave days.';
+				hint.style.color = '#475569';
 				return;
 			}
 			const days = calcInclusiveDays(f, t);
@@ -1485,12 +1316,12 @@
 			}
 		}
 
-		function submitLeaveRequest(ev) {
+		async function submitLeaveRequest(ev) {
 			ev.preventDefault();
 			const type = $('leaveType').value;
 			const fromDate = $('leaveFrom').value;
 			const toDate = $('leaveTo').value;
-			const reason = $('leaveReason').value.trim();
+			const reasonText = $('leaveReason').value.trim();
 			const days = calcInclusiveDays(fromDate, toDate);
 
 			if (days <= 0) {
@@ -1498,21 +1329,28 @@
 				return;
 			}
 
-			const req = {
-				id: `LVR-2026-0${40 + state.leaves.length}`,
-				type,
-				fromDate,
-				toDate,
-				days,
-				reason,
-				status: 'Pending'
-			};
-			state.leaves.unshift(req);
-			saveState();
-			$('leaveApplyForm').reset();
-			updateLeaveDaysHint();
-			renderLeaveRequests();
-			showToast(`Leave request ${req.id} submitted to Principal (${req.days} day${req.days === 1 ? '' : 's'}).`);
+			try {
+				await api('/teacher/leave-requests', 'POST', {
+					reason: `${type}: ${reasonText}`,
+					start_date: fromDate,
+					end_date: toDate
+				});
+				state.leaves.unshift({
+					id: `LVR-${Date.now().toString().slice(-5)}`,
+					type,
+					fromDate,
+					toDate,
+					days,
+					reason: reasonText,
+					status: 'Pending'
+				});
+				$('leaveApplyForm').reset();
+				updateLeaveDaysHint();
+				renderLeaveRequests();
+				showToast(`Leave request submitted to Principal (${days} day${days === 1 ? '' : 's'}).`);
+			} catch (err) {
+				showToast(err.message || 'Failed to submit leave request.');
+			}
 		}
 
 		function renderLeaveRequests() {
@@ -1520,7 +1358,7 @@
 			const rows = state.leaves.filter(l => stF === 'all' || l.status === stF);
 			const tbody = $('leaveTableBody');
 			if (!rows.length) {
-				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No leave applications match this filter.</td></tr>';
+				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No leave applications submitted in this session yet.</td></tr>';
 				return;
 			}
 			tbody.innerHTML = rows.map(l => {
@@ -1537,39 +1375,7 @@
 			}).join('');
 		}
 
-		/* ================= NOTICES & MEETINGS (READ-ONLY FOR TEACHERS) ================= */
-		function getTeacherNotices() {
-			try {
-				const raw = localStorage.getItem(ACCOUNTS_SHARED_KEY);
-				if (raw) {
-					const shared = JSON.parse(raw);
-					if (Array.isArray(shared.notices)) {
-						const filtered = shared.notices.filter(n =>
-							['Teachers & Officers', 'All Students & Staff'].includes(n.audience)
-						);
-						if (filtered.length) return filtered;
-					}
-				}
-			} catch (e) { }
-			return DEFAULT_TEACHER_NOTICES;
-		}
-
-		function getTeacherMeetings() {
-			try {
-				const raw = localStorage.getItem(ACCOUNTS_SHARED_KEY);
-				if (raw) {
-					const shared = JSON.parse(raw);
-					if (Array.isArray(shared.meetings)) {
-						const filtered = shared.meetings.filter(m =>
-							["Teachers' Council", 'Admin & Staff'].includes(m.category)
-						);
-						if (filtered.length) return filtered;
-					}
-				}
-			} catch (e) { }
-			return DEFAULT_TEACHER_MEETINGS;
-		}
-
+		/* ================= NOTICES & MEETINGS (READ-ONLY) ================= */
 		function setTeacherCommTab(tab) {
 			$('tpCommTab-notices').classList.toggle('active', tab === 'notices');
 			$('tpCommTab-meetings').classList.toggle('active', tab === 'meetings');
@@ -1578,80 +1384,75 @@
 		}
 
 		function renderTeacherNoticesAndMeetings() {
-			const notices = getTeacherNotices().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-			const meetings = getTeacherMeetings().slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+			const notices = state.notices.slice().sort((a, b) => (b.created_at || b.date || '').localeCompare(a.created_at || a.date || ''));
+			const meetings = state.meetings.slice().sort((a, b) => (b.meeting_date || b.date || '').localeCompare(a.meeting_date || a.date || ''));
 
 			$('tpNoticeCount').textContent = `(${notices.length})`;
 			$('tpMeetingCount').textContent = `(${meetings.length})`;
 
-			$('teacherNoticeList').innerHTML = notices.map(n => `
-				<article class="acc-notice-card">
-					<div>
-						<div class="acc-notice-meta">
-							<span class="acad-mono">${esc(n.refNo)}</span>
-							<span class="acc-meeting-cat">${esc(n.audience)}</span>
+			const noticeEl = $('teacherNoticeList');
+			if (tpErrors.notices) {
+				noticeEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#b91c1c;padding:24px;">${esc(tpErrors.notices)}</div>`;
+			} else if (!notices.length) {
+				noticeEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">No official notices published yet.</div>';
+			} else {
+				noticeEl.innerHTML = notices.map(n => `
+					<article class="acc-notice-card">
+						<div>
+							<div class="acc-notice-meta">
+								<span class="acad-mono">${esc(n.ref_no || 'NTC-' + (n.id || 0))}</span>
+								<span class="acc-meeting-cat">${esc(n.audience || 'All Students & Staff')}</span>
+							</div>
+							<h3>${esc(n.title)}</h3>
+							<p>${esc(n.body || n.content || '')}</p>
 						</div>
-						<h3>${esc(n.title)}</h3>
-						<p>${esc(n.body)}</p>
-					</div>
-					<div class="acc-notice-foot">
-						<span>Issued by <strong>${esc(n.postedBy)}</strong></span>
-						<span class="acad-mono">${esc(n.date)}</span>
-					</div>
-				</article>`).join('');
+						<div class="acc-notice-foot">
+							<span>Issued by <strong>${esc(n.posted_by || 'Principal')}</strong></span>
+							<span class="acad-mono">${esc((n.created_at || n.date || '—').slice(0, 10))}</span>
+						</div>
+					</article>`).join('');
+			}
 
-			$('teacherMeetingList').innerHTML = meetings.map(m => {
-				const stCls = (m.status || 'upcoming').toLowerCase();
-				return `<article class="acc-meeting-card">
-					<div class="acc-meeting-date">
-						<strong>${esc(m.date)}</strong>
-						<span>${esc(fmtTime12(m.time))}</span>
-					</div>
-					<div class="acc-meeting-body">
-						<div class="acc-meeting-meta">
-							<span class="acc-meeting-cat">${esc(m.category)}</span>
-							<span class="acc-status-badge ${stCls}">${esc(m.status)}</span>
-							<span>Venue: <strong>${esc(m.venue)}</strong></span>
+			const meetingEl = $('teacherMeetingList');
+			if (tpErrors.meetings) {
+				meetingEl.innerHTML = `<div style="text-align:center;color:#b91c1c;padding:24px;">${esc(tpErrors.meetings)}</div>`;
+			} else if (!meetings.length) {
+				meetingEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;">No meetings scheduled at this time.</div>';
+			} else {
+				meetingEl.innerHTML = meetings.map(m => {
+					const st = m.status || 'Upcoming';
+					const stCls = st.toLowerCase();
+					const mDate = (m.meeting_date || m.date || '—').slice(0, 10);
+					const mTime = m.meeting_time || m.time || '10:00';
+					return `<article class="acc-meeting-card">
+						<div class="acc-meeting-date">
+							<strong>${esc(mDate)}</strong>
+							<span>${esc(fmtTime12(mTime))}</span>
 						</div>
-						<h3>${esc(m.title)}</h3>
-						<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda)}</p>
-						${m.attachmentName ? `<div class="acc-attachment-bar"><span>Attachment: <strong>${esc(m.attachmentName)}</strong></span></div>` : ''}
-					</div>
-					<div class="acc-meeting-actions">
-						<span style="font-size:11px;color:#64748b;">Read-Only</span>
-					</div>
-				</article>`;
-			}).join('');
+						<div class="acc-meeting-body">
+							<div class="acc-meeting-meta">
+								<span class="acc-meeting-cat">${esc(m.category || 'Teachers\' Council')}</span>
+								<span class="acc-status-badge ${stCls}">${esc(st)}</span>
+								<span>Venue: <strong>${esc(m.venue || '—')}</strong></span>
+							</div>
+							<h3>${esc(m.title)}</h3>
+							<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda || '—')}</p>
+						</div>
+						<div class="acc-meeting-actions">
+							<span style="font-size:11px;color:#64748b;">Read-Only</span>
+						</div>
+					</article>`;
+				}).join('');
+			}
 		}
 
-		/* ================= MY PROFILE & SECURITY ================= */
-		function renderProfile() {
-			const p = state.profile;
-			$('profTeacherId').textContent = p.teacherId;
-			$('profName').textContent = p.name;
-			$('profDesignation').textContent = p.designation;
-			$('profClassRole').textContent = p.classRole;
-			$('profSubjects').textContent = p.subjects;
-			$('profQualification').textContent = p.qualification;
-			$('profJoining').textContent = p.joiningDate;
-			$('profEmail').textContent = p.email;
-			$('profPhone').value = p.phone || '';
-			$('profEmergency').value = p.emergency || '';
-			$('profAddress').value = p.address || '';
-
-			$('pwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated || '2026-09-15'}`;
-		}
-
+		/* ================= PROFILE & PASSWORD ================= */
 		function saveTeacherProfile(ev) {
 			ev.preventDefault();
-			state.profile.phone = $('profPhone').value.trim();
-			state.profile.emergency = $('profEmergency').value.trim();
-			state.profile.address = $('profAddress').value.trim();
-			saveState();
-			showToast('Contact phone and residential address updated.');
+			showToast('Contact information noted for this session.');
 		}
 
-		function handleChangePassword(ev) {
+		async function handleChangePassword(ev) {
 			ev.preventDefault();
 			const curr = $('pwCurrent').value;
 			const next = $('pwNew').value;
@@ -1659,19 +1460,14 @@
 			const fb = $('pwFeedback');
 			fb.className = 'tp-pw-feedback';
 
-			if (!curr || curr.length < 4) {
+			if (!curr) {
 				fb.className = 'tp-pw-feedback err';
 				fb.textContent = 'Please enter your current password.';
 				return;
 			}
-			if (state.passwordMeta.currentPass && curr !== state.passwordMeta.currentPass) {
+			if (next.length < 6) {
 				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'Current password does not match your saved password.';
-				return;
-			}
-			if (next.length < 8 || !/[A-Za-z]/.test(next) || !/[0-9]/.test(next)) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New password must be at least 8 characters and include both letters and numbers.';
+				fb.textContent = 'New password must be at least 6 characters.';
 				return;
 			}
 			if (next !== conf) {
@@ -1685,31 +1481,37 @@
 				return;
 			}
 
-			state.passwordMeta.currentPass = next;
-			state.passwordMeta.lastUpdated = new Date().toISOString().slice(0, 10);
-			saveState();
-			$('changePasswordForm').reset();
-			$('pwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated}`;
-			fb.className = 'tp-pw-feedback ok';
-			fb.textContent = 'Password updated successfully for your Teacher Portal account.';
-			showToast('Account password updated successfully.');
+			try {
+				await api('/me/password', 'PUT', { current_password: curr, new_password: next });
+				$('changePasswordForm').reset();
+				$('pwLastUpdated').textContent = `Last password update: ${new Date().toISOString().slice(0, 10)}`;
+				fb.className = 'tp-pw-feedback ok';
+				fb.textContent = 'Password updated successfully for your Teacher Portal account.';
+				showToast('Account password updated successfully.');
+			} catch (err) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = err.message || 'Failed to update password.';
+			}
 		}
 
 		/* ================= INITIALIZATION ================= */
-		function init() {
-			hydrateHeader();
+		async function init() {
+			hydrateIdentity();
 			$('dashDaySelect').value = getDefaultWeekday();
 			$('attDate').value = new Date().toISOString().slice(0, 10);
-			renderDashboardSchedule();
-			renderCommittees();
-			renderStudentAttendance();
 			renderSelfAttendance();
-			renderMarksTable();
 			renderMaterials();
 			renderLeaveRequests();
-			renderTeacherNoticesAndMeetings();
-			renderProfile();
-			renderDashboardKPIs();
+
+			await loadProfile();
+			await Promise.all([
+				loadDashboard(),
+				loadClasses(),
+				loadStudents(),
+				loadTimetable(),
+				loadExams(),
+				loadNoticesAndMeetings()
+			]);
 		}
 
 		init();

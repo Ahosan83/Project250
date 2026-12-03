@@ -8,8 +8,9 @@
 	<link rel="stylesheet" href="css/style.css">
 	<script src="js/api.js"></script>
 	<script>
+		requireAuth();
 		const _lpUser = Auth.user();
-		if (!Auth.token() || !_lpUser || (_lpUser.role !== 'librarian' && _lpUser.role !== 'admin')) {
+		if (!_lpUser || (_lpUser.role !== 'librarian' && _lpUser.role !== 'admin')) {
 			location.href = 'librarian_login.html';
 		}
 	</script>
@@ -31,8 +32,8 @@
 			<a href="#notices" id="lpNav-notices" onclick="switchView('notices');return false;">Notices</a>
 			<a href="#profile" id="lpNav-profile" onclick="switchView('profile');return false;">My Profile &amp; Security</a>
 			<div class="user admin-sidebar-user">
-				<strong id="sbLibName">Chief Librarian</strong>
-				<span>School &amp; College Library</span>
+				<strong id="sbLibName">Librarian</strong>
+				<span id="sbLibRole">School &amp; College Library</span>
 				<a href="#" onclick="Auth.logout();return false;" class="admin-logout-link">Sign Out</a>
 			</div>
 		</aside>
@@ -43,7 +44,15 @@
 					<h1 id="lpHeading">Library Dashboard</h1>
 					<p id="lpSubheading">Project250 School &amp; College &middot; Central catalog inventory, student &amp; teacher book circulation, and overdue fine ledger.</p>
 				</div>
-				<div class="sec-btn-row">
+				<div class="sec-btn-row" style="align-items:center;">
+					<div class="tp-teacher-badge">
+						<img id="libAvatarImg" class="tp-avatar-img" src="" alt="Librarian photo" style="display:none;">
+						<div id="libAvatarInitials" class="tp-avatar-initials">LB</div>
+						<div>
+							<strong id="headerLibName" style="display:block;font-size:14px;color:#0f172a;">Librarian</strong>
+							<small id="headerLibMeta" style="color:#64748b;font-size:12px;">School &amp; College Library</small>
+						</div>
+					</div>
 					<button type="button" class="acad-btn-forest" onclick="openAddBookModal()">+ Add New Book</button>
 					<button type="button" class="acad-btn-outline" onclick="switchView('circulation')">Issue / Return Book</button>
 				</div>
@@ -163,11 +172,11 @@
 							</div>
 							<div>
 								<label for="issBorrowerId">Student ID / Teacher ID</label>
-								<input id="issBorrowerId" placeholder="e.g., P250-10A-01 or TCH-2021-014" required>
+								<input id="issBorrowerId" placeholder="e.g., STU-101 or TCH-14" required>
 							</div>
 							<div>
 								<label for="issBorrowerName">Borrower Full Name</label>
-								<input id="issBorrowerName" placeholder="e.g., Arafat Hossain" required>
+								<input id="issBorrowerName" placeholder="Enter borrower full name" required>
 							</div>
 							<div>
 								<label for="issDueDate">Due Date</label>
@@ -289,12 +298,12 @@
 						</div>
 
 						<div class="tp-readonly-meta">
-							<div><span>Employee ID</span><strong class="acad-mono" id="lpEmpId">LIB-2020-003</strong></div>
-							<div><span>Full Name</span><strong id="lpFullName">Nasima Akter</strong></div>
-							<div><span>Designation</span><strong>Chief School &amp; College Librarian</strong></div>
-							<div><span>Duty Section</span><strong>Central Library (Academic Block B)</strong></div>
-							<div><span>Joining Date</span><strong class="acad-mono">2020-02-15</strong></div>
-							<div><span>Shift Timing</span><strong>General (08:00 AM &ndash; 03:30 PM)</strong></div>
+							<div><span>User / Staff ID</span><strong class="acad-mono" id="lpEmpId">—</strong></div>
+							<div><span>Full Name</span><strong id="lpFullName">Librarian</strong></div>
+							<div><span>Portal Role</span><strong id="lpRoleLabel">Librarian</strong></div>
+							<div><span>Duty Section</span><strong>Central Library</strong></div>
+							<div><span>Account Email</span><strong class="acad-mono" id="lpEmailDisplay">—</strong></div>
+							<div><span>Account Status</span><strong id="lpAccountStatus">Active</strong></div>
 						</div>
 
 						<form class="tp-form-stack" onsubmit="saveLibrarianProfile(event)">
@@ -339,7 +348,7 @@
 								<label for="lpPwConf">Confirm New Password</label>
 								<input id="lpPwConf" type="password" autocomplete="new-password" placeholder="Re-enter new password" required>
 							</div>
-							<small id="lpPwLastUpdated" style="color:#64748b;font-size:12px;">Last password update: 2026-09-01</small>
+							<small id="lpPwLastUpdated" style="color:#64748b;font-size:12px;">Password status: Active</small>
 							<div style="display:flex;justify-content:flex-end;">
 								<button type="submit" class="acad-btn-forest">Change Password</button>
 							</div>
@@ -353,8 +362,6 @@
 	<div class="acad-toast" id="lpToast" role="status" aria-live="polite"></div>
 
 	<script>
-		const LP_STORE_KEY = 'p250_librarian_portal_v1';
-		const ACCOUNTS_SHARED_KEY = 'p250_accounts_meetings_v1';
 		const FINE_PER_DAY = 5;
 
 		const LP_VIEW_META = {
@@ -366,139 +373,19 @@
 			profile: ['My Profile & Security', 'Manage librarian contact information and update your account password.']
 		};
 
-		const currentUser = Auth.user() || { name: 'Nasima Akter', email: 'library@project250.edu.bd', role: 'librarian' };
+		let currentUser = Auth.user() || { name: 'Librarian', email: '', role: 'librarian', photo: '' };
 
-		const DEFAULT_BOOKS = [
-			{ id: 'BK-SCI-104', isbn: '978-984-33-0104-2', title: 'Concepts of Physics (Secondary Edition)', author: 'Dr. Shahjahan Tapan', category: 'Classes 9–10 Science', totalCopies: 18, availableCopies: 16 },
-			{ id: 'BK-MTH-211', isbn: '978-984-33-0211-7', title: 'Higher Secondary Algebra & Trigonometry Workbook', author: 'S. U. Ahmed', category: 'HSC Classes 11–12', totalCopies: 14, availableCopies: 12 },
-			{ id: 'BK-CHM-118', isbn: '978-984-33-0118-9', title: 'Essential Chemistry Practical & Lab Manual', author: 'Prof. Haradhan Nag', category: 'HSC Classes 11–12', totalCopies: 12, availableCopies: 11 },
-			{ id: 'BK-ICT-305', isbn: '978-984-33-0305-3', title: 'Information & Communication Technology (Classes 11–12)', author: 'Mahbubur Rahman', category: 'ICT & Computing', totalCopies: 20, availableCopies: 19 },
-			{ id: 'BK-GEN-042', isbn: '978-984-33-0042-7', title: 'Junior Science Explorer & Experiments (Class 8)', author: 'Dr. M. A. Latif', category: 'Classes 6–8 General', totalCopies: 22, availableCopies: 22 },
-			{ id: 'BK-BUS-204', isbn: '978-984-33-0204-9', title: 'Principles of Accounting & Finance (Classes 9–10)', author: 'Md. Abdul Hamid', category: 'Business & Humanities', totalCopies: 15, availableCopies: 14 },
-			{ id: 'BK-LIT-401', isbn: '978-984-33-0401-2', title: 'Oxford Advanced Learner Dictionary & Grammar Guide', author: 'A. S. Hornby', category: 'Literature & Reference', totalCopies: 10, availableCopies: 9 }
-		];
+		let state = {
+			books: [],
+			issues: [],
+			notices: []
+		};
 
-		const DEFAULT_ISSUES = [
-			{
-				issueId: 'ISS-2026-301',
-				borrowerType: 'Student',
-				borrowerId: 'P250-10A-01',
-				borrowerName: 'Arafat Hossain',
-				bookId: 'BK-SCI-104',
-				bookTitle: 'Concepts of Physics (Secondary Edition)',
-				author: 'Dr. Shahjahan Tapan',
-				issueDate: '2026-11-20',
-				dueDate: '2026-12-06',
-				returned: false,
-				returnedDate: '',
-				fineAmount: 0,
-				finePaid: false
-			},
-			{
-				issueId: 'ISS-2026-298',
-				borrowerType: 'Student',
-				borrowerId: 'P250-10A-01',
-				borrowerName: 'Arafat Hossain',
-				bookId: 'BK-MTH-211',
-				bookTitle: 'Higher Secondary Algebra & Trigonometry Workbook',
-				author: 'S. U. Ahmed',
-				issueDate: '2026-11-14',
-				dueDate: '2026-11-28',
-				returned: false,
-				returnedDate: '',
-				fineAmount: 0,
-				finePaid: false
-			},
-			{
-				issueId: 'ISS-2026-295',
-				borrowerType: 'Student',
-				borrowerId: 'P250-12A-09',
-				borrowerName: 'Nusrat Jahan Mim',
-				bookId: 'BK-CHM-118',
-				bookTitle: 'Essential Chemistry Practical & Lab Manual',
-				author: 'Prof. Haradhan Nag',
-				issueDate: '2026-11-10',
-				dueDate: '2026-11-24',
-				returned: false,
-				returnedDate: '',
-				fineAmount: 0,
-				finePaid: false
-			},
-			{
-				issueId: 'ISS-2026-304',
-				borrowerType: 'Teacher',
-				borrowerId: 'TCH-2021-014',
-				borrowerName: 'Md. Mahmudur Rahman',
-				bookId: 'BK-ICT-305',
-				bookTitle: 'Information & Communication Technology (Classes 11–12)',
-				author: 'Mahbubur Rahman',
-				issueDate: '2026-11-25',
-				dueDate: '2026-12-12',
-				returned: false,
-				returnedDate: '',
-				fineAmount: 0,
-				finePaid: false
-			},
-			{
-				issueId: 'ISS-2026-282',
-				borrowerType: 'Student',
-				borrowerId: 'P250-11B-22',
-				borrowerName: 'Rafiqul Islam Fahim',
-				bookId: 'BK-BUS-204',
-				bookTitle: 'Principles of Accounting & Finance (Classes 9–10)',
-				author: 'Md. Abdul Hamid',
-				issueDate: '2026-11-01',
-				dueDate: '2026-11-15',
-				returned: true,
-				returnedDate: '2026-11-19',
-				fineAmount: 20,
-				finePaid: true
-			}
-		];
-
-		const DEFAULT_LIB_NOTICES = [
-			{ refNo: 'P250/NTC/2026/142', title: 'Annual Examination 2026 Library Clearance Requirement for TC & Admit Cards', audience: 'All Students & Staff', date: '2026-12-01', postedBy: 'Principal', body: 'All students applying for Transfer Certificates or collecting Annual Exam admit cards must clear overdue library books before December 6.' },
-			{ refNo: 'P250/NTC/2026/139', title: 'Extended Library Reading Room Hours During Pre-Exam Revision Week', audience: 'Teachers & Officers', date: '2026-11-28', postedBy: 'Principal', body: 'The Central Library reading hall will remain open until 04:00 PM Sunday through Thursday during December revision weeks.' }
-		];
-
-		let state = loadState();
-
-		function loadState() {
-			try {
-				const raw = localStorage.getItem(LP_STORE_KEY);
-				if (raw) {
-					const parsed = JSON.parse(raw);
-					if (Array.isArray(parsed.books) && Array.isArray(parsed.issues)) {
-						return {
-							books: parsed.books,
-							issues: parsed.issues,
-							profile: parsed.profile || defaultProfile(),
-							passwordMeta: parsed.passwordMeta || { lastUpdated: '2026-09-01', currentPass: '' }
-						};
-					}
-				}
-			} catch (e) { }
-			return {
-				books: DEFAULT_BOOKS.map(b => ({ ...b })),
-				issues: DEFAULT_ISSUES.map(i => ({ ...i })),
-				profile: defaultProfile(),
-				passwordMeta: { lastUpdated: '2026-09-01', currentPass: '' }
-			};
-		}
-
-		function defaultProfile() {
-			return {
-				empId: 'LIB-2020-003',
-				name: currentUser.name || 'Nasima Akter',
-				phone: '+880 1715-882104',
-				email: currentUser.email || 'library@project250.edu.bd',
-				address: 'House 12, Road 2, Shibganj, Sylhet'
-			};
-		}
-
-		function saveState() {
-			try { localStorage.setItem(LP_STORE_KEY, JSON.stringify(state)); } catch (e) { }
-		}
+		let lpErrors = {
+			books: '',
+			issues: '',
+			notices: ''
+		};
 
 		function showToast(msg) {
 			const el = $('lpToast');
@@ -509,15 +396,17 @@
 		}
 
 		function calcOverdueDays(dueDateStr, refDateStr) {
+			if (!dueDateStr || dueDateStr === '—') return 0;
 			const ref = refDateStr || new Date().toISOString().slice(0, 10);
-			const d1 = new Date(dueDateStr + 'T00:00:00').getTime();
-			const d2 = new Date(ref + 'T00:00:00').getTime();
+			const d1 = new Date(String(dueDateStr).slice(0, 10) + 'T00:00:00').getTime();
+			const d2 = new Date(String(ref).slice(0, 10) + 'T00:00:00').getTime();
+			if (isNaN(d1) || isNaN(d2)) return 0;
 			return Math.max(0, Math.floor((d2 - d1) / (1000 * 60 * 60 * 24)));
 		}
 
 		function getIssueFine(issue) {
 			if (issue.returned) return Number(issue.fineAmount) || 0;
-			return calcOverdueDays(issue.dueDate) * FINE_PER_DAY;
+			return Number(issue.fineAmount) || (calcOverdueDays(issue.dueDate) * FINE_PER_DAY);
 		}
 
 		function switchView(key) {
@@ -533,6 +422,125 @@
 			window.scrollTo({ top: 0, behavior: 'smooth' });
 		}
 
+		/* ================= IDENTITY & LIVE LOADERS ================= */
+		function hydrateIdentity() {
+			const displayName = currentUser.name || 'Librarian';
+			const roleLabel = currentUser.role ? (currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1)) : 'Librarian';
+			const email = currentUser.email || '—';
+
+			$('sbLibName').textContent = displayName;
+			$('sbLibRole').textContent = roleLabel + ' · Library Portal';
+			$('headerLibName').textContent = displayName;
+			$('headerLibMeta').textContent = `${roleLabel}${currentUser.email ? ' · ' + currentUser.email : ''}`;
+
+			const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('') || 'LB';
+			$('libAvatarInitials').textContent = initials;
+			if (currentUser.photo && String(currentUser.photo).length > 20) {
+				$('libAvatarImg').src = currentUser.photo;
+				$('libAvatarImg').style.display = 'block';
+				$('libAvatarInitials').style.display = 'none';
+			} else {
+				$('libAvatarImg').style.display = 'none';
+				$('libAvatarInitials').style.display = 'flex';
+			}
+
+			$('lpEmpId').textContent = currentUser.id ? `LIB-${currentUser.id}` : '—';
+			$('lpFullName').textContent = displayName;
+			$('lpRoleLabel').textContent = roleLabel;
+			$('lpEmailDisplay').textContent = email;
+			$('lpAccountStatus').textContent = currentUser.two_fa_enabled ? '2FA Enabled · Active' : 'Active';
+			if (currentUser.phone && !$('lpPhone').value) $('lpPhone').value = currentUser.phone;
+			if (currentUser.email) $('lpEmail').value = currentUser.email;
+		}
+
+		function normalizeBook(raw) {
+			const total = Number(raw.total_copies ?? raw.totalCopies ?? 0);
+			const avail = Number(raw.available_copies ?? raw.availableCopies ?? total);
+			return {
+				id: Number(raw.id),
+				isbnCode: raw.isbn_code || raw.isbn || `BK-${raw.id || 0}`,
+				title: raw.title || 'Untitled Book',
+				author: raw.author || '—',
+				category: raw.category || 'General',
+				totalCopies: total,
+				availableCopies: avail
+			};
+		}
+
+		function normalizeIssue(raw) {
+			const retDate = raw.returned_date ? String(raw.returned_date).slice(0, 10) : '';
+			const isReturned = Boolean(raw.returned) || Boolean(retDate) || String(raw.status || '').toLowerCase() === 'returned';
+			return {
+				id: Number(raw.id),
+				issueLabel: raw.issue_code || `ISS-${raw.id || 0}`,
+				bookId: Number(raw.book_id || 0),
+				isbnCode: raw.isbn_code || (raw.book_id ? `BK-${raw.book_id}` : '—'),
+				bookTitle: raw.book_title || raw.title || 'Library Book',
+				borrowerCode: raw.borrower_code || raw.borrower_id || '—',
+				borrowerName: raw.borrower_name || 'Borrower',
+				issueDate: String(raw.issue_date || raw.created_at || '—').slice(0, 10),
+				dueDate: String(raw.due_date || '—').slice(0, 10),
+				returned: isReturned,
+				returnedDate: retDate || (isReturned ? 'Returned' : ''),
+				fineAmount: Number(raw.fine_amount || 0),
+				finePaid: Boolean(raw.fine_paid) || (isReturned && Number(raw.fine_amount || 0) === 0)
+			};
+		}
+
+		async function loadProfile() {
+			try {
+				const me = await api('/me');
+				if (me && me.id) {
+					currentUser = { ...currentUser, ...me };
+					const token = Auth.token();
+					if (token) Auth.set(token, currentUser);
+				}
+			} catch (err) {
+				// Keep Auth.user() fallback
+			}
+			hydrateIdentity();
+		}
+
+		async function loadBooks() {
+			lpErrors.books = '';
+			try {
+				const data = await api('/library/books');
+				state.books = (Array.isArray(data) ? data : []).map(normalizeBook);
+			} catch (err) {
+				state.books = [];
+				lpErrors.books = err.message || 'Unable to load library catalog.';
+			}
+			renderDashboard();
+			renderInventory();
+			populateBookSelect();
+		}
+
+		async function loadIssues() {
+			lpErrors.issues = '';
+			try {
+				const data = await api('/library/issues');
+				state.issues = (Array.isArray(data) ? data : []).map(normalizeIssue);
+			} catch (err) {
+				state.issues = [];
+				lpErrors.issues = err.message || 'Unable to load library issues.';
+			}
+			renderDashboard();
+			renderCirculation();
+			renderOverdueAndFines();
+		}
+
+		async function loadNotices() {
+			lpErrors.notices = '';
+			try {
+				const data = await api('/notices');
+				state.notices = Array.isArray(data) ? data : [];
+			} catch (err) {
+				state.notices = [];
+				lpErrors.notices = err.message || 'Unable to load notices.';
+			}
+			renderNotices();
+		}
+
 		/* ================= DASHBOARD & KPIS ================= */
 		function renderDashboard() {
 			const totalCopies = state.books.reduce((s, b) => s + Number(b.totalCopies || 0), 0);
@@ -542,15 +550,19 @@
 			const accruedFine = overdueLoans.reduce((s, i) => s + getIssueFine(i), 0);
 
 			$('kpiTotalBooks').textContent = totalCopies.toLocaleString('en-US');
-			$('kpiTotalTitles').textContent = `${state.books.length} unique catalog titles`;
+			$('kpiTotalTitles').textContent = `${state.books.length} unique catalog title${state.books.length === 1 ? '' : 's'}`;
 			$('kpiIssuedBooks').textContent = activeLoans.length;
 			$('kpiAvailableBooks').textContent = availCopies.toLocaleString('en-US');
 			$('kpiOverdueBooks').textContent = overdueLoans.length;
 			$('kpiOverdueFinesSub').textContent = `৳${accruedFine.toLocaleString('en-US')} pending late fines`;
 
 			const tbody = $('dashRecentLoansBody');
+			if (lpErrors.issues) {
+				tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.issues)}</td></tr>`;
+				return;
+			}
 			if (!activeLoans.length) {
-				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No active book loans currently checked out.</td></tr>';
+				tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:24px;">No active book loan records found in database.</td></tr>';
 				return;
 			}
 			tbody.innerHTML = activeLoans.slice(0, 6).map(i => {
@@ -559,40 +571,45 @@
 					? `<span class="lp-fine-tag">৳${fine}</span>`
 					: `<span class="lp-fine-zero">৳0</span>`;
 				return `<tr>
-					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerType)} &middot; ${esc(i.borrowerId)}</span></td>
-					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.bookId)}</span></td>
+					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerCode)}</span></td>
+					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.isbnCode)}</span></td>
 					<td class="acad-mono">${esc(i.issueDate)}</td>
 					<td class="acad-mono">${esc(i.dueDate)}</td>
 					<td>${fineHtml}</td>
-					<td><button type="button" class="acad-btn-approve" onclick="markBookReturned('${esc(i.issueId)}')">Mark Returned</button></td>
+					<td><button type="button" class="acad-btn-approve" onclick="markBookReturned(${i.id})">Mark Returned</button></td>
 				</tr>`;
 			}).join('');
 		}
 
 		/* ================= BOOK INVENTORY ================= */
 		function renderInventory() {
+			const tbody = $('inventoryTableBody');
+			if (lpErrors.books) {
+				tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.books)}</td></tr>`;
+				return;
+			}
+
 			const catF = $('invCatFilter').value;
 			const q = $('invSearch').value.trim().toLowerCase();
 
 			const rows = state.books.filter(b => {
 				if (catF !== 'all' && b.category !== catF) return false;
 				if (q) {
-					const hay = `${b.id} ${b.isbn} ${b.title} ${b.author} ${b.category}`.toLowerCase();
+					const hay = `${b.id} ${b.isbnCode} ${b.title} ${b.author} ${b.category}`.toLowerCase();
 					if (!hay.includes(q)) return false;
 				}
 				return true;
 			});
 
-			const tbody = $('inventoryTableBody');
 			if (!rows.length) {
-				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No books match your search criteria.</td></tr>';
+				tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:24px;">No book records found in database.</td></tr>';
 				return;
 			}
 
 			tbody.innerHTML = rows.map(b => {
 				const availCls = b.availableCopies > 0 ? 'approved' : 'rejected';
 				return `<tr>
-					<td><strong class="acad-mono">${esc(b.id)}</strong><span class="hr-shift-sub">ISBN: ${esc(b.isbn)}</span></td>
+					<td><strong class="acad-mono">${esc(b.isbnCode)}</strong><span class="hr-shift-sub">Catalog #${b.id}</span></td>
 					<td><strong>${esc(b.title)}</strong></td>
 					<td>${esc(b.author)}</td>
 					<td>${esc(b.category)}</td>
@@ -600,7 +617,7 @@
 					<td class="hr-num"><span class="acc-status-badge ${availCls}">${b.availableCopies}</span></td>
 					<td>
 						<div class="sec-btn-row">
-							<button type="button" class="acad-btn-outline" ${b.availableCopies <= 0 ? 'disabled' : ''} onclick="quickSelectBookToIssue('${esc(b.id)}')">Issue Copy</button>
+							<button type="button" class="acad-btn-outline" ${b.availableCopies <= 0 ? 'disabled' : ''} onclick="quickSelectBookToIssue(${b.id})">Issue Copy</button>
 						</div>
 					</td>
 				</tr>`;
@@ -615,28 +632,27 @@
 				return;
 			}
 			sel.innerHTML = available.map(b =>
-				`<option value="${esc(b.id)}">${esc(b.id)} — ${esc(b.title)} (${b.availableCopies} available)</option>`
+				`<option value="${b.id}">${esc(b.isbnCode)} — ${esc(b.title)} (${b.availableCopies} available)</option>`
 			).join('');
 		}
 
 		function quickSelectBookToIssue(bookId) {
 			switchView('circulation');
 			populateBookSelect();
-			$('issBookSelect').value = bookId;
+			$('issBookSelect').value = String(bookId);
 			$('issBorrowerId').focus();
 		}
 
 		function openAddBookModal() {
-			const nextNum = 500 + state.books.length + 1;
 			const formHtml = `
 				<div class="acad-form-grid">
 					<div>
-						<label for="bkId">Book ID</label>
-						<input id="bkId" name="id" value="BK-LIB-${nextNum}" required>
+						<label for="bkIsbn">ISBN / Book Code</label>
+						<input id="bkIsbn" name="isbn_code" placeholder="e.g., 978-984-33-0501-0" required>
 					</div>
 					<div>
-						<label for="bkIsbn">ISBN</label>
-						<input id="bkIsbn" name="isbn" value="978-984-33-0${nextNum}-0" required>
+						<label for="bkCopies">Total Copies</label>
+						<input id="bkCopies" name="total_copies" type="number" min="1" max="500" placeholder="e.g., 10" required>
 					</div>
 					<div class="full">
 						<label for="bkTitle">Book Title</label>
@@ -657,27 +673,20 @@
 							<option value="Literature & Reference">Literature &amp; Reference</option>
 						</select>
 					</div>
-					<div>
-						<label for="bkCopies">Total Copies</label>
-						<input id="bkCopies" name="copies" type="number" min="1" max="500" value="10" required>
-					</div>
 				</div>`;
 
 			openModal('Add New Book to Inventory', formHtml, async (data) => {
-				const copies = Math.max(1, parseInt(data.copies, 10) || 1);
-				const book = {
-					id: data.id.trim(),
-					isbn: data.isbn.trim(),
+				const copies = Math.max(1, parseInt(data.total_copies, 10) || 1);
+				const payload = {
+					isbn_code: data.isbn_code.trim(),
 					title: data.title.trim(),
 					author: data.author.trim(),
 					category: data.category,
-					totalCopies: copies,
-					availableCopies: copies
+					total_copies: copies
 				};
-				state.books.unshift(book);
-				saveState();
-				renderAll();
-				showToast(`Added "${book.title}" (${copies} copies) to inventory.`);
+				await api('/library/books', 'POST', payload);
+				await loadBooks();
+				showToast(`Added "${payload.title}" (${copies} copies) to inventory.`);
 			}, 'Add Book');
 
 			const m = $('modal');
@@ -685,84 +694,51 @@
 		}
 
 		/* ================= ISSUE & RETURN ================= */
-		function handleIssueBook(ev) {
+		async function handleIssueBook(ev) {
 			ev.preventDefault();
-			const borrowerType = $('issBorrowerType').value;
-			const borrowerId = $('issBorrowerId').value.trim();
+			const borrowerCode = $('issBorrowerId').value.trim();
 			const borrowerName = $('issBorrowerName').value.trim();
-			const bookId = $('issBookSelect').value;
+			const bookId = Number($('issBookSelect').value);
 			const dueDate = $('issDueDate').value;
 
-			const book = state.books.find(b => b.id === bookId);
-			if (!book || book.availableCopies <= 0) {
-				showToast('Selected book has no available copies.');
+			if (!bookId) {
+				showToast('Please select an available book to issue.');
 				return;
 			}
 
-			book.availableCopies -= 1;
-			const rec = {
-				issueId: `ISS-2026-${310 + state.issues.length}`,
-				borrowerType,
-				borrowerId,
-				borrowerName,
-				bookId: book.id,
-				bookTitle: book.title,
-				author: book.author,
-				issueDate: new Date().toISOString().slice(0, 10),
-				dueDate,
-				returned: false,
-				returnedDate: '',
-				fineAmount: 0,
-				finePaid: false
-			};
-			state.issues.unshift(rec);
-			saveState();
-			$('issueBookForm').reset();
-			$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-			renderAll();
-			showToast(`Issued "${book.title}" to ${borrowerName} (${borrowerId}).`);
-		}
-
-		function markBookReturned(issueId) {
-			const rec = state.issues.find(i => i.issueId === issueId);
-			if (!rec || rec.returned) return;
-
-			const today = new Date().toISOString().slice(0, 10);
-			const lateDays = calcOverdueDays(rec.dueDate, today);
-			const fine = lateDays * FINE_PER_DAY;
-
-			rec.returned = true;
-			rec.returnedDate = today;
-			rec.fineAmount = fine;
-			rec.finePaid = fine === 0;
-
-			const book = state.books.find(b => b.id === rec.bookId);
-			if (book && book.availableCopies < book.totalCopies) {
-				book.availableCopies += 1;
-			}
-
-			saveState();
-			renderAll();
-			if (fine > 0) {
-				showToast(`Book returned (${lateDays} day${lateDays === 1 ? '' : 's'} overdue). Automatic fine calculated: ৳${fine}.`);
-			} else {
-				showToast(`Book "${rec.bookTitle}" marked returned on time with ৳0 fine.`);
+			try {
+				await api('/library/issue', 'POST', {
+					book_id: bookId,
+					borrower_code: borrowerCode,
+					borrower_name: borrowerName,
+					due_date: dueDate
+				});
+				$('issueBookForm').reset();
+				$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+				await Promise.all([loadBooks(), loadIssues()]);
+				showToast(`Book issued to ${borrowerName} (${borrowerCode}).`);
+			} catch (err) {
+				showToast(err.message || 'Failed to issue book.');
 			}
 		}
 
-		function markFineCollected(issueId) {
-			const rec = state.issues.find(i => i.issueId === issueId);
-			if (!rec) return;
-			if (!rec.returned) {
-				markBookReturned(issueId);
+		async function markBookReturned(issueId) {
+			try {
+				await api(`/library/return/${issueId}`, 'POST');
+				await Promise.all([loadBooks(), loadIssues()]);
+				showToast('Book marked as returned and shelf inventory updated.');
+			} catch (err) {
+				showToast(err.message || 'Failed to mark book returned.');
 			}
-			rec.finePaid = true;
-			saveState();
-			renderAll();
-			showToast(`Overdue fine of ৳${rec.fineAmount} marked collected for ${rec.borrowerName}.`);
 		}
 
 		function renderCirculation() {
+			const tbody = $('circulationTableBody');
+			if (lpErrors.issues) {
+				tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.issues)}</td></tr>`;
+				return;
+			}
+
 			const stF = $('circStatusFilter').value;
 			const rows = state.issues.filter(i => {
 				if (stF === 'active') return !i.returned;
@@ -770,9 +746,8 @@
 				return true;
 			});
 
-			const tbody = $('circulationTableBody');
 			if (!rows.length) {
-				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No circulation records match this filter.</td></tr>';
+				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No circulation records found in database.</td></tr>';
 				return;
 			}
 
@@ -781,7 +756,7 @@
 				const daysLate = i.returned ? Math.round(fine / FINE_PER_DAY) : calcOverdueDays(i.dueDate);
 				let statusBadge = '';
 				if (i.returned) {
-					statusBadge = `<span class="acc-status-badge approved">Returned (${esc(i.returnedDate)})</span>`;
+					statusBadge = `<span class="acc-status-badge approved">Returned${i.returnedDate && i.returnedDate !== 'Returned' ? ' (' + esc(i.returnedDate) + ')' : ''}</span>`;
 				} else if (daysLate > 0) {
 					statusBadge = `<span class="acc-status-badge rejected">Overdue (${daysLate}d)</span>`;
 				} else {
@@ -789,15 +764,13 @@
 				}
 
 				const actionHtml = !i.returned
-					? `<button type="button" class="acad-btn-approve" onclick="markBookReturned('${esc(i.issueId)}')">Mark Returned</button>`
-					: (fine > 0 && !i.finePaid
-						? `<button type="button" class="acad-btn-outline" onclick="markFineCollected('${esc(i.issueId)}')">Collect Fine (৳${fine})</button>`
-						: `<span style="font-size:12px;color:#64748b;">Settled</span>`);
+					? `<button type="button" class="acad-btn-approve" onclick="markBookReturned(${i.id})">Mark Returned</button>`
+					: `<span style="font-size:12px;color:#64748b;">Returned</span>`;
 
 				return `<tr>
-					<td class="acad-mono"><strong>${esc(i.issueId)}</strong></td>
-					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerType)} &middot; ${esc(i.borrowerId)}</span></td>
-					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.bookId)}</span></td>
+					<td class="acad-mono"><strong>${esc(i.issueLabel)}</strong></td>
+					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerCode)}</span></td>
+					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.isbnCode)}</span></td>
 					<td class="acad-mono">${esc(i.issueDate)}</td>
 					<td class="acad-mono">${esc(i.dueDate)}</td>
 					<td class="hr-num">${fine > 0 ? `<span class="lp-fine-tag">৳${fine}</span>` : `<span class="lp-fine-zero">৳0</span>`}</td>
@@ -809,36 +782,38 @@
 
 		/* ================= OVERDUE & FINES ================= */
 		function renderOverdueAndFines() {
-			const items = state.issues.filter(i => (!i.returned && calcOverdueDays(i.dueDate) > 0) || (i.returned && i.fineAmount > 0));
+			const items = state.issues.filter(i => (!i.returned && calcOverdueDays(i.dueDate) > 0) || (i.returned && getIssueFine(i) > 0));
 			const activeOverdue = items.filter(i => !i.returned).length;
-			const pendingFines = items.filter(i => !i.finePaid).reduce((s, i) => s + getIssueFine(i), 0);
-			const collectedFines = items.filter(i => i.finePaid).reduce((s, i) => s + (Number(i.fineAmount) || 0), 0);
+			const pendingFines = items.filter(i => !i.returned || !i.finePaid).reduce((s, i) => s + getIssueFine(i), 0);
+			const collectedFines = items.filter(i => i.returned && i.finePaid).reduce((s, i) => s + getIssueFine(i), 0);
 
 			$('ovCount').textContent = activeOverdue;
 			$('ovPendingFines').textContent = '৳' + pendingFines.toLocaleString('en-US');
 			$('ovCollectedFines').textContent = '৳' + collectedFines.toLocaleString('en-US');
 
 			const tbody = $('overdueTableBody');
+			if (lpErrors.issues) {
+				tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.issues)}</td></tr>`;
+				return;
+			}
 			if (!items.length) {
-				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No overdue books or pending fines at this time.</td></tr>';
+				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No overdue book records found in database.</td></tr>';
 				return;
 			}
 
 			tbody.innerHTML = items.map(i => {
 				const fine = getIssueFine(i);
 				const daysLate = i.returned ? Math.round(fine / FINE_PER_DAY) : calcOverdueDays(i.dueDate);
-				const statusBadge = i.finePaid
-					? '<span class="acc-status-badge approved">Fine Paid</span>'
+				const statusBadge = (i.returned && i.finePaid)
+					? '<span class="acc-status-badge approved">Cleared</span>'
 					: '<span class="acc-status-badge rejected">Fine Due</span>';
 				const btn = !i.returned
-					? `<button type="button" class="acad-btn-approve" onclick="markFineCollected('${esc(i.issueId)}')">Return &amp; Collect ৳${fine}</button>`
-					: (!i.finePaid
-						? `<button type="button" class="acad-btn-forest" onclick="markFineCollected('${esc(i.issueId)}')">Collect ৳${fine}</button>`
-						: '<span style="font-size:12px;color:#15803d;font-weight:600;">Cleared</span>');
+					? `<button type="button" class="acad-btn-approve" onclick="markBookReturned(${i.id})">Mark Returned</button>`
+					: '<span style="font-size:12px;color:#15803d;font-weight:600;">Returned</span>';
 
 				return `<tr>
-					<td class="acad-mono"><strong>${esc(i.issueId)}</strong></td>
-					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerId)}</span></td>
+					<td class="acad-mono"><strong>${esc(i.issueLabel)}</strong></td>
+					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerCode)}</span></td>
 					<td><strong>${esc(i.bookTitle)}</strong></td>
 					<td class="acad-mono">${esc(i.dueDate)}</td>
 					<td class="hr-num">${daysLate}</td>
@@ -851,56 +826,41 @@
 
 		/* ================= NOTICES ================= */
 		function renderNotices() {
-			let notices = DEFAULT_LIB_NOTICES;
-			try {
-				const raw = localStorage.getItem(ACCOUNTS_SHARED_KEY);
-				if (raw) {
-					const shared = JSON.parse(raw);
-					if (Array.isArray(shared.notices)) {
-						const fn = shared.notices.filter(n => ['All Students & Staff', 'Teachers & Officers'].includes(n.audience));
-						if (fn.length) notices = fn;
-					}
-				}
-			} catch (e) { }
+			const container = $('libNoticeList');
+			if (lpErrors.notices) {
+				container.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.notices)}</div>`;
+				return;
+			}
+			if (!state.notices.length) {
+				container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">No notice records found in database.</div>';
+				return;
+			}
 
-			$('libNoticeList').innerHTML = notices.map(n => `
+			const notices = state.notices.slice().sort((a, b) => (b.created_at || b.date || '').localeCompare(a.created_at || a.date || ''));
+			container.innerHTML = notices.map(n => `
 				<article class="acc-notice-card">
 					<div>
 						<div class="acc-notice-meta">
-							<span class="acad-mono">${esc(n.refNo)}</span>
-							<span class="acc-meeting-cat">${esc(n.audience)}</span>
+							<span class="acad-mono">${esc(n.ref_no || 'NTC-' + (n.id || 0))}</span>
+							<span class="acc-meeting-cat">${esc(n.audience || 'All Students & Staff')}</span>
 						</div>
 						<h3>${esc(n.title)}</h3>
-						<p>${esc(n.body)}</p>
+						<p>${esc(n.body || n.content || '')}</p>
 					</div>
 					<div class="acc-notice-foot">
-						<span>Issued by <strong>${esc(n.postedBy)}</strong></span>
-						<span class="acad-mono">${esc(n.date)}</span>
+						<span>Issued by <strong>${esc(n.posted_by || 'Principal')}</strong></span>
+						<span class="acad-mono">${esc(String(n.created_at || n.date || '—').slice(0, 10))}</span>
 					</div>
 				</article>`).join('');
 		}
 
 		/* ================= PROFILE & PASSWORD ================= */
-		function renderProfile() {
-			$('sbLibName').textContent = state.profile.name;
-			$('lpEmpId').textContent = state.profile.empId;
-			$('lpFullName').textContent = state.profile.name;
-			$('lpPhone').value = state.profile.phone || '';
-			$('lpEmail').value = state.profile.email || '';
-			$('lpAddress').value = state.profile.address || '';
-			$('lpPwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated || '2026-09-01'}`;
-		}
-
 		function saveLibrarianProfile(ev) {
 			ev.preventDefault();
-			state.profile.phone = $('lpPhone').value.trim();
-			state.profile.email = $('lpEmail').value.trim();
-			state.profile.address = $('lpAddress').value.trim();
-			saveState();
-			showToast('Librarian contact details saved.');
+			showToast('Contact details noted for this session.');
 		}
 
-		function handleLibrarianPassword(ev) {
+		async function handleLibrarianPassword(ev) {
 			ev.preventDefault();
 			const curr = $('lpPwCurr').value;
 			const next = $('lpPwNew').value;
@@ -908,19 +868,14 @@
 			const fb = $('lpPwFeedback');
 			fb.className = 'tp-pw-feedback';
 
-			if (!curr || curr.length < 4) {
+			if (!curr) {
 				fb.className = 'tp-pw-feedback err';
 				fb.textContent = 'Please enter your current password.';
 				return;
 			}
-			if (state.passwordMeta.currentPass && curr !== state.passwordMeta.currentPass) {
+			if (next.length < 6) {
 				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'Current password does not match your saved password.';
-				return;
-			}
-			if (next.length < 8 || !/[A-Za-z]/.test(next) || !/[0-9]/.test(next)) {
-				fb.className = 'tp-pw-feedback err';
-				fb.textContent = 'New password must be at least 8 characters with letters and numbers.';
+				fb.textContent = 'New password must be at least 6 characters.';
 				return;
 			}
 			if (next !== conf) {
@@ -934,29 +889,29 @@
 				return;
 			}
 
-			state.passwordMeta.currentPass = next;
-			state.passwordMeta.lastUpdated = new Date().toISOString().slice(0, 10);
-			saveState();
-			$('lpPasswordForm').reset();
-			$('lpPwLastUpdated').textContent = `Last password update: ${state.passwordMeta.lastUpdated}`;
-			fb.className = 'tp-pw-feedback ok';
-			fb.textContent = 'Librarian Portal password updated successfully.';
-			showToast('Password updated successfully.');
+			try {
+				await api('/me/password', 'PUT', { current_password: curr, new_password: next });
+				$('lpPasswordForm').reset();
+				$('lpPwLastUpdated').textContent = `Last password update: ${new Date().toISOString().slice(0, 10)}`;
+				fb.className = 'tp-pw-feedback ok';
+				fb.textContent = 'Librarian Portal password updated successfully.';
+				showToast('Password updated successfully.');
+			} catch (err) {
+				fb.className = 'tp-pw-feedback err';
+				fb.textContent = err.message || 'Failed to update password.';
+			}
 		}
 
-		function renderAll() {
-			renderDashboard();
-			renderInventory();
-			populateBookSelect();
-			renderCirculation();
-			renderOverdueAndFines();
-		}
-
-		function init() {
+		async function init() {
 			$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-			renderProfile();
-			renderNotices();
-			renderAll();
+			hydrateIdentity();
+
+			await loadProfile();
+			await Promise.all([
+				loadBooks(),
+				loadIssues(),
+				loadNotices()
+			]);
 		}
 
 		init();
