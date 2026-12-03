@@ -477,6 +477,144 @@ function normalizeBook(raw) {
 			const m = $('modal');
 			if (m) m.classList.add('acad-modal-wide');
 		}
+		function normalizeIssue(raw) {
+			const retDate = raw.returned_date ? String(raw.returned_date).slice(0, 10) : '';
+			const isReturned = Boolean(raw.returned) || Boolean(retDate) || String(raw.status || '').toLowerCase() === 'returned';
+			return {
+				id: Number(raw.id),
+				issueLabel: raw.issue_code || `ISS-${raw.id || 0}`,
+				bookId: Number(raw.book_id || 0),
+				isbnCode: raw.isbn_code || (raw.book_id ? `BK-${raw.book_id}` : '—'),
+				bookTitle: raw.book_title || raw.title || 'Library Book',
+				borrowerCode: raw.borrower_code || raw.borrower_id || '—',
+				borrowerName: raw.borrower_name || 'Borrower',
+				issueDate: String(raw.issue_date || raw.created_at || '—').slice(0, 10),
+				dueDate: String(raw.due_date || '—').slice(0, 10),
+				returned: isReturned,
+				returnedDate: retDate || (isReturned ? 'Returned' : ''),
+				fineAmount: Number(raw.fine_amount || 0),
+				finePaid: Boolean(raw.fine_paid) || (isReturned && Number(raw.fine_amount || 0) === 0)
+			};
+		}
+
+		async function loadIssues() {
+			lpErrors.issues = '';
+			try {
+				const data = await api('/library/issues');
+				state.issues = (Array.isArray(data) ? data : []).map(normalizeIssue);
+			} catch (err) {
+				state.issues = [];
+				lpErrors.issues = err.message || 'Unable to load library issues.';
+			}
+			renderDashboard();
+			renderCirculation();
+			// ANCHOR: ON_ISSUES_LOADED
+		}
+
+		function populateBookSelect() {
+			const sel = $('issBookSelect');
+			const available = state.books.filter(b => b.availableCopies > 0);
+			if (!available.length) {
+				sel.innerHTML = '<option value="">No copies currently available</option>';
+				return;
+			}
+			sel.innerHTML = available.map(b =>
+				`<option value="${b.id}">${esc(b.isbnCode)} — ${esc(b.title)} (${b.availableCopies} available)</option>`
+			).join('');
+		}
+
+		function quickSelectBookToIssue(bookId) {
+			switchView('circulation');
+			populateBookSelect();
+			$('issBookSelect').value = String(bookId);
+			$('issBorrowerId').focus();
+		}
+
+		async function handleIssueBook(ev) {
+			ev.preventDefault();
+			const borrowerCode = $('issBorrowerId').value.trim();
+			const borrowerName = $('issBorrowerName').value.trim();
+			const bookId = Number($('issBookSelect').value);
+			const dueDate = $('issDueDate').value;
+
+			if (!bookId) {
+				showToast('Please select an available book to issue.');
+				return;
+			}
+
+			try {
+				await api('/library/issue', 'POST', {
+					book_id: bookId,
+					borrower_code: borrowerCode,
+					borrower_name: borrowerName,
+					due_date: dueDate
+				});
+				$('issueBookForm').reset();
+				$('issDueDate').value = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+				await Promise.all([loadBooks(), loadIssues()]);
+				showToast(`Book issued to ${borrowerName} (${borrowerCode}).`);
+			} catch (err) {
+				showToast(err.message || 'Failed to issue book.');
+			}
+		}
+
+		async function markBookReturned(issueId) {
+			try {
+				await api(`/library/return/${issueId}`, 'POST');
+				await Promise.all([loadBooks(), loadIssues()]);
+				showToast('Book marked as returned and shelf inventory updated.');
+			} catch (err) {
+				showToast(err.message || 'Failed to mark book returned.');
+			}
+		}
+
+		function renderCirculation() {
+			const tbody = $('circulationTableBody');
+			if (lpErrors.issues) {
+				tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#b91c1c;padding:24px;">${esc(lpErrors.issues)}</td></tr>`;
+				return;
+			}
+
+			const stF = $('circStatusFilter').value;
+			const rows = state.issues.filter(i => {
+				if (stF === 'active') return !i.returned;
+				if (stF === 'returned') return i.returned;
+				return true;
+			});
+
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:24px;">No circulation records match this filter.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(i => {
+				const fine = getIssueFine(i);
+				const daysLate = i.returned ? Math.round(fine / FINE_PER_DAY) : calcOverdueDays(i.dueDate);
+				let statusBadge = '';
+				if (i.returned) {
+					statusBadge = `<span class="acc-status-badge approved">Returned${i.returnedDate && i.returnedDate !== 'Returned' ? ' (' + esc(i.returnedDate) + ')' : ''}</span>`;
+				} else if (daysLate > 0) {
+					statusBadge = `<span class="acc-status-badge rejected">Overdue (${daysLate}d)</span>`;
+				} else {
+					statusBadge = `<span class="acc-status-badge pending">Issued</span>`;
+				}
+
+				const actionHtml = !i.returned
+					? `<button type="button" class="acad-btn-approve" onclick="markBookReturned(${i.id})">Mark Returned</button>`
+					: `<span style="font-size:12px;color:#64748b;">Returned</span>`;
+
+				return `<tr>
+					<td class="acad-mono"><strong>${esc(i.issueLabel)}</strong></td>
+					<td><strong>${esc(i.borrowerName)}</strong><span class="hr-shift-sub">${esc(i.borrowerCode)}</span></td>
+					<td><strong>${esc(i.bookTitle)}</strong><span class="hr-shift-sub">${esc(i.isbnCode)}</span></td>
+					<td class="acad-mono">${esc(i.issueDate)}</td>
+					<td class="acad-mono">${esc(i.dueDate)}</td>
+					<td class="hr-num">${fine > 0 ? `<span class="lp-fine-tag">৳${fine}</span>` : `<span class="lp-fine-zero">৳0</span>`}</td>
+					<td>${statusBadge}</td>
+					<td>${actionHtml}</td>
+				</tr>`;
+			}).join('');
+		}
 		// ANCHOR: LP_FUNCTIONS
 
 		async function init() {
