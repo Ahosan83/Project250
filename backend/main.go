@@ -166,4 +166,6 @@ func main() {
 	// module 4: accounts & funding
 	m.HandleFunc("GET /api/accounts", admin(handleListAccounts))
 	m.HandleFunc("POST /api/accounts", admin(handleCreateAccountTxn))
+	m.HandleFunc("GET /api/meetings", anyUser(handleListMeetings))
+	m.HandleFunc("POST /api/meetings", admin(handleCreateMeeting))
 }
