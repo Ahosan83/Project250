@@ -175,4 +175,7 @@ func main() {
 	librarianOrAdmin := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "admin", "librarian") }
 	m.HandleFunc("GET /api/library/books", anyUser(handleListBooks))
 	m.HandleFunc("POST /api/library/books", librarianOrAdmin(handleCreateBook))
+	m.HandleFunc("GET /api/library/issues", anyUser(handleListBookIssues))
+	m.HandleFunc("POST /api/library/issue", librarianOrAdmin(handleIssueBook))
+	m.HandleFunc("POST /api/library/return/{id}", librarianOrAdmin(handleReturnBook))
 }
