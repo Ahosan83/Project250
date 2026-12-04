@@ -141,6 +141,8 @@ func main() {
 	m.HandleFunc("DELETE /api/notices/{id}", staff(handleDeleteNotice))
 
 	// frontend static files
+	// module 1: security & governance
+	m.HandleFunc("GET /api/security/audit-logs", admin(handleListAuditLogs))
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
 	addr := ":" + env("PORT", "8080")
