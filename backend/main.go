@@ -185,4 +185,6 @@ func main() {
 	// class routines
 	m.HandleFunc("GET /api/routines", anyUser(handleListRoutines))
 	m.HandleFunc("POST /api/routines", staff(handleCreateRoutine))
+	// student official profile
+	m.HandleFunc("GET /api/student/profile", anyUser(handleStudentProfile))
 }
