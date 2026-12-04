@@ -168,4 +168,7 @@ func main() {
 	m.HandleFunc("POST /api/accounts", admin(handleCreateAccountTxn))
 	m.HandleFunc("GET /api/meetings", anyUser(handleListMeetings))
 	m.HandleFunc("POST /api/meetings", admin(handleCreateMeeting))
+	m.HandleFunc("GET /api/documents", anyUser(handleListDocumentRequests))
+	m.HandleFunc("POST /api/documents", auth(handleCreateDocumentRequest, "student"))
+	m.HandleFunc("PUT /api/documents/{id}", admin(handleUpdateDocumentStatus))
 }
