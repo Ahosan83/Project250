@@ -143,6 +143,9 @@ func main() {
 	// frontend static files
 	// module 1: security & governance
 	m.HandleFunc("GET /api/security/audit-logs", admin(handleListAuditLogs))
+	m.HandleFunc("PUT /api/me/password", anyUser(handleChangePassword))
+	m.HandleFunc("PUT /api/security/2fa", anyUser(handleToggle2FA))
+	m.HandleFunc("GET /api/security/admins", admin(handleListAdminUsers))
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
 	addr := ":" + env("PORT", "8080")
