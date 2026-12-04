@@ -163,4 +163,7 @@ func main() {
 	m.HandleFunc("GET /api/student/profile", auth(handleStudentProfile, "student"))
 	m.HandleFunc("GET /api/payroll", admin(handleListPayroll))
 	m.HandleFunc("POST /api/payroll/pay", admin(handleMarkPayrollPaid))
+	// module 4: accounts & funding
+	m.HandleFunc("GET /api/accounts", admin(handleListAccounts))
+	m.HandleFunc("POST /api/accounts", admin(handleCreateAccountTxn))
 }
