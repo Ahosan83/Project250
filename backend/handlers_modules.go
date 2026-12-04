@@ -452,3 +452,72 @@ func handleCreateBook(w http.ResponseWriter, r *http.Request) {
 		VALUES ($1, $2, $3, $4, $5, $5)`,
 		req.IsbnCode, req.Title, req.Author, req.Category, req.TotalCopies)
 }
+
+func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT i.id, i.book_id, b.title, i.borrower_code, i.borrower_name,
+		       to_char(i.issue_date, 'YYYY-MM-DD'), to_char(i.due_date, 'YYYY-MM-DD'),
+		       i.fine_amount, i.status
+		FROM book_issues i
+		JOIN library_books b ON b.id = i.book_id
+		ORDER BY i.id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, bookID int
+		var title, bcode, bname, idate, ddate, status string
+		var fine float64
+		if err := rows.Scan(&id, &bookID, &title, &bcode, &bname, &idate, &ddate, &fine, &status); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "book_id": bookID, "book_title": title, "borrower_code": bcode,
+				"borrower_name": bname, "issue_date": idate, "due_date": ddate,
+				"fine_amount": fine, "status": status,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleIssueBook(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BookID       int    `json:"book_id"`
+		BorrowerCode string `json:"borrower_code"`
+		BorrowerName string `json:"borrower_name"`
+		DueDate      string `json:"due_date"`
+	}
+	if err := readJSON(r, &req); err != nil || req.BookID == 0 {
+		httpErr(w, 400, "book and borrower required")
+		return
+	}
+	res, err := pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies - 1 WHERE id = $1 AND available_copies > 0`, req.BookID)
+	if err != nil || res.RowsAffected() == 0 {
+		httpErr(w, 400, "book not available")
+		return
+	}
+	execJSON(w, 201, `
+		INSERT INTO book_issues (book_id, borrower_code, borrower_name, due_date)
+		VALUES ($1, $2, $3, $4)`,
+		req.BookID, req.BorrowerCode, req.BorrowerName, req.DueDate)
+}
+
+func handleReturnBook(w http.ResponseWriter, r *http.Request) {
+	id := pathID(r)
+	var bookID int
+	err := pool.QueryRow(ctx, `
+		UPDATE book_issues SET status = 'Returned', return_date = CURRENT_DATE
+		WHERE id = $1 AND status = 'Issued' RETURNING book_id`, id).Scan(&bookID)
+	if err != nil {
+		httpErr(w, 400, "issue record not found or already returned")
+		return
+	}
+	_, _ = pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies + 1 WHERE id = $1`, bookID)
+	writeJSON(w, 200, map[string]string{"message": "book returned"})
+}
