@@ -249,3 +249,54 @@ func handleMarkPayrollPaid(w http.ResponseWriter, r *http.Request) {
 		DO UPDATE SET allowances=$4, deductions=$5, net_payable=$6, status='Paid', paid_at=now()`,
 		req.EmployeeID, req.MonthYear, req.BasicSalary, req.Allowances, req.Deductions, net)
 }
+
+// ==================== MODULE 4: ACCOUNTS, DOCUMENTS & MEETINGS ====================
+
+func handleListAccounts(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT id, to_char(txn_date, 'YYYY-MM-DD'), voucher_no, ledger_tab, category, description, txn_type, amount, approved_by, status
+		FROM accounts_ledger ORDER BY id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id int
+		var dt, vno, tab, cat, desc, ttype, appBy, status string
+		var amt float64
+		if err := rows.Scan(&id, &dt, &vno, &tab, &cat, &desc, &ttype, &amt, &appBy, &status); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "txn_date": dt, "voucher_no": vno, "ledger_tab": tab,
+				"category": cat, "description": desc, "txn_type": ttype,
+				"amount": amt, "approved_by": appBy, "status": status,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateAccountTxn(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		VoucherNo   string  `json:"voucher_no"`
+		LedgerTab   string  `json:"ledger_tab"`
+		Category    string  `json:"category"`
+		Description string  `json:"description"`
+		TxnType     string  `json:"txn_type"`
+		Amount      float64 `json:"amount"`
+		ApprovedBy  string  `json:"approved_by"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Amount <= 0 {
+		httpErr(w, 400, "invalid transaction")
+		return
+	}
+	execJSON(w, 201, `
+		INSERT INTO accounts_ledger (voucher_no, ledger_tab, category, description, txn_type, amount, approved_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		req.VoucherNo, req.LedgerTab, req.Category, req.Description, req.TxnType, req.Amount, req.ApprovedBy)
+}
