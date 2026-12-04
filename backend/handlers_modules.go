@@ -35,3 +35,49 @@ func handleListAuditLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, list)
 }
+
+func handleToggle2FA(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	var req struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		httpErr(w, 400, "invalid request")
+		return
+	}
+	_, err := pool.Exec(ctx, `UPDATE users SET two_fa_enabled = $1 WHERE id = $2`, req.Enabled, c.UserID)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	_, _ = pool.Exec(ctx, `INSERT INTO audit_logs (actor_name, actor_role, action_taken) VALUES ($1, $2, $3)`,
+		c.Email, c.Role, "Updated 2FA security setting")
+	writeJSON(w, 200, map[string]any{"message": "2FA updated", "two_fa_enabled": req.Enabled})
+}
+
+func handleListAdminUsers(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT id, name, email, COALESCE(admin_tier, 'office_admin'), COALESCE(two_fa_enabled, false)
+		FROM users WHERE role = 'admin' ORDER BY id ASC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id int
+		var name, email, tier string
+		var twoFA bool
+		if err := rows.Scan(&id, &name, &email, &tier, &twoFA); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "name": name, "email": email, "admin_tier": tier, "two_fa_enabled": twoFA,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
