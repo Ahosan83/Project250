@@ -161,4 +161,6 @@ func main() {
 	m.HandleFunc("GET /api/routines", anyUser(handleListRoutines))
 	m.HandleFunc("POST /api/routines", admin(handleCreateRoutine))
 	m.HandleFunc("GET /api/student/profile", auth(handleStudentProfile, "student"))
+	m.HandleFunc("GET /api/payroll", admin(handleListPayroll))
+	m.HandleFunc("POST /api/payroll/pay", admin(handleMarkPayrollPaid))
 }
