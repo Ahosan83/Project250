@@ -300,3 +300,49 @@ func handleCreateAccountTxn(w http.ResponseWriter, r *http.Request) {
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		req.VoucherNo, req.LedgerTab, req.Category, req.Description, req.TxnType, req.Amount, req.ApprovedBy)
 }
+
+func handleListMeetings(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT id, title, category, to_char(meeting_date, 'YYYY-MM-DD'), meeting_time, venue, agenda
+		FROM meetings ORDER BY meeting_date DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id int
+		var title, cat, dt, tm, venue, agenda string
+		if err := rows.Scan(&id, &title, &cat, &dt, &tm, &venue, &agenda); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "title": title, "category": cat, "meeting_date": dt,
+				"meeting_time": tm, "venue": venue, "agenda": agenda,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateMeeting(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Title       string `json:"title"`
+		Category    string `json:"category"`
+		MeetingDate string `json:"meeting_date"`
+		MeetingTime string `json:"meeting_time"`
+		Venue       string `json:"venue"`
+		Agenda      string `json:"agenda"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Title == "" {
+		httpErr(w, 400, "invalid meeting data")
+		return
+	}
+	execJSON(w, 201, `
+		INSERT INTO meetings (title, category, meeting_date, meeting_time, venue, agenda)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		req.Title, req.Category, req.MeetingDate, req.MeetingTime, req.Venue, req.Agenda)
+}
