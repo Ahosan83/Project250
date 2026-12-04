@@ -171,4 +171,8 @@ func main() {
 	m.HandleFunc("GET /api/documents", anyUser(handleListDocumentRequests))
 	m.HandleFunc("POST /api/documents", auth(handleCreateDocumentRequest, "student"))
 	m.HandleFunc("PUT /api/documents/{id}", admin(handleUpdateDocumentStatus))
+	// module 6: library inventory
+	librarianOrAdmin := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "admin", "librarian") }
+	m.HandleFunc("GET /api/library/books", anyUser(handleListBooks))
+	m.HandleFunc("POST /api/library/books", librarianOrAdmin(handleCreateBook))
 }
