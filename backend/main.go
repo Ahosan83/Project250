@@ -154,4 +154,11 @@ func main() {
 	addr := ":" + env("PORT", "8080")
 	log.Println("School Management running on http://localhost" + addr)
 	log.Fatal(http.ListenAndServe(addr, cors(m)))
+
+	// study materials, routines & student full profile
+	m.HandleFunc("GET /api/study-materials", anyUser(handleListStudyMaterials))
+	m.HandleFunc("POST /api/study-materials", staff(handleCreateStudyMaterial))
+	m.HandleFunc("GET /api/routines", anyUser(handleListRoutines))
+	m.HandleFunc("POST /api/routines", admin(handleCreateRoutine))
+	m.HandleFunc("GET /api/student/profile", auth(handleStudentProfile, "student"))
 }
