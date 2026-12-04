@@ -181,4 +181,8 @@ func main() {
 	// academic materials
 	m.HandleFunc("GET /api/materials", anyUser(handleListStudyMaterials))
 	m.HandleFunc("POST /api/materials", staff(handleCreateStudyMaterial))
+
+	// class routines
+	m.HandleFunc("GET /api/routines", anyUser(handleListRoutines))
+	m.HandleFunc("POST /api/routines", staff(handleCreateRoutine))
 }
