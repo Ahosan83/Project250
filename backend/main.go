@@ -147,6 +147,9 @@ func main() {
 	m.HandleFunc("PUT /api/security/2fa", anyUser(handleToggle2FA))
 	m.HandleFunc("GET /api/security/admins", admin(handleListAdminUsers))
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
+	// module 3: HR & employees
+	m.HandleFunc("GET /api/employees", admin(handleListEmployees))
+	m.HandleFunc("POST /api/employees", admin(handleCreateEmployee))
 
 	addr := ":" + env("PORT", "8080")
 	log.Println("School Management running on http://localhost" + addr)
