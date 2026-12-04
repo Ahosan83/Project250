@@ -402,3 +402,53 @@ func handleUpdateDocumentStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	execJSON(w, 200, `UPDATE document_requests SET status = $1 WHERE id = $2`, req.Status, id)
 }
+
+// ==================== MODULE 6: LIBRARY INVENTORY & ISSUE/RETURN ====================
+
+func handleListBooks(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT id, isbn_code, title, author, category, total_copies, available_copies
+		FROM library_books ORDER BY id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, total, avail int
+		var isbn, title, author, cat string
+		if err := rows.Scan(&id, &isbn, &title, &author, &cat, &total, &avail); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "isbn_code": isbn, "title": title, "author": author,
+				"category": cat, "total_copies": total, "available_copies": avail,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateBook(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IsbnCode    string `json:"isbn_code"`
+		Title       string `json:"title"`
+		Author      string `json:"author"`
+		Category    string `json:"category"`
+		TotalCopies int    `json:"total_copies"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Title == "" {
+		httpErr(w, 400, "invalid book details")
+		return
+	}
+	if req.TotalCopies < 1 {
+		req.TotalCopies = 1
+	}
+	execJSON(w, 201, `
+		INSERT INTO library_books (isbn_code, title, author, category, total_copies, available_copies)
+		VALUES ($1, $2, $3, $4, $5, $5)`,
+		req.IsbnCode, req.Title, req.Author, req.Category, req.TotalCopies)
+}
