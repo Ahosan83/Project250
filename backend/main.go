@@ -78,6 +78,13 @@ func main() {
 	teacherOnly := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "teacher", "admin") }
 	librarianOrAdmin := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "admin", "librarian") }
 
+	// Auth & Profile
+	m.HandleFunc("POST /api/register", handleRegister)
+	m.HandleFunc("POST /api/login", handleLogin)
+	m.HandleFunc("POST /api/reset-password", admin(handleResetPassword))
+	m.HandleFunc("GET /api/me", anyUser(handleMe))
+	m.HandleFunc("PUT /api/me/password", anyUser(handleChangePassword))
+
 	// Frontend Static Files
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
