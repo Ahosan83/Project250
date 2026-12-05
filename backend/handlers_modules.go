@@ -430,3 +430,127 @@ func handleUpdateDocumentStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	execJSON(w, 200, `UPDATE document_requests SET status = $1 WHERE id = $2`, req.Status, id)
 }
+
+// ==================== MODULE 6: LIBRARY INVENTORY & ISSUE/RETURN ====================
+
+func handleListBooks(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT id, isbn_code, title, author, category, total_copies, available_copies
+		FROM library_books ORDER BY id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, total, avail int
+		var isbn, title, author, cat string
+		if err := rows.Scan(&id, &isbn, &title, &author, &cat, &total, &avail); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "isbn_code": isbn, "title": title, "author": author,
+				"category": cat, "total_copies": total, "available_copies": avail,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateBook(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IsbnCode    string `json:"isbn_code"`
+		Title       string `json:"title"`
+		Author      string `json:"author"`
+		Category    string `json:"category"`
+		TotalCopies int    `json:"total_copies"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Title == "" {
+		httpErr(w, 400, "invalid book details")
+		return
+	}
+	if req.TotalCopies < 1 {
+		req.TotalCopies = 1
+	}
+	execJSON(w, 201, `
+		INSERT INTO library_books (isbn_code, title, author, category, total_copies, available_copies)
+		VALUES ($1, $2, $3, $4, $5, $5)`,
+		req.IsbnCode, req.Title, req.Author, req.Category, req.TotalCopies)
+}
+
+func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT i.id, i.book_id, b.isbn_code, b.title, b.author, i.borrower_code, i.borrower_name,
+		       to_char(i.issue_date, 'YYYY-MM-DD'), to_char(i.due_date, 'YYYY-MM-DD'),
+		       COALESCE(to_char(i.return_date, 'YYYY-MM-DD'), ''),
+		       i.fine_amount, i.status
+		FROM book_issues i
+		JOIN library_books b ON b.id = i.book_id
+		ORDER BY i.id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, bookID int
+		var isbn, title, author, bcode, bname, idate, ddate, rdate, status string
+		var fine float64
+		if err := rows.Scan(&id, &bookID, &isbn, &title, &author, &bcode, &bname, &idate, &ddate, &rdate, &fine, &status); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "book_id": bookID, "isbn_code": isbn, "book_title": title, "author": author,
+				"borrower_code": bcode, "borrower_name": bname, "issue_date": idate, "due_date": ddate,
+				"returned_date": rdate, "fine_amount": fine, "status": status,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleIssueBook(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BookID       int    `json:"book_id"`
+		BorrowerCode string `json:"borrower_code"`
+		BorrowerName string `json:"borrower_name"`
+		DueDate      string `json:"due_date"`
+	}
+	if err := readJSON(r, &req); err != nil || req.BookID == 0 {
+		httpErr(w, 400, "book and borrower required")
+		return
+	}
+	res, err := pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies - 1 WHERE id = $1 AND available_copies > 0`, req.BookID)
+	if err != nil || res.RowsAffected() == 0 {
+		httpErr(w, 400, "book not available")
+		return
+	}
+	execJSON(w, 201, `
+		INSERT INTO book_issues (book_id, borrower_code, borrower_name, due_date)
+		VALUES ($1, $2, $3, $4::date)`,
+		req.BookID, req.BorrowerCode, req.BorrowerName, req.DueDate)
+}
+
+func handleReturnBook(w http.ResponseWriter, r *http.Request) {
+	id := pathID(r)
+	var bookID int
+	err := pool.QueryRow(ctx, `
+		UPDATE book_issues
+		SET status = 'Returned',
+		    return_date = CURRENT_DATE,
+		    fine_amount = GREATEST(0, (CURRENT_DATE - due_date) * 5)
+		WHERE id = $1 AND status = 'Issued'
+		RETURNING book_id`, id).Scan(&bookID)
+	if err != nil {
+		httpErr(w, 400, "issue record not found or already returned")
+		return
+	}
+	_, _ = pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies + 1 WHERE id = $1`, bookID)
+	writeJSON(w, 200, map[string]string{"message": "book returned"})
+}
