@@ -125,6 +125,24 @@ func main() {
 	m.HandleFunc("POST /api/attendance/face", staff(handleFaceAttendance))
 	m.HandleFunc("POST /api/attendance/self", auth(handleSelfAttendance, "student"))
 
+	// Exams & Results
+	m.HandleFunc("GET /api/exams", anyUser(handleListExams))
+	m.HandleFunc("POST /api/exams", staff(handleCreateExam))
+	m.HandleFunc("DELETE /api/exams/{id}", staff(handleDeleteExam))
+	m.HandleFunc("GET /api/exams/{id}/results", anyUser(handleGetResults))
+	m.HandleFunc("POST /api/exams/{id}/results", staff(handleSaveResults))
+
+	// Fees
+	m.HandleFunc("GET /api/fees", anyUser(handleListFees))
+	m.HandleFunc("POST /api/fees", admin(handleCreateFee))
+	m.HandleFunc("POST /api/fees/{id}/pay", admin(handlePayFee))
+	m.HandleFunc("DELETE /api/fees/{id}", admin(handleDeleteFee))
+
+	// Notices
+	m.HandleFunc("GET /api/notices", anyUser(handleListNotices))
+	m.HandleFunc("POST /api/notices", staff(handleCreateNotice))
+	m.HandleFunc("DELETE /api/notices/{id}", staff(handleDeleteNotice))
+
 	// Frontend Static Files
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
