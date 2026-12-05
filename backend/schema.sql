@@ -210,3 +210,33 @@ CREATE TABLE IF NOT EXISTS payroll_records (
 	paid_at TIMESTAMPTZ,
 	UNIQUE(employee_id, month_year)
 );
+-- Module 4: Accounts, Meetings & Document Requests
+CREATE TABLE IF NOT EXISTS accounts_ledger (
+	id SERIAL PRIMARY KEY,
+	txn_date DATE NOT NULL DEFAULT CURRENT_DATE,
+	voucher_no TEXT NOT NULL,
+	ledger_tab TEXT NOT NULL DEFAULT 'General Accounts',
+	category TEXT NOT NULL DEFAULT 'General',
+	description TEXT NOT NULL DEFAULT '',
+	txn_type TEXT NOT NULL DEFAULT 'Income',
+	amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+	approved_by TEXT NOT NULL DEFAULT 'Principal',
+	status TEXT NOT NULL DEFAULT 'Cleared'
+);
+CREATE TABLE IF NOT EXISTS meetings (
+	id SERIAL PRIMARY KEY,
+	title TEXT NOT NULL,
+	category TEXT NOT NULL DEFAULT 'Admin & Staff',
+	meeting_date DATE NOT NULL,
+	meeting_time TEXT NOT NULL DEFAULT '10:00',
+	venue TEXT NOT NULL DEFAULT '',
+	agenda TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS document_requests (
+	id SERIAL PRIMARY KEY,
+	student_id INT REFERENCES students(id) ON DELETE CASCADE,
+	doc_type TEXT NOT NULL,
+	reason TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'Pending',
+	requested_at TIMESTAMPTZ DEFAULT now()
+);
