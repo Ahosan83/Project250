@@ -31,3 +31,36 @@ CREATE TABLE IF NOT EXISTS teachers (
 		phone TEXT NOT NULL DEFAULT '',
 		photo TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS students (
+	id SERIAL PRIMARY KEY,
+	user_id INT REFERENCES users(id) ON DELETE
+	SET NULL,
+		name TEXT NOT NULL,
+		roll TEXT NOT NULL,
+		class_id INT REFERENCES classes(id) ON DELETE
+	SET NULL,
+		phone TEXT NOT NULL DEFAULT '',
+		guardian TEXT NOT NULL DEFAULT '',
+		face_descriptor JSONB,
+		dob DATE,
+		father_name TEXT NOT NULL DEFAULT '',
+		mother_name TEXT NOT NULL DEFAULT '',
+		present_address TEXT NOT NULL DEFAULT '',
+		permanent_address TEXT NOT NULL DEFAULT '',
+		blood_group TEXT NOT NULL DEFAULT '',
+		admission_session TEXT NOT NULL DEFAULT '2026'
+);
+ALTER TABLE students
+ADD COLUMN IF NOT EXISTS dob DATE;
+ALTER TABLE students
+ADD COLUMN IF NOT EXISTS father_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE students
+ADD COLUMN IF NOT EXISTS mother_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE students
+ADD COLUMN IF NOT EXISTS present_address TEXT NOT NULL DEFAULT '';
+ALTER TABLE students
+ADD COLUMN IF NOT EXISTS permanent_address TEXT NOT NULL DEFAULT '';
+ALTER TABLE students
+ADD COLUMN IF NOT EXISTS blood_group TEXT NOT NULL DEFAULT '';
+ALTER TABLE students
+ADD COLUMN IF NOT EXISTS admission_session TEXT NOT NULL DEFAULT '2026';
