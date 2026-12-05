@@ -64,3 +64,27 @@ ALTER TABLE students
 ADD COLUMN IF NOT EXISTS blood_group TEXT NOT NULL DEFAULT '';
 ALTER TABLE students
 ADD COLUMN IF NOT EXISTS admission_session TEXT NOT NULL DEFAULT '2026';
+CREATE TABLE IF NOT EXISTS attendances (
+	id SERIAL PRIMARY KEY,
+	student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+	class_id INT REFERENCES classes(id) ON DELETE
+	SET NULL,
+		date DATE NOT NULL,
+		status TEXT NOT NULL DEFAULT 'present',
+		UNIQUE(student_id, date)
+);
+CREATE TABLE IF NOT EXISTS exams (
+	id SERIAL PRIMARY KEY,
+	name TEXT NOT NULL,
+	class_id INT REFERENCES classes(id) ON DELETE CASCADE,
+	subject TEXT NOT NULL,
+	exam_date DATE NOT NULL,
+	total_marks NUMERIC(6, 2) NOT NULL DEFAULT 100
+);
+CREATE TABLE IF NOT EXISTS exam_results (
+	id SERIAL PRIMARY KEY,
+	exam_id INT NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+	student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+	marks NUMERIC(6, 2) NOT NULL,
+	UNIQUE(exam_id, student_id)
+);
