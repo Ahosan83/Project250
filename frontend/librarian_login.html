@@ -149,3 +149,17 @@ margin-top: 8px;
 		<button type="button" class="tab-btn" id="tabLibReg" onclick="switchLibTab('register')">Create Account</button>
 	</div>
 </div>
+
+<!-- SIGN IN -->
+<div id="libLoginSec">
+	<div class="form-group">
+		<label>Librarian Email</label>
+		<input type="email" id="libEmail" placeholder="librarian@school.com">
+	</div>
+	<div class="form-group">
+		<label>Password</label>
+		<input type="password" id="libPw" placeholder="Enter password">
+	</div>
+	<div class="err-text" id="libLoginErr"></div>
+	<button type="button" class="btn-submit" onclick="doLibLogin()">Sign In as Librarian</button>
+</div>
