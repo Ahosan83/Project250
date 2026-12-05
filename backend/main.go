@@ -147,6 +147,9 @@ func main() {
 	m.HandleFunc("GET /api/security/audit-logs", admin(handleListAuditLogs))
 	m.HandleFunc("PUT /api/security/2fa", anyUser(handleToggle2FA))
 	m.HandleFunc("GET /api/security/admins", admin(handleListAdminUsers))
+	m.HandleFunc("POST /api/security/admins", admin(handleCreateAdminUser))
+	m.HandleFunc("PUT /api/security/admins/{id}", admin(handleUpdateAdminUser))
+	m.HandleFunc("DELETE /api/security/admins/{id}", admin(handleDeleteAdminUser))
 
 	// Module 3: HR, Employees & Payroll
 	m.HandleFunc("GET /api/employees", admin(handleListEmployees))
@@ -177,15 +180,8 @@ func main() {
 	m.HandleFunc("POST /api/materials", staff(handleCreateStudyMaterial))
 	m.HandleFunc("GET /api/routines", anyUser(handleListRoutines))
 	m.HandleFunc("POST /api/routines", staff(handleCreateRoutine))
-	// Module 1: Security & Governance
-	m.HandleFunc("GET /api/security/audit-logs", admin(handleListAuditLogs))
-	m.HandleFunc("PUT /api/security/2fa", anyUser(handleToggle2FA))
-	m.HandleFunc("GET /api/security/admins", admin(handleListAdminUsers))
-	m.HandleFunc("POST /api/security/admins", admin(handleCreateAdminUser))
-	m.HandleFunc("PUT /api/security/admins/{id}", admin(handleUpdateAdminUser))
-	m.HandleFunc("DELETE /api/security/admins/{id}", admin(handleDeleteAdminUser))
 
-	// Frontend Static Files
+	// Frontend Static Files (Must be last)
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
 	addr := ":" + env("PORT", "8080")
