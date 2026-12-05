@@ -435,7 +435,11 @@ func handleUpdateDocumentStatus(w http.ResponseWriter, r *http.Request) {
 
 func handleListBooks(w http.ResponseWriter, r *http.Request) {
 	rows, err := pool.Query(ctx, `
-		SELECT id, isbn_code, title, author, category, total_copies, available_copies
+		SELECT id, isbn_code, title, author, category, total_copies, available_copies,
+		       COALESCE(publisher, ''), COALESCE(edition, ''), COALESCE(subject, ''),
+		       COALESCE(target_class, 'All Classes'), COALESCE(shelf_location, ''),
+		       COALESCE(rack_no, ''), COALESCE(cover_image, ''),
+		       COALESCE(damaged_copies, 0), COALESCE(lost_copies, 0)
 		FROM library_books ORDER BY id DESC`)
 	if err != nil {
 		serverErr(w, err)
@@ -445,12 +449,16 @@ func handleListBooks(w http.ResponseWriter, r *http.Request) {
 
 	var list []map[string]any
 	for rows.Next() {
-		var id, total, avail int
-		var isbn, title, author, cat string
-		if err := rows.Scan(&id, &isbn, &title, &author, &cat, &total, &avail); err == nil {
+		var id, total, avail, damaged, lost int
+		var isbn, title, author, cat, pub, ed, subj, tcls, shelf, rack, cover string
+		if err := rows.Scan(&id, &isbn, &title, &author, &cat, &total, &avail,
+			&pub, &ed, &subj, &tcls, &shelf, &rack, &cover, &damaged, &lost); err == nil {
 			list = append(list, map[string]any{
 				"id": id, "isbn_code": isbn, "title": title, "author": author,
 				"category": cat, "total_copies": total, "available_copies": avail,
+				"publisher": pub, "edition": ed, "subject": subj,
+				"target_class": tcls, "shelf_location": shelf, "rack_no": rack,
+				"cover_image": cover, "damaged_copies": damaged, "lost_copies": lost,
 			})
 		}
 	}
@@ -460,13 +468,33 @@ func handleListBooks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, list)
 }
 
+func generateBookCopies(bookID int, startIdx int, count int) {
+	for i := 0; i < count; i++ {
+		seq := startIdx + i
+		accNo := fmt.Sprintf("ACC-%04d-%02d", bookID, seq)
+		barcode := fmt.Sprintf("LIB250-%04d-%02d", bookID, seq)
+		_, _ = pool.Exec(ctx, `
+			INSERT INTO book_copies (book_id, accession_no, barcode, condition_status, status)
+			VALUES ($1, $2, $3, 'Good', 'Available')
+			ON CONFLICT DO NOTHING`, bookID, accNo, barcode)
+	}
+}
+
 func handleCreateBook(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
 	var req struct {
-		IsbnCode    string `json:"isbn_code"`
-		Title       string `json:"title"`
-		Author      string `json:"author"`
-		Category    string `json:"category"`
-		TotalCopies int    `json:"total_copies"`
+		IsbnCode      string `json:"isbn_code"`
+		Title         string `json:"title"`
+		Author        string `json:"author"`
+		Publisher     string `json:"publisher"`
+		Edition       string `json:"edition"`
+		Category      string `json:"category"`
+		Subject       string `json:"subject"`
+		TargetClass   string `json:"target_class"`
+		ShelfLocation string `json:"shelf_location"`
+		RackNo        string `json:"rack_no"`
+		CoverImage    string `json:"cover_image"`
+		TotalCopies   int    `json:"total_copies"`
 	}
 	if err := readJSON(r, &req); err != nil || req.Title == "" {
 		httpErr(w, 400, "invalid book details")
@@ -475,10 +503,155 @@ func handleCreateBook(w http.ResponseWriter, r *http.Request) {
 	if req.TotalCopies < 1 {
 		req.TotalCopies = 1
 	}
-	execJSON(w, 201, `
-		INSERT INTO library_books (isbn_code, title, author, category, total_copies, available_copies)
-		VALUES ($1, $2, $3, $4, $5, $5)`,
-		req.IsbnCode, req.Title, req.Author, req.Category, req.TotalCopies)
+	if req.TargetClass == "" {
+		req.TargetClass = "All Classes"
+	}
+
+	var bookID int
+	err := pool.QueryRow(ctx, `
+		INSERT INTO library_books (
+			isbn_code, title, author, publisher, edition, category, subject,
+			target_class, shelf_location, rack_no, cover_image, total_copies, available_copies
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)
+		RETURNING id`,
+		req.IsbnCode, req.Title, req.Author, req.Publisher, req.Edition, req.Category, req.Subject,
+		req.TargetClass, req.ShelfLocation, req.RackNo, req.CoverImage, req.TotalCopies).Scan(&bookID)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	generateBookCopies(bookID, 1, req.TotalCopies)
+
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO inventory_logs (book_id, action_type, quantity_change, notes, actor_name)
+		VALUES ($1, 'Acquisition', $2, $3, $4)`,
+		bookID, req.TotalCopies, "Added new book: "+req.Title, fmt.Sprintf("%s #%d", c.Role, c.UserID))
+
+	writeJSON(w, 201, map[string]any{"message": "book created", "id": bookID})
+}
+
+func handleUpdateBook(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	if c.Role != "admin" {
+		var canEdit bool
+		_ = pool.QueryRow(ctx, `SELECT librarian_can_edit_books FROM library_settings WHERE id = 1`).Scan(&canEdit)
+		if !canEdit {
+			httpErr(w, 403, "admin has disabled book editing for librarians")
+			return
+		}
+	}
+
+	id := pathID(r)
+	var req struct {
+		IsbnCode      string `json:"isbn_code"`
+		Title         string `json:"title"`
+		Author        string `json:"author"`
+		Publisher     string `json:"publisher"`
+		Edition       string `json:"edition"`
+		Category      string `json:"category"`
+		Subject       string `json:"subject"`
+		TargetClass   string `json:"target_class"`
+		ShelfLocation string `json:"shelf_location"`
+		RackNo        string `json:"rack_no"`
+		CoverImage    string `json:"cover_image"`
+		TotalCopies   int    `json:"total_copies"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Title == "" || req.TotalCopies < 1 {
+		httpErr(w, 400, "valid title and total copies required")
+		return
+	}
+
+	var oldTotal int
+	_ = pool.QueryRow(ctx, `SELECT total_copies FROM library_books WHERE id = $1`, id).Scan(&oldTotal)
+
+	_, err := pool.Exec(ctx, `
+		UPDATE library_books
+		SET isbn_code = $1,
+		    title = $2,
+		    author = $3,
+		    publisher = $4,
+		    edition = $5,
+		    category = $6,
+		    subject = $7,
+		    target_class = $8,
+		    shelf_location = $9,
+		    rack_no = $10,
+		    cover_image = CASE WHEN $11 <> '' THEN $11 ELSE cover_image END,
+		    available_copies = GREATEST(0, available_copies + ($12 - total_copies)),
+		    total_copies = $12
+		WHERE id = $13`,
+		req.IsbnCode, req.Title, req.Author, req.Publisher, req.Edition, req.Category, req.Subject,
+		req.TargetClass, req.ShelfLocation, req.RackNo, req.CoverImage, req.TotalCopies, id)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	if req.TotalCopies > oldTotal {
+		diff := req.TotalCopies - oldTotal
+		generateBookCopies(id, oldTotal+1, diff)
+		_, _ = pool.Exec(ctx, `
+			INSERT INTO inventory_logs (book_id, action_type, quantity_change, notes, actor_name)
+			VALUES ($1, 'Stock Added', $2, 'Added extra physical copies', $3)`,
+			id, diff, fmt.Sprintf("%s #%d", c.Role, c.UserID))
+	}
+
+	writeJSON(w, 200, map[string]string{"message": "book updated"})
+}
+
+func handleDeleteBook(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	if c.Role != "admin" {
+		var canDelete bool
+		_ = pool.QueryRow(ctx, `SELECT librarian_can_delete_books FROM library_settings WHERE id = 1`).Scan(&canDelete)
+		if !canDelete {
+			httpErr(w, 403, "admin has disabled book deletion for librarians")
+			return
+		}
+	}
+	id := pathID(r)
+	_, _ = pool.Exec(ctx, `INSERT INTO audit_logs (actor_name, actor_role, action_taken) VALUES ($1, $2, $3)`,
+		fmt.Sprintf("%s #%d", c.Role, c.UserID), c.Role, fmt.Sprintf("Deleted library book #%d", id))
+	execJSON(w, 200, `DELETE FROM library_books WHERE id = $1`, id)
+}
+
+func handleListBookCopies(w http.ResponseWriter, r *http.Request) {
+	bookID := pathID(r)
+	var total int
+	_ = pool.QueryRow(ctx, `SELECT total_copies FROM library_books WHERE id = $1`, bookID).Scan(&total)
+
+	var existingCount int
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM book_copies WHERE book_id = $1`, bookID).Scan(&existingCount)
+	if existingCount == 0 && total > 0 {
+		generateBookCopies(bookID, 1, total)
+	}
+
+	rows, err := pool.Query(ctx, `
+		SELECT id, book_id, accession_no, barcode, condition_status, status
+		FROM book_copies WHERE book_id = $1 ORDER BY id ASC`, bookID)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, bid int
+		var acc, bar, cond, st string
+		if err := rows.Scan(&id, &bid, &acc, &bar, &cond, &st); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "book_id": bid, "accession_no": acc,
+				"barcode": bar, "condition_status": cond, "status": st,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
 }
 
 func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
@@ -486,7 +659,9 @@ func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
 		SELECT i.id, i.book_id, b.isbn_code, b.title, b.author, i.borrower_code, i.borrower_name,
 		       to_char(i.issue_date, 'YYYY-MM-DD'), to_char(i.due_date, 'YYYY-MM-DD'),
 		       COALESCE(to_char(i.return_date, 'YYYY-MM-DD'), ''),
-		       i.fine_amount, i.status
+		       CASE WHEN i.status = 'Returned' THEN i.fine_amount ELSE GREATEST(0, (CURRENT_DATE - i.due_date) * 5) END,
+		       COALESCE(i.fine_paid, false),
+		       i.status
 		FROM book_issues i
 		JOIN library_books b ON b.id = i.book_id
 		ORDER BY i.id DESC`)
@@ -501,11 +676,12 @@ func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
 		var id, bookID int
 		var isbn, title, author, bcode, bname, idate, ddate, rdate, status string
 		var fine float64
-		if err := rows.Scan(&id, &bookID, &isbn, &title, &author, &bcode, &bname, &idate, &ddate, &rdate, &fine, &status); err == nil {
+		var finePaid bool
+		if err := rows.Scan(&id, &bookID, &isbn, &title, &author, &bcode, &bname, &idate, &ddate, &rdate, &fine, &finePaid, &status); err == nil {
 			list = append(list, map[string]any{
 				"id": id, "book_id": bookID, "isbn_code": isbn, "book_title": title, "author": author,
 				"borrower_code": bcode, "borrower_name": bname, "issue_date": idate, "due_date": ddate,
-				"returned_date": rdate, "fine_amount": fine, "status": status,
+				"returned_date": rdate, "fine_amount": fine, "fine_paid": finePaid, "status": status,
 			})
 		}
 	}
@@ -553,6 +729,15 @@ func handleReturnBook(w http.ResponseWriter, r *http.Request) {
 	}
 	_, _ = pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies + 1 WHERE id = $1`, bookID)
 	writeJSON(w, 200, map[string]string{"message": "book returned"})
+}
+
+func handleCollectBookFine(w http.ResponseWriter, r *http.Request) {
+	id := pathID(r)
+	execJSON(w, 200, `
+		UPDATE book_issues
+		SET fine_paid = TRUE,
+		    fine_amount = CASE WHEN fine_amount > 0 THEN fine_amount ELSE GREATEST(0, (CURRENT_DATE - due_date) * 5) END
+		WHERE id = $1`, id)
 }
 
 // ==================== STUDY MATERIALS, ROUTINES & STUDENT PROFILE ====================
@@ -760,7 +945,6 @@ func handleUpdateLibrarySettings(w http.ResponseWriter, r *http.Request) {
 		req.FinePerDay = 5
 	}
 
-	// Librarian can only adjust basic loan days; Admin controls limits, fines, and permissions
 	if c.Role != "admin" {
 		_, err := pool.Exec(ctx, `
 			UPDATE library_settings
