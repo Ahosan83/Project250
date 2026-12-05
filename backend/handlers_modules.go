@@ -121,3 +121,47 @@ func handleCreateAdminUser(w http.ResponseWriter, r *http.Request) {
 		fmt.Sprintf("Admin #%d", c.UserID), c.Role, "Granted "+req.AdminTier+" access to "+req.Email)
 	writeJSON(w, 201, map[string]string{"message": "admin user created"})
 }
+
+func handleUpdateAdminUser(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	id := pathID(r)
+	var req struct {
+		Name         string   `json:"name"`
+		AdminTier    string   `json:"admin_tier"`
+		TwoFAEnabled bool     `json:"two_fa_enabled"`
+		Permissions  []string `json:"permissions"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Name == "" {
+		httpErr(w, 400, "invalid admin update payload")
+		return
+	}
+	permsBytes, _ := json.Marshal(req.Permissions)
+	_, err := pool.Exec(ctx, `
+		UPDATE users SET name = $1, admin_tier = $2, two_fa_enabled = $3, permissions = $4::jsonb
+		WHERE id = $5 AND role = 'admin'`,
+		req.Name, req.AdminTier, req.TwoFAEnabled, string(permsBytes), id)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	_, _ = pool.Exec(ctx, `INSERT INTO audit_logs (actor_name, actor_role, action_taken) VALUES ($1, $2, $3)`,
+		fmt.Sprintf("Admin #%d", c.UserID), c.Role, fmt.Sprintf("Updated permissions for admin #%d (%s)", id, req.AdminTier))
+	writeJSON(w, 200, map[string]string{"message": "admin permissions updated"})
+}
+
+func handleDeleteAdminUser(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	id := pathID(r)
+	if id == c.UserID {
+		httpErr(w, 400, "you cannot revoke your own active admin account")
+		return
+	}
+	_, err := pool.Exec(ctx, `DELETE FROM users WHERE id = $1 AND role = 'admin'`, id)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	_, _ = pool.Exec(ctx, `INSERT INTO audit_logs (actor_name, actor_role, action_taken) VALUES ($1, $2, $3)`,
+		fmt.Sprintf("Admin #%d", c.UserID), c.Role, fmt.Sprintf("Revoked admin access for user #%d", id))
+	writeJSON(w, 200, map[string]string{"message": "admin access revoked"})
+}
