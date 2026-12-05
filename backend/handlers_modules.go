@@ -554,3 +554,63 @@ func handleReturnBook(w http.ResponseWriter, r *http.Request) {
 	_, _ = pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies + 1 WHERE id = $1`, bookID)
 	writeJSON(w, 200, map[string]string{"message": "book returned"})
 }
+
+// ==================== STUDY MATERIALS, ROUTINES & STUDENT PROFILE ====================
+
+func handleListStudyMaterials(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT m.id, COALESCE(c.name, 'All Classes'), COALESCE(m.subject, ''), COALESCE(m.title, ''),
+		       COALESCE(m.material_type, 'Class Note'), COALESCE(m.file_url, ''),
+		       to_char(m.created_at, 'YYYY-MM-DD')
+		FROM study_materials m
+		LEFT JOIN classes c ON c.id = m.class_id
+		ORDER BY m.id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id int
+		var cls, subj, title, mtype, furl, dt string
+		if err := rows.Scan(&id, &cls, &subj, &title, &mtype, &furl, &dt); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "class_name": cls, "subject": subj, "title": title,
+				"material_type": mtype, "file_url": furl, "created_at": dt,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateStudyMaterial(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	var req struct {
+		ClassID      int    `json:"class_id"`
+		Subject      string `json:"subject"`
+		Title        string `json:"title"`
+		MaterialType string `json:"material_type"`
+		FileURL      string `json:"file_url"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Title == "" {
+		httpErr(w, 400, "title and subject required")
+		return
+	}
+	if req.MaterialType == "" {
+		req.MaterialType = "Class Note"
+	}
+	var teacherID *int
+	var tid int
+	if err := pool.QueryRow(ctx, `SELECT id FROM teachers WHERE user_id = $1 LIMIT 1`, c.UserID).Scan(&tid); err == nil {
+		teacherID = &tid
+	}
+	execJSON(w, 201, `
+		INSERT INTO study_materials (teacher_id, class_id, subject, title, material_type, file_url)
+		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6)`,
+		teacherID, req.ClassID, req.Subject, req.Title, req.MaterialType, req.FileURL)
+}
