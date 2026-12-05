@@ -172,6 +172,8 @@ func main() {
 	m.HandleFunc("GET /api/library/issues", anyUser(handleListBookIssues))
 	m.HandleFunc("POST /api/library/issue", librarianOrAdmin(handleIssueBook))
 	m.HandleFunc("POST /api/library/return/{id}", librarianOrAdmin(handleReturnBook))
+	m.HandleFunc("GET /api/library/settings", anyUser(handleGetLibrarySettings))
+	m.HandleFunc("PUT /api/library/settings", librarianOrAdmin(handleUpdateLibrarySettings))
 
 	// Study Materials & Class Routines
 	m.HandleFunc("GET /api/study-materials", anyUser(handleListStudyMaterials))
