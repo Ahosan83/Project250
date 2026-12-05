@@ -240,3 +240,36 @@ CREATE TABLE IF NOT EXISTS document_requests (
 	status TEXT NOT NULL DEFAULT 'Pending',
 	requested_at TIMESTAMPTZ DEFAULT now()
 );
+-- Module 6: Library Inventory & Circulation
+CREATE TABLE IF NOT EXISTS library_books (
+	id SERIAL PRIMARY KEY,
+	isbn_code TEXT NOT NULL,
+	title TEXT NOT NULL,
+	author TEXT NOT NULL DEFAULT '',
+	category TEXT NOT NULL DEFAULT 'General',
+	total_copies INT NOT NULL DEFAULT 1,
+	available_copies INT NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS book_issues (
+	id SERIAL PRIMARY KEY,
+	book_id INT NOT NULL REFERENCES library_books(id) ON DELETE CASCADE,
+	borrower_code TEXT NOT NULL,
+	borrower_name TEXT NOT NULL,
+	issue_date DATE NOT NULL DEFAULT CURRENT_DATE,
+	due_date DATE NOT NULL,
+	return_date DATE,
+	fine_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'Issued'
+);
+-- Study Materials
+CREATE TABLE IF NOT EXISTS study_materials (
+	id SERIAL PRIMARY KEY,
+	teacher_id INT REFERENCES teachers(id) ON DELETE
+	SET NULL,
+		class_id INT REFERENCES classes(id) ON DELETE CASCADE,
+		subject TEXT NOT NULL DEFAULT '',
+		title TEXT NOT NULL,
+		material_type TEXT NOT NULL DEFAULT 'Class Note',
+		file_url TEXT NOT NULL DEFAULT '',
+		created_at TIMESTAMPTZ DEFAULT now()
+);
