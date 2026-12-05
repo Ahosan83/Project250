@@ -699,3 +699,99 @@ func handleStudentProfile(w http.ResponseWriter, r *http.Request) {
 		"class_name": cname, "section": sec, "class_group": grp,
 	})
 }
+
+// ==================== LIBRARY SETTINGS & ROLE PERMISSIONS ====================
+
+func handleGetLibrarySettings(w http.ResponseWriter, r *http.Request) {
+	var s struct {
+		StudentBorrowLimit      int     `json:"student_borrow_limit"`
+		TeacherBorrowLimit      int     `json:"teacher_borrow_limit"`
+		StudentLoanDays         int     `json:"student_loan_days"`
+		TeacherLoanDays         int     `json:"teacher_loan_days"`
+		FinePerDay              float64 `json:"fine_per_day"`
+		MaxRenewals             int     `json:"max_renewals"`
+		LibrarianCanEditBooks   bool    `json:"librarian_can_edit_books"`
+		LibrarianCanDeleteBooks bool    `json:"librarian_can_delete_books"`
+		LibrarianCanWaiveFine   bool    `json:"librarian_can_waive_fine"`
+	}
+	err := pool.QueryRow(ctx, `
+		SELECT student_borrow_limit, teacher_borrow_limit, student_loan_days, teacher_loan_days,
+		       fine_per_day::float8, max_renewals, librarian_can_edit_books, librarian_can_delete_books, librarian_can_waive_fine
+		FROM library_settings WHERE id = 1`).
+		Scan(&s.StudentBorrowLimit, &s.TeacherBorrowLimit, &s.StudentLoanDays, &s.TeacherLoanDays,
+			&s.FinePerDay, &s.MaxRenewals, &s.LibrarianCanEditBooks, &s.LibrarianCanDeleteBooks, &s.LibrarianCanWaiveFine)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	writeJSON(w, 200, s)
+}
+
+func handleUpdateLibrarySettings(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	var req struct {
+		StudentBorrowLimit      int     `json:"student_borrow_limit"`
+		TeacherBorrowLimit      int     `json:"teacher_borrow_limit"`
+		StudentLoanDays         int     `json:"student_loan_days"`
+		TeacherLoanDays         int     `json:"teacher_loan_days"`
+		FinePerDay              float64 `json:"fine_per_day"`
+		MaxRenewals             int     `json:"max_renewals"`
+		LibrarianCanEditBooks   bool    `json:"librarian_can_edit_books"`
+		LibrarianCanDeleteBooks bool    `json:"librarian_can_delete_books"`
+		LibrarianCanWaiveFine   bool    `json:"librarian_can_waive_fine"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		httpErr(w, 400, "invalid settings payload")
+		return
+	}
+	if req.StudentBorrowLimit < 1 {
+		req.StudentBorrowLimit = 3
+	}
+	if req.TeacherBorrowLimit < 1 {
+		req.TeacherBorrowLimit = 6
+	}
+	if req.StudentLoanDays < 1 {
+		req.StudentLoanDays = 14
+	}
+	if req.TeacherLoanDays < 1 {
+		req.TeacherLoanDays = 30
+	}
+	if req.FinePerDay < 0 {
+		req.FinePerDay = 5
+	}
+
+	// Librarian can only adjust basic loan days; Admin controls limits, fines, and permissions
+	if c.Role != "admin" {
+		_, err := pool.Exec(ctx, `
+			UPDATE library_settings
+			SET student_loan_days = $1, teacher_loan_days = $2, updated_at = now()
+			WHERE id = 1`,
+			req.StudentLoanDays, req.TeacherLoanDays)
+		if err != nil {
+			serverErr(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]string{"message": "loan duration settings updated"})
+		return
+	}
+
+	_, err := pool.Exec(ctx, `
+		UPDATE library_settings
+		SET student_borrow_limit = $1, teacher_borrow_limit = $2,
+		    student_loan_days = $3, teacher_loan_days = $4,
+		    fine_per_day = $5, max_renewals = $6,
+		    librarian_can_edit_books = $7, librarian_can_delete_books = $8,
+		    librarian_can_waive_fine = $9, updated_at = now()
+		WHERE id = 1`,
+		req.StudentBorrowLimit, req.TeacherBorrowLimit, req.StudentLoanDays, req.TeacherLoanDays,
+		req.FinePerDay, req.MaxRenewals, req.LibrarianCanEditBooks, req.LibrarianCanDeleteBooks, req.LibrarianCanWaiveFine)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	_, _ = pool.Exec(ctx, `INSERT INTO audit_logs (actor_name, actor_role, action_taken) VALUES ($1, $2, $3)`,
+		fmt.Sprintf("Admin #%d", c.UserID), c.Role, "Updated library borrowing rules & librarian permissions")
+
+	writeJSON(w, 200, map[string]string{"message": "library settings updated"})
+}
