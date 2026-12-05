@@ -163,3 +163,25 @@ margin-top: 8px;
 	<div class="err-text" id="libLoginErr"></div>
 	<button type="button" class="btn-submit" onclick="doLibLogin()">Sign In as Librarian</button>
 </div>
+
+<!-- CREATE ACCOUNT -->
+<div id="libRegSec" style="display: none;">
+	<div class="form-group">
+		<label>Full Name</label>
+		<input type="text" id="libRegName" placeholder="e.g. Sarah Jenkins">
+	</div>
+	<div class="form-group">
+		<label>Email Address</label>
+		<input type="email" id="libRegEmail" placeholder="e.g. librarian@school.com">
+	</div>
+	<div class="form-group">
+		<label>Password (min 6 characters)</label>
+		<input type="password" id="libRegPw" placeholder="Create password">
+	</div>
+	<div class="form-group">
+		<label>Phone Number</label>
+		<input type="tel" id="libRegPhone" placeholder="e.g. +8801700000000">
+	</div>
+	<div class="err-text" id="libRegErr"></div>
+	<button type="button" class="btn-submit" onclick="doLibRegister()">Create Librarian Account</button>
+</div>
