@@ -6,11 +6,12 @@ CREATE TABLE IF NOT EXISTS users (
 	password_hash TEXT NOT NULL,
 	role TEXT NOT NULL DEFAULT 'student',
 	photo TEXT NOT NULL DEFAULT '',
-	admin_tier TEXT NOT NULL DEFAULT 'office_admin',
-	two_fa_enabled BOOLEAN NOT NULL DEFAULT FALSE
+	admin_tier TEXT NOT NULL DEFAULT 'Office Admin',
+	two_fa_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+	permissions JSONB NOT NULL DEFAULT '[]'::jsonb
 );
 ALTER TABLE users
-ADD COLUMN IF NOT EXISTS admin_tier TEXT NOT NULL DEFAULT 'office_admin';
+ADD COLUMN IF NOT EXISTS admin_tier TEXT NOT NULL DEFAULT 'Office Admin';
 ALTER TABLE users
 ADD COLUMN IF NOT EXISTS two_fa_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE users
@@ -161,9 +162,7 @@ CREATE TABLE IF NOT EXISTS lesson_plans (
 	subject TEXT NOT NULL,
 	chapter_title TEXT NOT NULL,
 	topic_details TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'planned' CHECK (
-		status IN ('planned', 'in_progress', 'completed')
-	),
+	status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'completed')),
 	planned_date DATE NOT NULL
 );
 CREATE TABLE IF NOT EXISTS leave_requests (
