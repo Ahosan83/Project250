@@ -143,6 +143,17 @@ func main() {
 	m.HandleFunc("POST /api/notices", staff(handleCreateNotice))
 	m.HandleFunc("DELETE /api/notices/{id}", staff(handleDeleteNotice))
 
+	// Module 1: Security & Governance
+	m.HandleFunc("GET /api/security/audit-logs", admin(handleListAuditLogs))
+	m.HandleFunc("PUT /api/security/2fa", anyUser(handleToggle2FA))
+	m.HandleFunc("GET /api/security/admins", admin(handleListAdminUsers))
+
+	// Module 3: HR, Employees & Payroll
+	m.HandleFunc("GET /api/employees", admin(handleListEmployees))
+	m.HandleFunc("POST /api/employees", admin(handleCreateEmployee))
+	m.HandleFunc("GET /api/payroll", admin(handleListPayroll))
+	m.HandleFunc("POST /api/payroll/pay", admin(handleMarkPayrollPaid))
+
 	// Frontend Static Files
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
