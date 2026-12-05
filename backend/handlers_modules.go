@@ -165,3 +165,56 @@ func handleDeleteAdminUser(w http.ResponseWriter, r *http.Request) {
 		fmt.Sprintf("Admin #%d", c.UserID), c.Role, fmt.Sprintf("Revoked admin access for user #%d", id))
 	writeJSON(w, 200, map[string]string{"message": "admin access revoked"})
 }
+
+// ==================== MODULE 3: EMPLOYEES, SECURITY & PAYROLL ====================
+
+func handleListEmployees(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT id, employee_code, name, designation, category, duty_post, shift_timing, phone,
+		       to_char(joining_date, 'YYYY-MM-DD'), basic_salary, status
+		FROM employees ORDER BY id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id int
+		var code, name, desig, cat, post, shift, phone, jdate, status string
+		var sal float64
+		if err := rows.Scan(&id, &code, &name, &desig, &cat, &post, &shift, &phone, &jdate, &sal, &status); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "employee_code": code, "name": name, "designation": desig,
+				"category": cat, "duty_post": post, "shift_timing": shift,
+				"phone": phone, "joining_date": jdate, "basic_salary": sal, "status": status,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateEmployee(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		EmployeeCode string  `json:"employee_code"`
+		Name         string  `json:"name"`
+		Designation  string  `json:"designation"`
+		Category     string  `json:"category"`
+		DutyPost     string  `json:"duty_post"`
+		ShiftTiming  string  `json:"shift_timing"`
+		Phone        string  `json:"phone"`
+		BasicSalary  float64 `json:"basic_salary"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Name == "" {
+		httpErr(w, 400, "invalid employee data")
+		return
+	}
+	execJSON(w, 201, `
+		INSERT INTO employees (employee_code, name, designation, category, duty_post, shift_timing, phone, basic_salary)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		req.EmployeeCode, req.Name, req.Designation, req.Category, req.DutyPost, req.ShiftTiming, req.Phone, req.BasicSalary)
+}
