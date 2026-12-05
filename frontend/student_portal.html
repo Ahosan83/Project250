@@ -662,6 +662,8 @@
 
 		let state = {
 			attendance: [],
+			routines: [],
+			materials: [],
 			exams: [],
 			examResults: [],
 			fees: [],
@@ -673,6 +675,8 @@
 
 		let spErrors = {
 			attendance: '',
+			routines: '',
+			materials: '',
 			exams: '',
 			fees: '',
 			documents: '',
@@ -801,12 +805,33 @@
 				const me = await api('/me');
 				if (me && me.id) {
 					currentUser = { ...currentUser, ...me };
-					const token = Auth.token();
-					if (token) Auth.set(token, currentUser);
 				}
-			} catch (err) {
-				// Fallback to Auth.user()
-			}
+			} catch (err) { }
+
+			try {
+				const sp = await api('/student/profile');
+				if (sp && typeof sp === 'object') {
+					currentUser = {
+						...currentUser,
+						name: sp.name || currentUser.name,
+						roll: sp.roll || currentUser.roll,
+						phone: sp.phone || currentUser.phone,
+						dob: sp.dob || currentUser.dob,
+						father_name: sp.father_name || currentUser.father_name,
+						mother_name: sp.mother_name || currentUser.mother_name,
+						present_address: sp.present_address || currentUser.present_address,
+						permanent_address: sp.permanent_address || currentUser.permanent_address,
+						blood_group: sp.blood_group || currentUser.blood_group,
+						session: sp.admission_session || currentUser.session,
+						class_name: sp.class_name || currentUser.class_name,
+						section: sp.section || currentUser.section,
+						group: sp.class_group || currentUser.group
+					};
+				}
+			} catch (err) { }
+
+			const token = Auth.token();
+			if (token) Auth.set(token, currentUser);
 			hydrateIdentity();
 		}
 
@@ -835,8 +860,29 @@
 			sel.innerHTML = '<option value="all">All Recorded Months</option>' + months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
 		}
 
+		async function loadRoutinesAndMaterials() {
+			spErrors.routines = '';
+			spErrors.materials = '';
+			const [rRes, mRes] = await Promise.allSettled([api('/routines'), api('/study-materials')]);
+			if (rRes.status === 'fulfilled') {
+				state.routines = Array.isArray(rRes.value) ? rRes.value : [];
+			} else {
+				state.routines = [];
+				spErrors.routines = rRes.reason ? rRes.reason.message : 'Unable to load class routine.';
+			}
+			if (mRes.status === 'fulfilled') {
+				state.materials = Array.isArray(mRes.value) ? mRes.value : [];
+			} else {
+				state.materials = [];
+				spErrors.materials = mRes.reason ? mRes.reason.message : 'Unable to load study materials.';
+			}
+			renderRoutine();
+			renderStudentMaterials();
+		}
+
 		async function loadExamsAndResults() {
 			spErrors.exams = '';
+			const stu = getStudentIdentity();
 			try {
 				const exams = await api('/exams');
 				state.exams = Array.isArray(exams) ? exams : [];
@@ -854,6 +900,7 @@
 					if (res.status === 'fulfilled' && Array.isArray(res.value)) {
 						const exam = state.exams[idx];
 						res.value.forEach(item => {
+							if (stu.rawStudentId && Number(item.student_id) !== stu.rawStudentId) return;
 							if (Number(item.marks) >= 0) {
 								rows.push({
 									examName: exam.name || 'Exam',
@@ -985,22 +1032,90 @@
 				const cls = st === 'present' ? 'approved' : (st === 'late' ? 'pending' : 'rejected');
 				const label = st.charAt(0).toUpperCase() + st.slice(1);
 				return `<tr>
-					<td class="acad-mono">${esc(String(r.date || '—').slice(0, 10))}</td>
-					<td>${esc(getWeekdayName(r.date))}</td>
-					<td><span class="acc-status-badge ${cls}">${esc(label)}</span></td>
-					<td>Class Teacher</td>
-					<td>—</td>
-				</tr>`;
+						<td class="acad-mono">${esc(String(r.date || '—').slice(0, 10))}</td>
+						<td>${esc(getWeekdayName(r.date))}</td>
+						<td><span class="acc-status-badge ${cls}">${esc(label)}</span></td>
+						<td>Class Teacher</td>
+						<td>—</td>
+					</tr>`;
 			}).join('');
 		}
 
 		/* ================= CLASS ROUTINE & STUDY MATERIALS ================= */
 		function renderRoutine() {
-			$('spRoutineBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">Class routine will appear here once published by your class teacher.</td></tr>';
+			const tbody = $('spRoutineBody');
+			if (spErrors.routines) {
+				tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.routines)}</td></tr>`;
+				return;
+			}
+
+			const stu = getStudentIdentity();
+			const dayFilter = $('routineDayFilter').value;
+			const dayOrder = { Sunday: 1, Monday: 2, Tuesday: 3, Wednesday: 4, Thursday: 5, Friday: 6, Saturday: 7 };
+
+			const rows = state.routines
+				.filter(r => {
+					if (stu.className && stu.className !== '—' && stu.className !== 'Unassigned' && r.class_name) {
+						if (r.class_name.toLowerCase() !== stu.className.toLowerCase()) return false;
+					}
+					if (stu.section && r.section) {
+						if (r.section.toLowerCase() !== stu.section.toLowerCase()) return false;
+					}
+					if (dayFilter !== 'all' && r.day_of_week !== dayFilter) return false;
+					return true;
+				})
+				.sort((a, b) => (dayOrder[a.day_of_week] || 9) - (dayOrder[b.day_of_week] || 9));
+
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No class routine entries found for your class yet.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(r => `
+					<tr>
+						<td><strong>${esc(r.day_of_week || '—')}</strong></td>
+						<td class="acad-mono">${esc(r.start_time || '—')}${r.end_time ? ' – ' + esc(r.end_time) : ''}</td>
+						<td><strong>${esc(r.subject || '—')}</strong></td>
+						<td>${esc(r.teacher_name || 'Subject Teacher')}</td>
+						<td>${esc(r.room_no || '—')}</td>
+					</tr>`).join('');
 		}
 
 		function renderStudentMaterials() {
-			$('spMaterialsBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No study materials published for your class yet.</td></tr>';
+			const tbody = $('spMaterialsBody');
+			if (spErrors.materials) {
+				tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;padding:24px;">${esc(spErrors.materials)}</td></tr>`;
+				return;
+			}
+
+			const stu = getStudentIdentity();
+			const subFilter = $('spMatSubjectFilter').value;
+
+			const rows = state.materials.filter(m => {
+				if (stu.className && stu.className !== '—' && stu.className !== 'Unassigned' && m.class_name && m.class_name !== 'All Classes') {
+					if (!m.class_name.toLowerCase().includes(stu.className.toLowerCase())) return false;
+				}
+				if (subFilter !== 'all' && (m.subject || '').toLowerCase() !== subFilter.toLowerCase()) return false;
+				return true;
+			});
+
+			if (!rows.length) {
+				tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No study materials published for your class yet.</td></tr>';
+				return;
+			}
+
+			tbody.innerHTML = rows.map(m => {
+				const actionBtn = m.file_url
+					? `<a href="${esc(m.file_url)}" target="_blank" rel="noopener" class="acad-btn-outline" style="text-decoration:none;display:inline-block;">Open Material</a>`
+					: `<span style="font-size:12px;color:#64748b;">Shared in Class</span>`;
+				return `<tr>
+						<td><strong>${esc(m.title || 'Material')}</strong></td>
+						<td><span class="acc-cert-type">${esc(m.material_type || 'Class Note')}</span></td>
+						<td>${esc(m.subject || 'General')}</td>
+						<td class="acad-mono">${esc(String(m.created_at || '—').slice(0, 10))}</td>
+						<td>${actionBtn}</td>
+					</tr>`;
+			}).join('');
 		}
 
 		/* ================= EXAMS & RESULTS ================= */
@@ -1023,13 +1138,13 @@
 				schedBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:24px;">No upcoming exams scheduled for your class yet.</td></tr>';
 			} else {
 				schedBody.innerHTML = state.exams.map(e => `
-					<tr>
-						<td class="acad-mono"><strong>${esc(String(e.date || '—').slice(0, 10))}</strong></td>
-						<td><strong>${esc(e.name || 'Exam')}</strong></td>
-						<td><strong>${esc(e.subject || '—')}</strong></td>
-						<td>${esc(e.class_name || '—')}</td>
-						<td class="hr-num acad-mono">${Number(e.total_marks || 100)}</td>
-					</tr>`).join('');
+						<tr>
+							<td class="acad-mono"><strong>${esc(String(e.date || '—').slice(0, 10))}</strong></td>
+							<td><strong>${esc(e.name || 'Exam')}</strong></td>
+							<td><strong>${esc(e.subject || '—')}</strong></td>
+							<td>${esc(e.class_name || '—')}</td>
+							<td class="hr-num acad-mono">${Number(e.total_marks || 100)}</td>
+						</tr>`).join('');
 			}
 
 			const msBody = $('spMarksheetBody');
@@ -1055,14 +1170,14 @@
 				sumGpa += gpa;
 				if (grade === 'F') anyFail = true;
 				return `<tr>
-					<td><strong>${esc(r.examName)}</strong></td>
-					<td><strong>${esc(r.subject)}</strong></td>
-					<td class="acad-mono">${esc(r.date)}</td>
-					<td class="hr-num">${r.totalMarks}</td>
-					<td class="hr-num"><strong>${r.obtained}</strong></td>
-					<td><span class="tp-grade-pill${grade === 'F' ? ' fail' : ''}">${grade}</span></td>
-					<td class="hr-num"><strong>${gpa.toFixed(2)}</strong></td>
-				</tr>`;
+						<td><strong>${esc(r.examName)}</strong></td>
+						<td><strong>${esc(r.subject)}</strong></td>
+						<td class="acad-mono">${esc(r.date)}</td>
+						<td class="hr-num">${r.totalMarks}</td>
+						<td class="hr-num"><strong>${r.obtained}</strong></td>
+						<td><span class="tp-grade-pill${grade === 'F' ? ' fail' : ''}">${grade}</span></td>
+						<td class="hr-num"><strong>${gpa.toFixed(2)}</strong></td>
+					</tr>`;
 			}).join('');
 
 			const avgGpa = anyFail ? 0 : (sumGpa / state.examResults.length);
@@ -1081,32 +1196,32 @@
 				: '<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px;">No exams scheduled yet.</td></tr>';
 
 			const html = `
-				<div id="printableAdmitCard" class="sp-doc-box">
-					<div class="sp-doc-head">
-						<div>
-							<h3>Project250 School &amp; College &mdash; ADMIT CARD</h3>
-							<small>Academic Session ${esc(stu.session)} &middot; Official Hall Entry Permit</small>
+					<div id="printableAdmitCard" class="sp-doc-box">
+						<div class="sp-doc-head">
+							<div>
+								<h3>Project250 School &amp; College &mdash; ADMIT CARD</h3>
+								<small>Academic Session ${esc(stu.session)} &middot; Official Hall Entry Permit</small>
+							</div>
+							<span class="sp-session-tag">Roll: ${esc(stu.roll)}</span>
 						</div>
-						<span class="sp-session-tag">Roll: ${esc(stu.roll)}</span>
+						<div class="tp-readonly-meta">
+							<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
+							<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
+							<div><span>Class &amp; Section</span><strong>${esc(stu.className)}${stu.section ? ' · Section ' + esc(stu.section) : ''}</strong></div>
+							<div><span>Group &amp; Session</span><strong>${esc(stu.group)} &middot; ${esc(stu.session)}</strong></div>
+						</div>
+						<table class="acad-table" style="margin-bottom:14px;">
+							<thead><tr><th>Date</th><th>Exam</th><th>Subject</th><th class="hr-num-head">Total Marks</th></tr></thead>
+							<tbody>${rowsHtml}</tbody>
+						</table>
+						<div class="acc-cert-sign">
+							<div><strong>Exam Controller</strong><br>Project250 School &amp; College</div>
+							<div style="text-align:right;"><strong>Principal</strong><br>Authorized Signatory</div>
+						</div>
 					</div>
-					<div class="tp-readonly-meta">
-						<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
-						<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
-						<div><span>Class &amp; Section</span><strong>${esc(stu.className)}${stu.section ? ' · Section ' + esc(stu.section) : ''}</strong></div>
-						<div><span>Group &amp; Session</span><strong>${esc(stu.group)} &middot; ${esc(stu.session)}</strong></div>
-					</div>
-					<table class="acad-table" style="margin-bottom:14px;">
-						<thead><tr><th>Date</th><th>Exam</th><th>Subject</th><th class="hr-num-head">Total Marks</th></tr></thead>
-						<tbody>${rowsHtml}</tbody>
-					</table>
-					<div class="acc-cert-sign">
-						<div><strong>Exam Controller</strong><br>Project250 School &amp; College</div>
-						<div style="text-align:right;"><strong>Principal</strong><br>Authorized Signatory</div>
-					</div>
-				</div>
-				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
-					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Admit Card</button>
-				</div>`;
+					<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
+						<button type="button" class="acad-btn-forest" onclick="window.print()">Print Admit Card</button>
+					</div>`;
 
 			openModal('Examination Admit Card Preview', html, null);
 			const m = $('modal');
@@ -1146,15 +1261,15 @@
 					? `<button type="button" class="acad-btn-outline" onclick="openFeeReceipt(${Number(f.id)})">View Receipt</button>`
 					: `<span style="font-size:12px;color:#64748b;">Unpaid</span>`;
 				return `<tr>
-					<td class="acad-mono"><strong>${esc(f.inv)}</strong></td>
-					<td class="acad-mono">${esc(f.dueDate)}</td>
-					<td>${esc(f.desc)}</td>
-					<td class="hr-num">${fmtMoney(f.total)}</td>
-					<td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td>
-					<td class="hr-num ${rem > 0 ? 'acc-amt-expense' : ''}">${fmtMoney(rem)}</td>
-					<td><span class="acc-status-badge ${badgeCls}">${esc(f.status)}</span></td>
-					<td>${btn}</td>
-				</tr>`;
+						<td class="acad-mono"><strong>${esc(f.inv)}</strong></td>
+						<td class="acad-mono">${esc(f.dueDate)}</td>
+						<td>${esc(f.desc)}</td>
+						<td class="hr-num">${fmtMoney(f.total)}</td>
+						<td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td>
+						<td class="hr-num ${rem > 0 ? 'acc-amt-expense' : ''}">${fmtMoney(rem)}</td>
+						<td><span class="acc-status-badge ${badgeCls}">${esc(f.status)}</span></td>
+						<td>${btn}</td>
+					</tr>`;
 			}).join('');
 		}
 
@@ -1163,38 +1278,38 @@
 			if (!f) return;
 			const stu = getStudentIdentity();
 			const html = `
-				<div id="printableFeeReceipt" class="hr-payslip">
-					<div class="hr-payslip-head">
-						<div>
-							<h4>Project250 School &amp; College</h4>
-							<small>Official Tuition Fee Payment Receipt &middot; ${esc(f.inv)}</small>
+					<div id="printableFeeReceipt" class="hr-payslip">
+						<div class="hr-payslip-head">
+							<div>
+								<h4>Project250 School &amp; College</h4>
+								<small>Official Tuition Fee Payment Receipt &middot; ${esc(f.inv)}</small>
+							</div>
+							<span class="acc-status-badge ${f.status === 'Paid' ? 'approved' : 'pending'}">${esc(f.status)}</span>
 						</div>
-						<span class="acc-status-badge ${f.status === 'Paid' ? 'approved' : 'pending'}">${esc(f.status)}</span>
+						<div class="hr-payslip-body">
+							<div class="hr-payslip-meta">
+								<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
+								<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
+								<div><span>Invoice No</span><strong class="acad-mono">${esc(f.inv)}</strong></div>
+								<div><span>Due Date</span><strong class="acad-mono">${esc(f.dueDate)}</strong></div>
+							</div>
+							<table class="hr-payslip-table">
+								<thead><tr><th>Fee Particulars</th><th style="text-align:right;">Amount</th></tr></thead>
+								<tbody>
+									<tr><td>${esc(f.desc)}</td><td class="hr-num">${fmtMoney(f.total)}</td></tr>
+									<tr><td>Amount Paid</td><td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td></tr>
+									<tr><td>Remaining Balance</td><td class="hr-num">${fmtMoney(Math.max(0, f.total - f.paid))}</td></tr>
+								</tbody>
+							</table>
+							<div class="hr-payslip-net">
+								<span>Verified Payment Received</span>
+								<span>${fmtMoney(f.paid)}</span>
+							</div>
+						</div>
 					</div>
-					<div class="hr-payslip-body">
-						<div class="hr-payslip-meta">
-							<div><span>Student Name</span><strong>${esc(stu.name)}</strong></div>
-							<div><span>Student ID</span><strong class="acad-mono">${esc(stu.studentId)}</strong></div>
-							<div><span>Invoice No</span><strong class="acad-mono">${esc(f.inv)}</strong></div>
-							<div><span>Due Date</span><strong class="acad-mono">${esc(f.dueDate)}</strong></div>
-						</div>
-						<table class="hr-payslip-table">
-							<thead><tr><th>Fee Particulars</th><th style="text-align:right;">Amount</th></tr></thead>
-							<tbody>
-								<tr><td>${esc(f.desc)}</td><td class="hr-num">${fmtMoney(f.total)}</td></tr>
-								<tr><td>Amount Paid</td><td class="hr-num acc-amt-income">${fmtMoney(f.paid)}</td></tr>
-								<tr><td>Remaining Balance</td><td class="hr-num">${fmtMoney(Math.max(0, f.total - f.paid))}</td></tr>
-							</tbody>
-						</table>
-						<div class="hr-payslip-net">
-							<span>Verified Payment Received</span>
-							<span>${fmtMoney(f.paid)}</span>
-						</div>
-					</div>
-				</div>
-				<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
-					<button type="button" class="acad-btn-forest" onclick="window.print()">Print Receipt</button>
-				</div>`;
+					<div class="sec-btn-row" style="margin-top:14px;justify-content:flex-end;">
+						<button type="button" class="acad-btn-forest" onclick="window.print()">Print Receipt</button>
+					</div>`;
 			openModal(`Fee Receipt — ${f.inv}`, html, null);
 			const m = $('modal');
 			if (m) m.classList.add('acad-modal-wide');
@@ -1233,12 +1348,12 @@
 			tbody.innerHTML = state.docRequests.map(d => {
 				const cls = (d.status || 'pending').toLowerCase();
 				return `<tr>
-					<td class="acad-mono"><strong>${esc(d.id)}</strong></td>
-					<td><span class="acc-cert-type">${esc(d.type)}</span></td>
-					<td class="acad-mono">${esc(d.appliedDate)}</td>
-					<td>${esc(d.reason)}</td>
-					<td><span class="acc-status-badge ${cls}">${esc(d.status)}</span></td>
-				</tr>`;
+						<td class="acad-mono"><strong>${esc(d.id)}</strong></td>
+						<td><span class="acc-cert-type">${esc(d.type)}</span></td>
+						<td class="acad-mono">${esc(d.appliedDate)}</td>
+						<td>${esc(d.reason)}</td>
+						<td><span class="acc-status-badge ${cls}">${esc(d.status)}</span></td>
+					</tr>`;
 			}).join('');
 		}
 
@@ -1271,13 +1386,13 @@
 					badge = '<span class="acc-status-badge approved">Active &middot; On Time</span>';
 				}
 				return `<tr>
-					<td class="acad-mono"><strong>${esc(b.bookId)}</strong></td>
-					<td><strong>${esc(b.title)}</strong></td>
-					<td>${esc(b.author)}</td>
-					<td class="acad-mono">${esc(b.issueDate)}</td>
-					<td class="acad-mono">${esc(b.dueDate)}</td>
-					<td>${badge}</td>
-				</tr>`;
+						<td class="acad-mono"><strong>${esc(b.bookId)}</strong></td>
+						<td><strong>${esc(b.title)}</strong></td>
+						<td>${esc(b.author)}</td>
+						<td class="acad-mono">${esc(b.issueDate)}</td>
+						<td class="acad-mono">${esc(b.dueDate)}</td>
+						<td>${badge}</td>
+					</tr>`;
 			}).join('');
 		}
 
@@ -1303,20 +1418,20 @@
 				noticeEl.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">No school notices published yet.</div>';
 			} else {
 				noticeEl.innerHTML = notices.map(n => `
-					<article class="acc-notice-card">
-						<div>
-							<div class="acc-notice-meta">
-								<span class="acad-mono">${esc(n.ref_no || 'NTC-' + (n.id || 0))}</span>
-								<span class="acc-meeting-cat">${esc(n.audience || 'All Students & Staff')}</span>
+						<article class="acc-notice-card">
+							<div>
+								<div class="acc-notice-meta">
+									<span class="acad-mono">${esc(n.ref_no || 'NTC-' + (n.id || 0))}</span>
+									<span class="acc-meeting-cat">${esc(n.audience || 'All Students & Staff')}</span>
+								</div>
+								<h3>${esc(n.title)}</h3>
+								<p>${esc(n.body || n.content || '')}</p>
 							</div>
-							<h3>${esc(n.title)}</h3>
-							<p>${esc(n.body || n.content || '')}</p>
-						</div>
-						<div class="acc-notice-foot">
-							<span>Issued by <strong>${esc(n.posted_by || 'Principal')}</strong></span>
-							<span class="acad-mono">${esc(String(n.created_at || n.date || '—').slice(0, 10))}</span>
-						</div>
-					</article>`).join('');
+							<div class="acc-notice-foot">
+								<span>Issued by <strong>${esc(n.posted_by || 'Principal')}</strong></span>
+								<span class="acad-mono">${esc(String(n.created_at || n.date || '—').slice(0, 10))}</span>
+							</div>
+						</article>`).join('');
 			}
 
 			const meetingEl = $('spMeetingList');
@@ -1330,23 +1445,23 @@
 					const mDate = String(m.meeting_date || m.date || '—').slice(0, 10);
 					const mTime = m.meeting_time || m.time || '10:00';
 					return `<article class="acc-meeting-card">
-						<div class="acc-meeting-date">
-							<strong>${esc(mDate)}</strong>
-							<span>${esc(fmtTime12(mTime))}</span>
-						</div>
-						<div class="acc-meeting-body">
-							<div class="acc-meeting-meta">
-								<span class="acc-meeting-cat">${esc(m.category || 'Student Event')}</span>
-								<span class="acc-status-badge ${st.toLowerCase()}">${esc(st)}</span>
-								<span>Venue: <strong>${esc(m.venue || '—')}</strong></span>
+							<div class="acc-meeting-date">
+								<strong>${esc(mDate)}</strong>
+								<span>${esc(fmtTime12(mTime))}</span>
 							</div>
-							<h3>${esc(m.title)}</h3>
-							<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda || '—')}</p>
-						</div>
-						<div class="acc-meeting-actions">
-							<span style="font-size:11px;color:#64748b;">Read-Only</span>
-						</div>
-					</article>`;
+							<div class="acc-meeting-body">
+								<div class="acc-meeting-meta">
+									<span class="acc-meeting-cat">${esc(m.category || 'Student Event')}</span>
+									<span class="acc-status-badge ${st.toLowerCase()}">${esc(st)}</span>
+									<span>Venue: <strong>${esc(m.venue || '—')}</strong></span>
+								</div>
+								<h3>${esc(m.title)}</h3>
+								<p class="acc-meeting-agenda"><strong>Agenda:</strong> ${esc(m.agenda || '—')}</p>
+							</div>
+							<div class="acc-meeting-actions">
+								<span style="font-size:11px;color:#64748b;">Read-Only</span>
+							</div>
+						</article>`;
 				}).join('');
 			}
 		}
@@ -1402,12 +1517,11 @@
 		async function init() {
 			hydrateIdentity();
 			$('docNeededBy').value = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-			renderRoutine();
-			renderStudentMaterials();
 
 			await loadProfile();
 			await Promise.all([
 				loadAttendance(),
+				loadRoutinesAndMaterials(),
 				loadExamsAndResults(),
 				loadFees(),
 				loadDocuments(),
@@ -1418,6 +1532,7 @@
 
 		init();
 	</script>
+	
 </body>
 
 </html>
