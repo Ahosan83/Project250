@@ -154,6 +154,15 @@ func main() {
 	m.HandleFunc("GET /api/payroll", admin(handleListPayroll))
 	m.HandleFunc("POST /api/payroll/pay", admin(handleMarkPayrollPaid))
 
+	// Module 4: Accounts, Meetings & Documents
+	m.HandleFunc("GET /api/accounts", admin(handleListAccounts))
+	m.HandleFunc("POST /api/accounts", admin(handleCreateAccountTxn))
+	m.HandleFunc("GET /api/meetings", anyUser(handleListMeetings))
+	m.HandleFunc("POST /api/meetings", admin(handleCreateMeeting))
+	m.HandleFunc("GET /api/documents", anyUser(handleListDocumentRequests))
+	m.HandleFunc("POST /api/documents", auth(handleCreateDocumentRequest, "student"))
+	m.HandleFunc("PUT /api/documents/{id}", admin(handleUpdateDocumentStatus))
+
 	// Frontend Static Files
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
