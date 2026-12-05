@@ -1,22 +1,67 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fees - School Management</title><link rel="stylesheet" href="css/style.css"><script src="js/api.js"></script><script>requireAuth()</script></head>
-<body><div class="layout"><aside id="sidebar"></aside><main><h1>Fees</h1>
-<script>renderSidebar('fees')</script>
-<div class="toolbar"><button class="btn" id="add" onclick="edit()">+ Add Fee</button></div>
-<div class="grid" id="sum"></div>
-<div class="card"><table><thead><tr><th>Student</th><th>Title</th><th>Amount</th><th>Paid</th><th>Due</th><th>Due date</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
-<script>
-const adm=Auth.isAdmin();if(!adm)$('add').style.display='none';
-async function load(){const f=await api('/fees');const t=f.reduce((a,x)=>a+x.amount,0),p=f.reduce((a,x)=>a+x.paid,0);
- $('sum').innerHTML=[['Total',t],['Paid',p],['Outstanding',t-p]].map(x=>`<div class="stat"><span>${x[0]}</span><b>৳${x[1]}</b></div>`).join('');
- $('tb').innerHTML=f.map(x=>{const due=x.amount-x.paid;return `<tr><td>${esc(x.student_name)}</td><td>${esc(x.title)}</td><td>৳${x.amount}</td><td>৳${x.paid}</td>
- <td><span class="badge ${due>0?'no':'ok'}">${due>0?'৳'+due:'Paid'}</span></td><td>${x.due_date}</td>
- <td>${adm?`${due>0?`<button class="btn sm green" onclick="pay(${x.id},${due})">Pay</button> `:''}<button class="btn sm red" onclick="del(${x.id})">Delete</button>`:''}</td></tr>`}).join('')}
-async function edit(){const st=await api('/students');
- openModal('Add Fee',`<label>Student<select name="student_id">${st.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.class_name)}, ${esc(s.roll)})</option>`).join('')}</select></label>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Fees - School Management</title>
+	<link rel="stylesheet" href="css/style.css">
+	<script src="js/api.js"></script>
+	<script>requireAuth()</script>
+</head>
+
+<body>
+	<div class="layout">
+		<aside id="sidebar"></aside>
+		<main>
+			<h1>Fees</h1>
+			<script>renderSidebar('fees')</script>
+			<div class="toolbar"><button class="btn" id="add" onclick="edit()">+ Add Fee</button></div>
+			<div class="grid" id="sum"></div>
+			<div class="card">
+				<table>
+					<thead>
+						<tr>
+							<th>Student</th>
+							<th>Title</th>
+							<th>Amount</th>
+							<th>Paid</th>
+							<th>Due</th>
+							<th>Due date</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody id="tb"></tbody>
+				</table>
+			</div>
+			<script>
+				const adm = Auth.isAdmin();
+				if (!adm) $('add').style.display = 'none';
+				async function load() {
+					const f = await api('/fees');
+					const t = f.reduce((a, x) => a + x.amount, 0), p = f.reduce((a, x) => a + x.paid, 0);
+					$('sum').innerHTML = [['Total', t], ['Paid', p], ['Outstanding', t - p]].map(x => `<div class="stat"><span>${x[0]}</span><b>৳${x[1]}</b></div>`).join('');
+					$('tb').innerHTML = f.map(x => {
+						const due = x.amount - x.paid;
+						return `<tr><td>${esc(x.student_name)}</td><td>${esc(x.title)}</td><td>৳${x.amount}</td><td>৳${x.paid}</td>
+ <td><span class="badge ${due > 0 ? 'no' : 'ok'}">${due > 0 ? '৳' + due : 'Paid'}</span></td><td>${x.due_date}</td>
+ <td>${adm ? `${due > 0 ? `<button class="btn sm green" onclick="pay(${x.id},${due})">Pay</button> ` : ''}<button class="btn sm red" onclick="del(${x.id})">Delete</button>` : ''}</td></tr>`
+					}).join('')
+				}
+				async function edit() {
+					const st = await api('/students');
+					openModal('Add Fee', `<label>Student<select name="student_id">${st.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.class_name)}, ${esc(s.roll)})</option>`).join('')}</select></label>
  <label>Title<input name="title" placeholder="Monthly fee - Jan" required></label><label>Amount<input type="number" name="amount" min="1" step="0.01" required></label><label>Due date<input type="date" name="due_date" required></label>`,
- async d=>{d.student_id=+d.student_id;d.amount=+d.amount;await api('/fees','POST',d);load()})}
-function pay(id,due){openModal('Record payment',`<label>Amount<input type="number" name="amount" min="1" max="${due}" step="0.01" value="${due}" required></label>`,async d=>{await api(`/fees/${id}/pay`,'POST',{amount:+d.amount});load()})}
-async function del(id){if(confirm('Delete fee record?')){await api('/fees/'+id,'DELETE');load()}}
-load().catch(e=>alert(e.message));
-</script>
-</main></div></body></html>
+						async d => { d.student_id = +d.student_id; d.amount = +d.amount; await api('/fees', 'POST', d); load() })
+				}
+				function pay(id, due) {
+					openModal('Record payment', `<label>Amount<input type="number" name="amount" min="1" max="${due}" step="0.01" value="${due}" required></label>`, async d => { await api(`/fees/${id}/pay`, 'POST', { amount: +d.amount }); load() })
+				}
+				async function del(id) { if (confirm('Delete fee record?')) { await api('/fees/' + id, 'DELETE'); load() } }
+				load().catch(e => alert(e.message));
+			</script>
+		</main>
+	</div>
+</body>
+
+</html>
