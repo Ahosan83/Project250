@@ -654,17 +654,102 @@ func handleListBookCopies(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, list)
 }
 
+func handleListLibraryMembers(w http.ResponseWriter, r *http.Request) {
+	var stuLimit, tchLimit int
+	_ = pool.QueryRow(ctx, `SELECT student_borrow_limit, teacher_borrow_limit FROM library_settings WHERE id = 1`).Scan(&stuLimit, &tchLimit)
+	if stuLimit < 1 {
+		stuLimit = 3
+	}
+	if tchLimit < 1 {
+		tchLimit = 6
+	}
+
+	type Member struct {
+		MemberCode     string `json:"member_code"`
+		Role           string `json:"role"`
+		Name           string `json:"name"`
+		ClassOrSubject string `json:"class_or_subject"`
+		Phone          string `json:"phone"`
+		BorrowLimit    int    `json:"borrow_limit"`
+		ActiveLoans    int    `json:"active_loans"`
+		TotalBorrowed  int    `json:"total_borrowed"`
+		Status         string `json:"status"`
+	}
+
+	list := []Member{}
+
+	// Students
+	sRows, err := pool.Query(ctx, `
+		SELECT s.id, COALESCE(s.roll, ''), s.name, COALESCE(c.name || ' (' || c.section || ')', 'Unassigned'), COALESCE(s.phone, ''),
+		       (SELECT COUNT(*) FROM book_issues bi WHERE bi.status = 'Issued' AND (bi.borrower_code = 'STU-' || s.id::text OR bi.borrower_code = s.roll)),
+		       (SELECT COUNT(*) FROM book_issues bi WHERE bi.borrower_code = 'STU-' || s.id::text OR bi.borrower_code = s.roll)
+		FROM students s
+		LEFT JOIN classes c ON c.id = s.class_id
+		ORDER BY s.id ASC`)
+	if err == nil {
+		defer sRows.Close()
+		for sRows.Next() {
+			var id, active, total int
+			var roll, name, cls, phone string
+			if err := sRows.Scan(&id, &roll, &name, &cls, &phone, &active, &total); err == nil {
+				code := fmt.Sprintf("STU-%d", id)
+				list = append(list, Member{
+					MemberCode: code, Role: "Student", Name: name,
+					ClassOrSubject: cls + " · Roll " + roll, Phone: phone,
+					BorrowLimit: stuLimit, ActiveLoans: active, TotalBorrowed: total,
+					Status: "Active",
+				})
+			}
+		}
+	}
+
+	// Teachers
+	tRows, err := pool.Query(ctx, `
+		SELECT t.id, t.name, COALESCE(t.subject, 'General'), COALESCE(t.phone, ''),
+		       (SELECT COUNT(*) FROM book_issues bi WHERE bi.status = 'Issued' AND bi.borrower_code = 'TCH-' || t.id::text),
+		       (SELECT COUNT(*) FROM book_issues bi WHERE bi.borrower_code = 'TCH-' || t.id::text)
+		FROM teachers t
+		ORDER BY t.id ASC`)
+	if err == nil {
+		defer tRows.Close()
+		for tRows.Next() {
+			var id, active, total int
+			var name, subj, phone string
+			if err := tRows.Scan(&id, &name, &subj, &phone, &active, &total); err == nil {
+				code := fmt.Sprintf("TCH-%d", id)
+				list = append(list, Member{
+					MemberCode: code, Role: "Teacher", Name: name,
+					ClassOrSubject: subj, Phone: phone,
+					BorrowLimit: tchLimit, ActiveLoans: active, TotalBorrowed: total,
+					Status: "Active",
+				})
+			}
+		}
+	}
+
+	writeJSON(w, 200, list)
+}
+
 func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
+	var fineRate float64
+	_ = pool.QueryRow(ctx, `SELECT fine_per_day::float8 FROM library_settings WHERE id = 1`).Scan(&fineRate)
+	if fineRate <= 0 {
+		fineRate = 5
+	}
+
 	rows, err := pool.Query(ctx, `
-		SELECT i.id, i.book_id, b.isbn_code, b.title, b.author, i.borrower_code, i.borrower_name,
+		SELECT i.id, i.book_id, b.isbn_code, b.title, b.author,
+		       COALESCE(i.accession_no, ''), COALESCE(i.borrower_role, 'student'),
+		       i.borrower_code, i.borrower_name,
 		       to_char(i.issue_date, 'YYYY-MM-DD'), to_char(i.due_date, 'YYYY-MM-DD'),
 		       COALESCE(to_char(i.return_date, 'YYYY-MM-DD'), ''),
-		       CASE WHEN i.status = 'Returned' THEN i.fine_amount ELSE GREATEST(0, (CURRENT_DATE - i.due_date) * 5) END,
+		       COALESCE(i.renew_count, 0),
+		       CASE WHEN i.status = 'Returned' THEN i.fine_amount ELSE GREATEST(0, (CURRENT_DATE - i.due_date) * $1) END,
 		       COALESCE(i.fine_paid, false),
 		       i.status
 		FROM book_issues i
 		JOIN library_books b ON b.id = i.book_id
-		ORDER BY i.id DESC`)
+		ORDER BY i.id DESC`, fineRate)
 	if err != nil {
 		serverErr(w, err)
 		return
@@ -673,15 +758,17 @@ func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
 
 	var list []map[string]any
 	for rows.Next() {
-		var id, bookID int
-		var isbn, title, author, bcode, bname, idate, ddate, rdate, status string
+		var id, bookID, renewCount int
+		var isbn, title, author, accNo, brole, bcode, bname, idate, ddate, rdate, status string
 		var fine float64
 		var finePaid bool
-		if err := rows.Scan(&id, &bookID, &isbn, &title, &author, &bcode, &bname, &idate, &ddate, &rdate, &fine, &finePaid, &status); err == nil {
+		if err := rows.Scan(&id, &bookID, &isbn, &title, &author, &accNo, &brole, &bcode, &bname, &idate, &ddate, &rdate, &renewCount, &fine, &finePaid, &status); err == nil {
 			list = append(list, map[string]any{
 				"id": id, "book_id": bookID, "isbn_code": isbn, "book_title": title, "author": author,
+				"accession_no": accNo, "borrower_role": brole,
 				"borrower_code": bcode, "borrower_name": bname, "issue_date": idate, "due_date": ddate,
-				"returned_date": rdate, "fine_amount": fine, "fine_paid": finePaid, "status": status,
+				"returned_date": rdate, "renew_count": renewCount, "fine_amount": fine,
+				"fine_paid": finePaid, "status": status,
 			})
 		}
 	}
@@ -692,43 +779,162 @@ func handleListBookIssues(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleIssueBook(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
 	var req struct {
 		BookID       int    `json:"book_id"`
+		CopyID       int    `json:"copy_id"`
+		BorrowerRole string `json:"borrower_role"`
 		BorrowerCode string `json:"borrower_code"`
 		BorrowerName string `json:"borrower_name"`
 		DueDate      string `json:"due_date"`
 	}
-	if err := readJSON(r, &req); err != nil || req.BookID == 0 {
-		httpErr(w, 400, "book and borrower required")
+	if err := readJSON(r, &req); err != nil || req.BookID == 0 || req.BorrowerCode == "" {
+		httpErr(w, 400, "book and member ID required")
 		return
 	}
+
+	var stuLimit, tchLimit, stuDays, tchDays int
+	_ = pool.QueryRow(ctx, `
+		SELECT student_borrow_limit, teacher_borrow_limit, student_loan_days, teacher_loan_days
+		FROM library_settings WHERE id = 1`).Scan(&stuLimit, &tchLimit, &stuDays, &tchDays)
+	if stuLimit < 1 {
+		stuLimit = 3
+	}
+	if tchLimit < 1 {
+		tchLimit = 6
+	}
+	if stuDays < 1 {
+		stuDays = 14
+	}
+	if tchDays < 1 {
+		tchDays = 30
+	}
+
+	isTeacher := req.BorrowerRole == "Teacher" || req.BorrowerRole == "teacher" || (len(req.BorrowerCode) >= 4 && req.BorrowerCode[:4] == "TCH-")
+	roleLabel := "student"
+	limit := stuLimit
+	loanDays := stuDays
+	if isTeacher {
+		roleLabel = "teacher"
+		limit = tchLimit
+		loanDays = tchDays
+	}
+
+	var activeCount int
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM book_issues WHERE borrower_code = $1 AND status = 'Issued'`, req.BorrowerCode).Scan(&activeCount)
+	if activeCount >= limit {
+		httpErr(w, 400, fmt.Sprintf("borrowing limit reached (%d/%d active books)", activeCount, limit))
+		return
+	}
+
+	if req.DueDate == "" {
+		req.DueDate = time.Now().AddDate(0, 0, loanDays).Format("2006-01-02")
+	}
+
+	var copyID int
+	var accNo string
+	if req.CopyID > 0 {
+		_ = pool.QueryRow(ctx, `SELECT id, accession_no FROM book_copies WHERE id = $1 AND book_id = $2 AND status = 'Available'`, req.CopyID, req.BookID).Scan(&copyID, &accNo)
+	}
+	if copyID == 0 {
+		_ = pool.QueryRow(ctx, `SELECT id, accession_no FROM book_copies WHERE book_id = $1 AND status = 'Available' ORDER BY id ASC LIMIT 1`, req.BookID).Scan(&copyID, &accNo)
+	}
+
 	res, err := pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies - 1 WHERE id = $1 AND available_copies > 0`, req.BookID)
 	if err != nil || res.RowsAffected() == 0 {
 		httpErr(w, 400, "book not available")
 		return
 	}
-	execJSON(w, 201, `
-		INSERT INTO book_issues (book_id, borrower_code, borrower_name, due_date)
-		VALUES ($1, $2, $3, $4::date)`,
-		req.BookID, req.BorrowerCode, req.BorrowerName, req.DueDate)
+
+	if copyID > 0 {
+		_, _ = pool.Exec(ctx, `UPDATE book_copies SET status = 'Issued' WHERE id = $1`, copyID)
+	}
+
+	_, err = pool.Exec(ctx, `
+		INSERT INTO book_issues (book_id, copy_id, accession_no, borrower_role, borrower_code, borrower_name, due_date)
+		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7::date)`,
+		req.BookID, copyID, accNo, roleLabel, req.BorrowerCode, req.BorrowerName, req.DueDate)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO inventory_logs (book_id, copy_id, action_type, quantity_change, notes, actor_name)
+		VALUES ($1, NULLIF($2, 0), 'Issued', -1, $3, $4)`,
+		req.BookID, copyID, fmt.Sprintf("Issued %s to %s (%s)", accNo, req.BorrowerName, req.BorrowerCode), fmt.Sprintf("%s #%d", c.Role, c.UserID))
+
+	writeJSON(w, 201, map[string]any{"message": "book issued", "accession_no": accNo, "due_date": req.DueDate})
 }
 
 func handleReturnBook(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
 	id := pathID(r)
+
+	var fineRate float64
+	_ = pool.QueryRow(ctx, `SELECT fine_per_day::float8 FROM library_settings WHERE id = 1`).Scan(&fineRate)
+	if fineRate <= 0 {
+		fineRate = 5
+	}
+
 	var bookID int
+	var copyID *int
 	err := pool.QueryRow(ctx, `
 		UPDATE book_issues
 		SET status = 'Returned',
 		    return_date = CURRENT_DATE,
-		    fine_amount = GREATEST(0, (CURRENT_DATE - due_date) * 5)
+		    fine_amount = GREATEST(0, (CURRENT_DATE - due_date) * $2)
 		WHERE id = $1 AND status = 'Issued'
-		RETURNING book_id`, id).Scan(&bookID)
+		RETURNING book_id, copy_id`, id, fineRate).Scan(&bookID, &copyID)
 	if err != nil {
 		httpErr(w, 400, "issue record not found or already returned")
 		return
 	}
+
 	_, _ = pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies + 1 WHERE id = $1`, bookID)
+	if copyID != nil && *copyID > 0 {
+		_, _ = pool.Exec(ctx, `UPDATE book_copies SET status = 'Available' WHERE id = $1`, *copyID)
+	}
+
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO inventory_logs (book_id, copy_id, action_type, quantity_change, notes, actor_name)
+		VALUES ($1, $2, 'Returned', 1, $3, $4)`,
+		bookID, copyID, fmt.Sprintf("Returned issue #%d", id), fmt.Sprintf("%s #%d", c.Role, c.UserID))
+
 	writeJSON(w, 200, map[string]string{"message": "book returned"})
+}
+
+func handleRenewBook(w http.ResponseWriter, r *http.Request) {
+	id := pathID(r)
+	var maxRenewals, stuDays, tchDays int
+	_ = pool.QueryRow(ctx, `SELECT max_renewals, student_loan_days, teacher_loan_days FROM library_settings WHERE id = 1`).Scan(&maxRenewals, &stuDays, &tchDays)
+	if maxRenewals < 1 {
+		maxRenewals = 1
+	}
+
+	var renewCount int
+	var brole, status string
+	err := pool.QueryRow(ctx, `SELECT COALESCE(renew_count, 0), COALESCE(borrower_role, 'student'), status FROM book_issues WHERE id = $1`, id).
+		Scan(&renewCount, &brole, &status)
+	if err != nil || status != "Issued" {
+		httpErr(w, 400, "only active issued books can be renewed")
+		return
+	}
+	if renewCount >= maxRenewals {
+		httpErr(w, 400, fmt.Sprintf("maximum renewal limit (%d) reached", maxRenewals))
+		return
+	}
+
+	extendDays := stuDays
+	if brole == "teacher" {
+		extendDays = tchDays
+	}
+
+	execJSON(w, 200, `
+		UPDATE book_issues
+		SET due_date = GREATEST(due_date, CURRENT_DATE) + ($2 || ' days')::interval,
+		    renew_count = COALESCE(renew_count, 0) + 1
+		WHERE id = $1`, id, extendDays)
 }
 
 func handleCollectBookFine(w http.ResponseWriter, r *http.Request) {
