@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 )
 
 // ==================== MODULE 1: SECURITY, 2FA & AUDIT LOGS ====================
@@ -217,4 +218,62 @@ func handleCreateEmployee(w http.ResponseWriter, r *http.Request) {
 		INSERT INTO employees (employee_code, name, designation, category, duty_post, shift_timing, phone, basic_salary)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		req.EmployeeCode, req.Name, req.Designation, req.Category, req.DutyPost, req.ShiftTiming, req.Phone, req.BasicSalary)
+}
+
+func handleListPayroll(w http.ResponseWriter, r *http.Request) {
+	monthYear := r.URL.Query().Get("month")
+	if monthYear == "" {
+		monthYear = time.Now().Format("January 2006")
+	}
+	rows, err := pool.Query(ctx, `
+		SELECT e.id, e.employee_code, e.name, e.category, e.basic_salary,
+		       COALESCE(p.id, 0), COALESCE(p.allowances, 0), COALESCE(p.deductions, 0),
+		       COALESCE(p.net_payable, e.basic_salary), COALESCE(p.status, 'Pending')
+		FROM employees e
+		LEFT JOIN payroll_records p ON p.employee_id = e.id AND p.month_year = $1
+		ORDER BY e.id ASC`, monthYear)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var empID, payID int
+		var code, name, cat, status string
+		var basic, allow, ded, net float64
+		if err := rows.Scan(&empID, &code, &name, &cat, &basic, &payID, &allow, &ded, &net, &status); err == nil {
+			list = append(list, map[string]any{
+				"employee_id": empID, "employee_code": code, "name": name, "category": cat,
+				"basic_salary": basic, "payroll_id": payID, "allowances": allow,
+				"deductions": ded, "net_payable": net, "status": status, "month_year": monthYear,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleMarkPayrollPaid(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		EmployeeID  int     `json:"employee_id"`
+		MonthYear   string  `json:"month_year"`
+		BasicSalary float64 `json:"basic_salary"`
+		Allowances  float64 `json:"allowances"`
+		Deductions  float64 `json:"deductions"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		httpErr(w, 400, "invalid payload")
+		return
+	}
+	net := req.BasicSalary + req.Allowances - req.Deductions
+	execJSON(w, 200, `
+		INSERT INTO payroll_records (employee_id, month_year, basic_salary, allowances, deductions, net_payable, status, paid_at)
+		VALUES ($1, $2, $3, $4, $5, $6, 'Paid', now())
+		ON CONFLICT (employee_id, month_year)
+		DO UPDATE SET allowances=$4, deductions=$5, net_payable=$6, status='Paid', paid_at=now()`,
+		req.EmployeeID, req.MonthYear, req.BasicSalary, req.Allowances, req.Deductions, net)
 }
