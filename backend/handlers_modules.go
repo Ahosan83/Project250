@@ -1185,3 +1185,327 @@ func handleUpdateLibrarySettings(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, 200, map[string]string{"message": "library settings updated"})
 }
+
+// ==================== PHASE 2: RESERVATIONS, INVENTORY LOGS & REPORTS ====================
+
+func handleListBookReservations(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	query := `
+		SELECT r.id, r.book_id, b.isbn_code, b.title, b.author, b.available_copies,
+		       r.user_id, r.member_code, r.member_name, r.member_role,
+		       r.status, COALESCE(r.notes, ''), to_char(r.requested_at, 'YYYY-MM-DD HH24:MI')
+		FROM book_reservations r
+		JOIN library_books b ON b.id = r.book_id
+	`
+	var args []any
+	if c.Role == "student" {
+		query += ` WHERE r.user_id = $1`
+		args = append(args, c.UserID)
+	}
+	query += ` ORDER BY r.id DESC`
+
+	rows, err := pool.Query(ctx, query, args...)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, bookID, avail, uid int
+		var isbn, title, author, mcode, mname, mrole, status, notes, reqAt string
+		if err := rows.Scan(&id, &bookID, &isbn, &title, &author, &avail, &uid, &mcode, &mname, &mrole, &status, &notes, &reqAt); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "book_id": bookID, "isbn_code": isbn, "book_title": title,
+				"author": author, "available_copies": avail, "user_id": uid,
+				"member_code": mcode, "member_name": mname, "member_role": mrole,
+				"status": status, "notes": notes, "requested_at": reqAt,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateBookReservation(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	var req struct {
+		BookID int    `json:"book_id"`
+		Notes  string `json:"notes"`
+	}
+	if err := readJSON(r, &req); err != nil || req.BookID == 0 {
+		httpErr(w, 400, "book_id is required")
+		return
+	}
+
+	// Prevent duplicate active reservation by same user for same book
+	var dup int
+	_ = pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM book_reservations
+		WHERE book_id = $1 AND user_id = $2 AND status IN ('Pending', 'Approved')`,
+		req.BookID, c.UserID).Scan(&dup)
+	if dup > 0 {
+		httpErr(w, 400, "you already have an active reservation for this book")
+		return
+	}
+
+	var memberName, memberCode string
+	_ = pool.QueryRow(ctx, `SELECT name FROM users WHERE id = $1`, c.UserID).Scan(&memberName)
+	if c.StudentID > 0 {
+		memberCode = fmt.Sprintf("STU-%d", c.StudentID)
+	} else if c.TeacherID > 0 {
+		memberCode = fmt.Sprintf("TCH-%d", c.TeacherID)
+	} else {
+		memberCode = fmt.Sprintf("USR-%d", c.UserID)
+	}
+
+	execJSON(w, 201, `
+		INSERT INTO book_reservations (book_id, user_id, member_code, member_name, member_role, notes)
+		VALUES ($1, $2, $3, $4, $5, $6)`,
+		req.BookID, c.UserID, memberCode, memberName, c.Role, req.Notes)
+}
+
+func handleUpdateBookReservation(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	id := pathID(r)
+	var req struct {
+		Status string `json:"status"`
+		Notes  string `json:"notes"`
+	}
+	if err := readJSON(r, &req); err != nil || req.Status == "" {
+		httpErr(w, 400, "status is required")
+		return
+	}
+
+	if c.Role == "student" && req.Status != "Cancelled" {
+		httpErr(w, 403, "students can only cancel their own reservation")
+		return
+	}
+
+	// If librarian clicks "Convert to Issue" (status = Issued), automatically issue the book
+	if req.Status == "Issued" && (c.Role == "librarian" || c.Role == "admin") {
+		var bookID int
+		var mCode, mName, mRole string
+		err := pool.QueryRow(ctx, `
+			SELECT book_id, member_code, member_name, member_role
+			FROM book_reservations WHERE id = $1 AND status IN ('Pending', 'Approved')`, id).
+			Scan(&bookID, &mCode, &mName, &mRole)
+		if err != nil {
+			httpErr(w, 400, "reservation not found or already processed")
+			return
+		}
+
+		var stuDays, tchDays int
+		_ = pool.QueryRow(ctx, `SELECT student_loan_days, teacher_loan_days FROM library_settings WHERE id = 1`).Scan(&stuDays, &tchDays)
+		if stuDays < 1 {
+			stuDays = 14
+		}
+		if tchDays < 1 {
+			tchDays = 30
+		}
+		loanDays := stuDays
+		if mRole == "teacher" {
+			loanDays = tchDays
+		}
+		dueDate := time.Now().AddDate(0, 0, loanDays).Format("2006-01-02")
+
+		var copyID int
+		var accNo string
+		_ = pool.QueryRow(ctx, `SELECT id, accession_no FROM book_copies WHERE book_id = $1 AND status = 'Available' ORDER BY id ASC LIMIT 1`, bookID).Scan(&copyID, &accNo)
+
+		res, err := pool.Exec(ctx, `UPDATE library_books SET available_copies = available_copies - 1 WHERE id = $1 AND available_copies > 0`, bookID)
+		if err != nil || res.RowsAffected() == 0 {
+			httpErr(w, 400, "no available copies to issue")
+			return
+		}
+		if copyID > 0 {
+			_, _ = pool.Exec(ctx, `UPDATE book_copies SET status = 'Issued' WHERE id = $1`, copyID)
+		}
+		_, _ = pool.Exec(ctx, `
+			INSERT INTO book_issues (book_id, copy_id, accession_no, borrower_role, borrower_code, borrower_name, due_date)
+			VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6, $7::date)`,
+			bookID, copyID, accNo, mRole, mCode, mName, dueDate)
+		_, _ = pool.Exec(ctx, `
+			INSERT INTO inventory_logs (book_id, copy_id, action_type, quantity_change, notes, actor_name)
+			VALUES ($1, NULLIF($2, 0), 'Issued (Reserved)', -1, $3, $4)`,
+			bookID, copyID, fmt.Sprintf("Issued reservation #%d to %s", id, mName), fmt.Sprintf("%s #%d", c.Role, c.UserID))
+	}
+
+	execJSON(w, 200, `
+		UPDATE book_reservations
+		SET status = $1, notes = CASE WHEN $2 <> '' THEN $2 ELSE notes END, updated_at = now()
+		WHERE id = $3`, req.Status, req.Notes, id)
+}
+
+func handleUpdateCopyCondition(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	copyID := pathID(r)
+	var req struct {
+		ConditionStatus string `json:"condition_status"` // Good, Damaged, Lost
+		Notes           string `json:"notes"`
+	}
+	if err := readJSON(r, &req); err != nil || (req.ConditionStatus != "Good" && req.ConditionStatus != "Damaged" && req.ConditionStatus != "Lost") {
+		httpErr(w, 400, "condition_status must be Good, Damaged, or Lost")
+		return
+	}
+
+	var bookID int
+	var oldCond, oldStatus, accNo string
+	err := pool.QueryRow(ctx, `SELECT book_id, condition_status, status, accession_no FROM book_copies WHERE id = $1`, copyID).
+		Scan(&bookID, &oldCond, &oldStatus, &accNo)
+	if err != nil {
+		httpErr(w, 404, "book copy not found")
+		return
+	}
+
+	newStatus := "Available"
+	if req.ConditionStatus == "Damaged" {
+		newStatus = "Damaged"
+	} else if req.ConditionStatus == "Lost" {
+		newStatus = "Lost"
+	}
+
+	_, err = pool.Exec(ctx, `UPDATE book_copies SET condition_status = $1, status = $2 WHERE id = $3`, req.ConditionStatus, newStatus, copyID)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+
+	// Recalculate book copy counters accurately from book_copies
+	_, _ = pool.Exec(ctx, `
+		UPDATE library_books
+		SET available_copies = (SELECT COUNT(*) FROM book_copies WHERE book_id = $1 AND status = 'Available'),
+		    damaged_copies = (SELECT COUNT(*) FROM book_copies WHERE book_id = $1 AND condition_status = 'Damaged'),
+		    lost_copies = (SELECT COUNT(*) FROM book_copies WHERE book_id = $1 AND condition_status = 'Lost')
+		WHERE id = $1`, bookID)
+
+	note := req.Notes
+	if note == "" {
+		note = fmt.Sprintf("Copy %s marked as %s (was %s)", accNo, req.ConditionStatus, oldCond)
+	}
+	_, _ = pool.Exec(ctx, `
+		INSERT INTO inventory_logs (book_id, copy_id, action_type, quantity_change, notes, actor_name)
+		VALUES ($1, $2, $3, 0, $4, $5)`,
+		bookID, copyID, "Condition: "+req.ConditionStatus, note, fmt.Sprintf("%s #%d", c.Role, c.UserID))
+
+	writeJSON(w, 200, map[string]string{"message": "copy condition updated"})
+}
+
+func handleListInventoryLogs(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT l.id, l.book_id, b.isbn_code, b.title, COALESCE(c.accession_no, ''),
+		       l.action_type, l.quantity_change, COALESCE(l.notes, ''), l.actor_name,
+		       to_char(l.created_at, 'YYYY-MM-DD HH24:MI')
+		FROM inventory_logs l
+		JOIN library_books b ON b.id = l.book_id
+		LEFT JOIN book_copies c ON c.id = l.copy_id
+		ORDER BY l.id DESC LIMIT 100`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, bookID, qty int
+		var isbn, title, accNo, act, notes, actor, ts string
+		if err := rows.Scan(&id, &bookID, &isbn, &title, &accNo, &act, &qty, &notes, &actor, &ts); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "book_id": bookID, "isbn_code": isbn, "book_title": title,
+				"accession_no": accNo, "action_type": act, "quantity_change": qty,
+				"notes": notes, "actor_name": actor, "created_at": ts,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleLibraryReports(w http.ResponseWriter, r *http.Request) {
+	var todayIssued, todayReturned int
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM book_issues WHERE issue_date = CURRENT_DATE`).Scan(&todayIssued)
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM book_issues WHERE return_date = CURRENT_DATE`).Scan(&todayReturned)
+
+	// Most Borrowed Books
+	mostBorrowed := []map[string]any{}
+	mbRows, err := pool.Query(ctx, `
+		SELECT b.id, b.isbn_code, b.title, b.author, b.category, COUNT(i.id) AS borrow_count
+		FROM library_books b
+		LEFT JOIN book_issues i ON i.book_id = b.id
+		GROUP BY b.id
+		ORDER BY borrow_count DESC, b.id DESC LIMIT 10`)
+	if err == nil {
+		defer mbRows.Close()
+		for mbRows.Next() {
+			var id, cnt int
+			var isbn, title, author, cat string
+			if err := mbRows.Scan(&id, &isbn, &title, &author, &cat, &cnt); err == nil {
+				mostBorrowed = append(mostBorrowed, map[string]any{
+					"id": id, "isbn_code": isbn, "title": title, "author": author,
+					"category": cat, "borrow_count": cnt,
+				})
+			}
+		}
+	}
+
+	// Class-wise Borrowing Report
+	classWise := []map[string]any{}
+	cwRows, err := pool.Query(ctx, `
+		SELECT COALESCE(c.name, 'Teachers / Other') AS class_name,
+		       COUNT(i.id) AS total_issues,
+		       COUNT(CASE WHEN i.status = 'Issued' THEN 1 END) AS active_issues
+		FROM book_issues i
+		LEFT JOIN students s ON ('STU-' || s.id::text = i.borrower_code OR s.roll = i.borrower_code)
+		LEFT JOIN classes c ON c.id = s.class_id
+		GROUP BY COALESCE(c.name, 'Teachers / Other')
+		ORDER BY total_issues DESC`)
+	if err == nil {
+		defer cwRows.Close()
+		for cwRows.Next() {
+			var cname string
+			var tot, act int
+			if err := cwRows.Scan(&cname, &tot, &act); err == nil {
+				classWise = append(classWise, map[string]any{
+					"class_name": cname, "total_issues": tot, "active_issues": act,
+				})
+			}
+		}
+	}
+
+	// Monthly Issue & Return Summary (Last 6 months)
+	monthly := []map[string]any{}
+	mRows, err := pool.Query(ctx, `
+		SELECT to_char(issue_date, 'YYYY-MM') AS ym,
+		       COUNT(*) AS issued_count,
+		       COUNT(CASE WHEN status = 'Returned' THEN 1 END) AS returned_count,
+		       COALESCE(SUM(fine_amount), 0)::float8 AS total_fines
+		FROM book_issues
+		GROUP BY ym ORDER BY ym DESC LIMIT 6`)
+	if err == nil {
+		defer mRows.Close()
+		for mRows.Next() {
+			var ym string
+			var ic, rc int
+			var tf float64
+			if err := mRows.Scan(&ym, &ic, &rc, &tf); err == nil {
+				monthly = append(monthly, map[string]any{
+					"month": ym, "issued_count": ic, "returned_count": rc, "total_fines": tf,
+				})
+			}
+		}
+	}
+
+	writeJSON(w, 200, map[string]any{
+		"today_issued":   todayIssued,
+		"today_returned": todayReturned,
+		"most_borrowed":  mostBorrowed,
+		"class_wise":     classWise,
+		"monthly":        monthly,
+	})
+}
