@@ -169,17 +169,17 @@ func main() {
 	// Module 6: Library Inventory & Circulation
 	m.HandleFunc("GET /api/library/books", anyUser(handleListBooks))
 	m.HandleFunc("POST /api/library/books", librarianOrAdmin(handleCreateBook))
+	m.HandleFunc("PUT /api/library/books/{id}", librarianOrAdmin(handleUpdateBook))
+	m.HandleFunc("DELETE /api/library/books/{id}", librarianOrAdmin(handleDeleteBook))
+	m.HandleFunc("GET /api/library/books/{id}/copies", anyUser(handleListBookCopies))
+	m.HandleFunc("GET /api/library/members", librarianOrAdmin(handleListLibraryMembers))
 	m.HandleFunc("GET /api/library/issues", anyUser(handleListBookIssues))
 	m.HandleFunc("POST /api/library/issue", librarianOrAdmin(handleIssueBook))
 	m.HandleFunc("POST /api/library/return/{id}", librarianOrAdmin(handleReturnBook))
+	m.HandleFunc("POST /api/library/renew/{id}", librarianOrAdmin(handleRenewBook))
+	m.HandleFunc("POST /api/library/fine/{id}/pay", librarianOrAdmin(handleCollectBookFine))
 	m.HandleFunc("GET /api/library/settings", anyUser(handleGetLibrarySettings))
 	m.HandleFunc("PUT /api/library/settings", librarianOrAdmin(handleUpdateLibrarySettings))
-	// Module 6: Library Inventory & Circulation
-	m.HandleFunc("GET /api/library/books", anyUser(handleListBooks))
-	m.HandleFunc("POST /api/library/books", librarianOrAdmin(handleCreateBook))
-	m.HandleFunc("PUT /api/library/books/{id}", librarianOrAdmin(handleUpdateBook))
-	m.HandleFunc("DELETE /api/library/books/{id}", librarianOrAdmin(handleDeleteBook))
-	m.HandleFunc("GET /api/library/books/{id}/copies", anyUser(handleListBookCopies)) // <-- এই লাইনটি যোগ করো
 
 	// Study Materials & Class Routines
 	m.HandleFunc("GET /api/study-materials", anyUser(handleListStudyMaterials))
