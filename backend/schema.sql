@@ -162,7 +162,9 @@ CREATE TABLE IF NOT EXISTS lesson_plans (
 	subject TEXT NOT NULL,
 	chapter_title TEXT NOT NULL,
 	topic_details TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'completed')),
+	status TEXT NOT NULL DEFAULT 'planned' CHECK (
+		status IN ('planned', 'in_progress', 'completed')
+	),
 	planned_date DATE NOT NULL
 );
 CREATE TABLE IF NOT EXISTS leave_requests (
@@ -274,3 +276,90 @@ CREATE TABLE IF NOT EXISTS study_materials (
 		file_url TEXT NOT NULL DEFAULT '',
 		created_at TIMESTAMPTZ DEFAULT now()
 );
+-- ==================== UPGRADED LIBRARY SYSTEM SCHEMA (PHASE 1 - 3) ====================
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS publisher TEXT NOT NULL DEFAULT '';
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS edition TEXT NOT NULL DEFAULT '';
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS subject TEXT NOT NULL DEFAULT '';
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS target_class TEXT NOT NULL DEFAULT 'All Classes';
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS shelf_location TEXT NOT NULL DEFAULT '';
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS rack_no TEXT NOT NULL DEFAULT '';
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS damaged_copies INT NOT NULL DEFAULT 0;
+ALTER TABLE library_books
+ADD COLUMN IF NOT EXISTS lost_copies INT NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS book_copies (
+	id SERIAL PRIMARY KEY,
+	book_id INT NOT NULL REFERENCES library_books(id) ON DELETE CASCADE,
+	accession_no TEXT NOT NULL UNIQUE,
+	barcode TEXT NOT NULL UNIQUE,
+	condition_status TEXT NOT NULL DEFAULT 'Good' CHECK (condition_status IN ('Good', 'Damaged', 'Lost')),
+	status TEXT NOT NULL DEFAULT 'Available' CHECK (
+		status IN ('Available', 'Issued', 'Reserved', 'Damaged', 'Lost')
+	),
+	created_at TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE book_issues
+ADD COLUMN IF NOT EXISTS copy_id INT REFERENCES book_copies(id) ON DELETE
+SET NULL;
+ALTER TABLE book_issues
+ADD COLUMN IF NOT EXISTS accession_no TEXT NOT NULL DEFAULT '';
+ALTER TABLE book_issues
+ADD COLUMN IF NOT EXISTS borrower_role TEXT NOT NULL DEFAULT 'student';
+ALTER TABLE book_issues
+ADD COLUMN IF NOT EXISTS renew_count INT NOT NULL DEFAULT 0;
+ALTER TABLE book_issues
+ADD COLUMN IF NOT EXISTS fine_paid BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS book_reservations (
+	id SERIAL PRIMARY KEY,
+	book_id INT NOT NULL REFERENCES library_books(id) ON DELETE CASCADE,
+	user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	member_code TEXT NOT NULL DEFAULT '',
+	member_name TEXT NOT NULL DEFAULT '',
+	member_role TEXT NOT NULL DEFAULT 'student',
+	status TEXT NOT NULL DEFAULT 'Pending' CHECK (
+		status IN (
+			'Pending',
+			'Approved',
+			'Rejected',
+			'Issued',
+			'Cancelled'
+		)
+	),
+	notes TEXT NOT NULL DEFAULT '',
+	requested_at TIMESTAMPTZ DEFAULT now(),
+	updated_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS inventory_logs (
+	id SERIAL PRIMARY KEY,
+	book_id INT NOT NULL REFERENCES library_books(id) ON DELETE CASCADE,
+	copy_id INT REFERENCES book_copies(id) ON DELETE
+	SET NULL,
+		action_type TEXT NOT NULL,
+		quantity_change INT NOT NULL DEFAULT 0,
+		notes TEXT NOT NULL DEFAULT '',
+		actor_name TEXT NOT NULL DEFAULT 'Librarian',
+		created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS library_settings (
+	id INT PRIMARY KEY DEFAULT 1,
+	student_borrow_limit INT NOT NULL DEFAULT 3,
+	teacher_borrow_limit INT NOT NULL DEFAULT 6,
+	student_loan_days INT NOT NULL DEFAULT 14,
+	teacher_loan_days INT NOT NULL DEFAULT 30,
+	fine_per_day NUMERIC(10, 2) NOT NULL DEFAULT 5,
+	max_renewals INT NOT NULL DEFAULT 1,
+	librarian_can_edit_books BOOLEAN NOT NULL DEFAULT TRUE,
+	librarian_can_delete_books BOOLEAN NOT NULL DEFAULT TRUE,
+	librarian_can_waive_fine BOOLEAN NOT NULL DEFAULT FALSE,
+	updated_at TIMESTAMPTZ DEFAULT now()
+);
+INSERT INTO library_settings (id)
+VALUES (1) ON CONFLICT (id) DO NOTHING;
