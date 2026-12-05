@@ -185,3 +185,22 @@ margin-top: 8px;
 	<div class="err-text" id="libRegErr"></div>
 	<button type="button" class="btn-submit" onclick="doLibRegister()">Create Librarian Account</button>
 </div>
+
+<script src="js/api.js"></script>
+<script>
+	function switchLibTab(t) {
+		document.getElementById('libLoginErr').textContent = '';
+		document.getElementById('libRegErr').textContent = '';
+		if (t === 'login') {
+			document.getElementById('tabLibLogin').classList.add('active');
+			document.getElementById('tabLibReg').classList.remove('active');
+			document.getElementById('libLoginSec').style.display = 'block';
+			document.getElementById('libRegSec').style.display = 'none';
+		} else {
+			document.getElementById('tabLibReg').classList.add('active');
+			document.getElementById('tabLibLogin').classList.remove('active');
+			document.getElementById('libRegSec').style.display = 'block';
+			document.getElementById('libLoginSec').style.display = 'none';
+		}
+	}
+</script>
