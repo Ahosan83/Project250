@@ -85,6 +85,18 @@ func main() {
 	m.HandleFunc("GET /api/me", anyUser(handleMe))
 	m.HandleFunc("PUT /api/me/password", anyUser(handleChangePassword))
 
+	// Teacher Portal Specialized Endpoints
+	m.HandleFunc("GET /api/teacher/dashboard", teacherOnly(handleTeacherDashboard))
+	m.HandleFunc("GET /api/teacher/classes", teacherOnly(handleTeacherClasses))
+	m.HandleFunc("GET /api/teacher/students", teacherOnly(handleTeacherStudents))
+	m.HandleFunc("GET /api/teacher/timetable", teacherOnly(handleTeacherTimetable))
+	m.HandleFunc("POST /api/teacher/assignments", teacherOnly(handleCreateAssignment))
+	m.HandleFunc("GET /api/teacher/submissions", teacherOnly(handleGetSubmissions))
+	m.HandleFunc("POST /api/teacher/leave-requests", teacherOnly(handleCreateLeaveRequest))
+
+	// Dashboard
+	m.HandleFunc("GET /api/dashboard", staff(handleDashboard))
+
 	// Frontend Static Files
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
