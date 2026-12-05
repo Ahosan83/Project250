@@ -163,6 +163,21 @@ func main() {
 	m.HandleFunc("POST /api/documents", auth(handleCreateDocumentRequest, "student"))
 	m.HandleFunc("PUT /api/documents/{id}", admin(handleUpdateDocumentStatus))
 
+	// Module 6: Library Inventory & Circulation
+	m.HandleFunc("GET /api/library/books", anyUser(handleListBooks))
+	m.HandleFunc("POST /api/library/books", librarianOrAdmin(handleCreateBook))
+	m.HandleFunc("GET /api/library/issues", anyUser(handleListBookIssues))
+	m.HandleFunc("POST /api/library/issue", librarianOrAdmin(handleIssueBook))
+	m.HandleFunc("POST /api/library/return/{id}", librarianOrAdmin(handleReturnBook))
+
+	// Study Materials & Class Routines
+	m.HandleFunc("GET /api/study-materials", anyUser(handleListStudyMaterials))
+	m.HandleFunc("POST /api/study-materials", staff(handleCreateStudyMaterial))
+	m.HandleFunc("GET /api/materials", anyUser(handleListStudyMaterials))
+	m.HandleFunc("POST /api/materials", staff(handleCreateStudyMaterial))
+	m.HandleFunc("GET /api/routines", anyUser(handleListRoutines))
+	m.HandleFunc("POST /api/routines", staff(handleCreateRoutine))
+
 	// Frontend Static Files
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
