@@ -159,7 +159,9 @@ CREATE TABLE IF NOT EXISTS lesson_plans (
 	subject TEXT NOT NULL,
 	chapter_title TEXT NOT NULL,
 	topic_details TEXT NOT NULL DEFAULT '',
-	status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'in_progress', 'completed')),
+	status TEXT NOT NULL DEFAULT 'planned' CHECK (
+		status IN ('planned', 'in_progress', 'completed')
+	),
 	planned_date DATE NOT NULL
 );
 CREATE TABLE IF NOT EXISTS leave_requests (
@@ -171,4 +173,40 @@ CREATE TABLE IF NOT EXISTS leave_requests (
 	end_date DATE NOT NULL,
 	status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
 	created_at TIMESTAMPTZ DEFAULT now()
+);
+-- Module 1: Security & Audit Logs
+CREATE TABLE IF NOT EXISTS audit_logs (
+	id SERIAL PRIMARY KEY,
+	actor_name TEXT NOT NULL,
+	actor_role TEXT NOT NULL DEFAULT 'system',
+	action_taken TEXT NOT NULL,
+	ip_device TEXT NOT NULL DEFAULT 'Web Console',
+	status TEXT NOT NULL DEFAULT 'Success',
+	created_at TIMESTAMPTZ DEFAULT now()
+);
+-- Module 3: Employees, Security & Payroll
+CREATE TABLE IF NOT EXISTS employees (
+	id SERIAL PRIMARY KEY,
+	employee_code TEXT NOT NULL UNIQUE,
+	name TEXT NOT NULL,
+	designation TEXT NOT NULL DEFAULT 'Staff',
+	category TEXT NOT NULL DEFAULT 'Officers',
+	duty_post TEXT NOT NULL DEFAULT '',
+	shift_timing TEXT NOT NULL DEFAULT 'General',
+	phone TEXT NOT NULL DEFAULT '',
+	joining_date DATE NOT NULL DEFAULT CURRENT_DATE,
+	basic_salary NUMERIC(10, 2) NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'Active'
+);
+CREATE TABLE IF NOT EXISTS payroll_records (
+	id SERIAL PRIMARY KEY,
+	employee_id INT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+	month_year TEXT NOT NULL,
+	basic_salary NUMERIC(10, 2) NOT NULL DEFAULT 0,
+	allowances NUMERIC(10, 2) NOT NULL DEFAULT 0,
+	deductions NUMERIC(10, 2) NOT NULL DEFAULT 0,
+	net_payable NUMERIC(10, 2) NOT NULL DEFAULT 0,
+	status TEXT NOT NULL DEFAULT 'Pending',
+	paid_at TIMESTAMPTZ,
+	UNIQUE(employee_id, month_year)
 );
