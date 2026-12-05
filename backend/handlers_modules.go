@@ -614,3 +614,88 @@ func handleCreateStudyMaterial(w http.ResponseWriter, r *http.Request) {
 		VALUES ($1, NULLIF($2, 0), $3, $4, $5, $6)`,
 		teacherID, req.ClassID, req.Subject, req.Title, req.MaterialType, req.FileURL)
 }
+
+func handleListRoutines(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT r.id, r.class_id, COALESCE(c.name, ''), COALESCE(c.section, ''), COALESCE(t.name, ''),
+		       COALESCE(r.subject, ''), COALESCE(r.day_of_week, ''),
+		       to_char(r.start_time, 'HH12:MI AM'), to_char(r.end_time, 'HH12:MI AM'), COALESCE(r.room_no, '')
+		FROM class_routines r
+		LEFT JOIN classes c ON c.id = r.class_id
+		LEFT JOIN teachers t ON t.id = r.teacher_id
+		ORDER BY r.id ASC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, cid int
+		var cname, sec, tname, subj, day, st, et, room string
+		if err := rows.Scan(&id, &cid, &cname, &sec, &tname, &subj, &day, &st, &et, &room); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "class_id": cid, "class_name": cname, "section": sec,
+				"teacher_name": tname, "subject": subj, "day_of_week": day,
+				"start_time": st, "end_time": et, "room_no": room,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateRoutine(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ClassID   int    `json:"class_id"`
+		TeacherID int    `json:"teacher_id"`
+		Subject   string `json:"subject"`
+		DayOfWeek string `json:"day_of_week"`
+		StartTime string `json:"start_time"`
+		EndTime   string `json:"end_time"`
+		RoomNo    string `json:"room_no"`
+	}
+	if err := readJSON(r, &req); err != nil || req.ClassID == 0 || req.Subject == "" {
+		httpErr(w, 400, "class, subject, day and time required")
+		return
+	}
+	execJSON(w, 201, `
+		INSERT INTO class_routines (class_id, teacher_id, subject, day_of_week, start_time, end_time, room_no)
+		VALUES ($1, $2, $3, $4, $5::time, $6::time, $7)`,
+		req.ClassID, req.TeacherID, req.Subject, req.DayOfWeek, req.StartTime, req.EndTime, req.RoomNo)
+}
+
+func handleStudentProfile(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	var name, roll, phone, father, mother, presentAddr, permAddr, blood, session, cname, sec, grp string
+	var dob *string
+	err := pool.QueryRow(ctx, `
+		SELECT COALESCE(s.name, ''), COALESCE(s.roll, ''), COALESCE(s.phone, ''),
+		       to_char(s.dob, 'YYYY-MM-DD'),
+		       COALESCE(s.father_name, ''), COALESCE(s.mother_name, ''),
+		       COALESCE(s.present_address, ''), COALESCE(s.permanent_address, ''),
+		       COALESCE(s.blood_group, ''), COALESCE(s.admission_session, '2026'),
+		       COALESCE(c.name, 'Unassigned'), COALESCE(c.section, 'A'), COALESCE(c.class_group, 'General')
+		FROM students s
+		LEFT JOIN classes c ON c.id = s.class_id
+		WHERE s.user_id = $1 LIMIT 1`, c.UserID).
+		Scan(&name, &roll, &phone, &dob, &father, &mother, &presentAddr, &permAddr, &blood, &session, &cname, &sec, &grp)
+	if err != nil {
+		httpErr(w, 404, "student profile not found")
+		return
+	}
+	dobVal := ""
+	if dob != nil {
+		dobVal = *dob
+	}
+	writeJSON(w, 200, map[string]any{
+		"name": name, "roll": roll, "phone": phone, "dob": dobVal,
+		"father_name": father, "mother_name": mother,
+		"present_address": presentAddr, "permanent_address": permAddr,
+		"blood_group": blood, "admission_session": session,
+		"class_name": cname, "section": sec, "class_group": grp,
+	})
+}
