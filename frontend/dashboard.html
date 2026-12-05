@@ -19,11 +19,13 @@
 			<div class="acad-topbar">
 				<div>
 					<h1>Academic Operations</h1>
-					<p>Project250 School &amp; College &middot; Class 6 to Class 12 student directory, teacher duties, leave approvals, and weekly routine builder.</p>
+					<p>Project250 School &amp; College &middot; Class 6 to Class 12 student directory, teacher duties,
+						leave approvals, and weekly routine builder.</p>
 				</div>
 				<div class="sec-btn-row">
 					<button type="button" class="acad-btn-forest" onclick="openStudentModal()">+ Add Student</button>
-					<button type="button" class="acad-btn-outline" onclick="openAssignDutyModal()">+ Assign Work / Duty</button>
+					<button type="button" class="acad-btn-outline" onclick="openAssignDutyModal()">+ Assign Work /
+						Duty</button>
 				</div>
 			</div>
 
@@ -53,10 +55,14 @@
 
 			<!-- Quick Section Navigation -->
 			<div class="acad-tabs" role="tablist" aria-label="Academic Operations Sections">
-				<button type="button" class="acad-tab-btn active" id="tab-all" onclick="setSectionView('all')">All Modules</button>
-				<button type="button" class="acad-tab-btn" id="tab-students" onclick="setSectionView('students')">1. Student Information</button>
-				<button type="button" class="acad-tab-btn" id="tab-teachers" onclick="setSectionView('teachers')">2. Teachers &amp; Leave Queue</button>
-				<button type="button" class="acad-tab-btn" id="tab-routine" onclick="setSectionView('routine')">3. Class Routine Builder</button>
+				<button type="button" class="acad-tab-btn active" id="tab-all" onclick="setSectionView('all')">All
+					Modules</button>
+				<button type="button" class="acad-tab-btn" id="tab-students" onclick="setSectionView('students')">1.
+					Student Information</button>
+				<button type="button" class="acad-tab-btn" id="tab-teachers" onclick="setSectionView('teachers')">2.
+					Teachers &amp; Leave Queue</button>
+				<button type="button" class="acad-tab-btn" id="tab-routine" onclick="setSectionView('routine')">3. Class
+					Routine Builder</button>
 			</div>
 
 			<!-- 1. Class-wise Student Information Module -->
@@ -64,7 +70,8 @@
 				<div class="acad-card-head">
 					<div>
 						<h2>1. Class-wise Student Information</h2>
-						<p>Filter enrolled learners from Class 6 to Class 12 by section, academic group, name, or roll number.</p>
+						<p>Filter enrolled learners from Class 6 to Class 12 by section, academic group, name, or roll
+							number.</p>
 					</div>
 					<button type="button" class="acad-btn-forest" onclick="openStudentModal()">+ Add Student</button>
 				</div>
@@ -93,7 +100,8 @@
 						<option value="Business Studies">Business Studies</option>
 						<option value="Humanities">Humanities</option>
 					</select>
-					<input type="search" id="stuSearch" oninput="renderStudents()" placeholder="Search by student name or roll no..." aria-label="Search students by name or roll">
+					<input type="search" id="stuSearch" oninput="renderStudents()"
+						placeholder="Search by student name or roll no..." aria-label="Search students by name or roll">
 				</div>
 
 				<div class="acad-table-wrap">
@@ -125,18 +133,22 @@
 							<p>Track subject teachers, weekly class load, and assigned school responsibilities.</p>
 						</div>
 						<div class="sec-btn-row">
-							<button type="button" class="acad-btn-forest" onclick="openTeacherModal()">+ Add Teacher</button>
-							<button type="button" class="acad-btn-outline" onclick="openAssignDutyModal()">+ Assign Work / Duty</button>
+							<button type="button" class="acad-btn-forest" onclick="openTeacherModal()">+ Add
+								Teacher</button>
+							<button type="button" class="acad-btn-outline" onclick="openAssignDutyModal()">+ Assign Work
+								/ Duty</button>
 						</div>
 					</div>
 
 					<div class="acad-filter-bar">
-						<select id="teacherStatusFilter" onchange="renderTeachers()" aria-label="Filter teachers by status">
+						<select id="teacherStatusFilter" onchange="renderTeachers()"
+							aria-label="Filter teachers by status">
 							<option value="all">All Statuses</option>
 							<option value="Active">Active</option>
 							<option value="On Leave">On Leave</option>
 						</select>
-						<input type="search" id="teacherSearch" oninput="renderTeachers()" placeholder="Search by teacher name, ID, subject, or duty..." aria-label="Search teachers">
+						<input type="search" id="teacherSearch" oninput="renderTeachers()"
+							placeholder="Search by teacher name, ID, subject, or duty..." aria-label="Search teachers">
 					</div>
 
 					<div class="acad-table-wrap">
@@ -166,7 +178,8 @@
 							<h2>Teacher Leave Requests</h2>
 							<p>Review incoming leave applications and issue Principal / Admin approval decisions.</p>
 						</div>
-						<select id="leaveStatusFilter" onchange="renderLeaveRequests()" aria-label="Filter leave requests">
+						<select id="leaveStatusFilter" onchange="renderLeaveRequests()"
+							aria-label="Filter leave requests">
 							<option value="all">All Applications</option>
 							<option value="Pending">Pending Only</option>
 							<option value="Approved">Approved</option>
@@ -197,7 +210,8 @@
 				<div class="acad-card-head">
 					<div>
 						<h2>3. Class Schedule / Routine Builder</h2>
-						<p>Interactive Sunday &ndash; Thursday weekly timetable. Click any period slot to assign or edit Subject, Teacher, Room, and Time.</p>
+						<p>Interactive Sunday &ndash; Thursday weekly timetable. Click any period slot to assign or edit
+							Subject, Teacher, Room, and Time.</p>
 					</div>
 					<div class="acad-filter-bar" style="margin-bottom:0;">
 						<select id="routineClass" onchange="renderRoutine()" aria-label="Routine Class">
@@ -837,6 +851,48 @@
 			return `${$('routineClass').value}|${$('routineSection').value}`;
 		}
 
+		function findSelectedClassObj() {
+			const clsName = $('routineClass').value;
+			const sec = $('routineSection').value;
+			return store.classes.find(c =>
+				c.name.toLowerCase() === clsName.toLowerCase() &&
+				(c.section || 'A').toUpperCase() === sec.toUpperCase()
+			) || null;
+		}
+
+		function mapTimeToPeriodId(startTimeStr) {
+			const s = String(startTimeStr || '').toUpperCase();
+			if (s.includes('08:30')) return 'P1';
+			if (s.includes('09:20')) return 'P2';
+			if (s.includes('10:10')) return 'P3';
+			if (s.includes('11:20')) return 'P4';
+			if (s.includes('12:10')) return 'P5';
+			if (s.includes('01:00') || s.includes('13:00')) return 'P6';
+			return 'P1';
+		}
+
+		async function loadRoutines() {
+			try {
+				const list = await api('/routines');
+				if (Array.isArray(list)) {
+					store.routines = {};
+					list.forEach(r => {
+						const key = `${r.class_name}|${r.section || 'A'}`;
+						if (!store.routines[key]) store.routines[key] = {};
+						const pId = mapTimeToPeriodId(r.start_time);
+						store.routines[key][`${r.day_of_week}|${pId}`] = {
+							id: r.id,
+							time: `${r.start_time} - ${r.end_time}`,
+							subject: r.subject,
+							teacher: r.teacher_name || 'TBA',
+							room: r.room_no || 'Room 201'
+						};
+					});
+				}
+			} catch (err) { }
+			renderRoutine();
+		}
+
 		function renderRoutine() {
 			const key = currentRoutineKey();
 			const grid = store.routines[key] || {};
@@ -893,8 +949,10 @@
 				`<option value="${p.id}" ${p.id === periodId ? 'selected' : ''}>${p.label} (${p.time})</option>`
 			).join('');
 			const teacherOpts = store.teachers.length
-				? store.teachers.map(t => `<option value="${esc(t.name)}" ${existing && existing.teacher === t.name ? 'selected' : ''}>${esc(t.name)} (${esc(t.subject)})</option>`).join('')
-				: '<option value="TBA">TBA (No teachers loaded)</option>';
+				? store.teachers.map(t => `<option value="${t.id}" ${existing && existing.teacher === t.name ? 'selected' : ''}>${esc(t.name)} (${esc(t.subject)})</option>`).join('')
+				: '<option value="0">No teachers loaded</option>';
+
+			const periodStartMap = { P1: ['08:30', '09:15'], P2: ['09:20', '10:05'], P3: ['10:10', '10:55'], P4: ['11:20', '12:05'], P5: ['12:10', '12:55'], P6: ['13:00', '13:45'] };
 
 			const html = `
 				<div class="acad-form-grid">
@@ -911,7 +969,7 @@
 						<input name="subject" value="${esc(existing ? existing.subject : '')}" placeholder="e.g. Mathematics, Bangla, Physics, Accounting" required>
 					</label>
 					<label>Teacher
-						<select name="teacher">${teacherOpts}</select>
+						<select name="teacher_id">${teacherOpts}</select>
 					</label>
 					<label>Room Number
 						<input name="room" value="${esc(existing ? existing.room : 'Room 201')}" placeholder="e.g. Room 204 / Physics Lab" required>
@@ -921,14 +979,31 @@
 			`;
 
 			openModal(`Routine Slot: ${esc($('routineClass').value)} - Section ${esc($('routineSection').value)}`, html, async d => {
-				if (!store.routines[key]) store.routines[key] = {};
-				store.routines[key][`${d.day}|${d.periodId}`] = {
-					time: d.time.trim(),
-					subject: d.subject.trim(),
-					teacher: d.teacher,
-					room: d.room.trim()
-				};
-				renderRoutine();
+				const clsObj = findSelectedClassObj();
+				const teacherObj = store.teachers.find(t => t.id === Number(d.teacher_id));
+				const times = periodStartMap[d.periodId] || ['08:30', '09:15'];
+
+				if (clsObj && teacherObj) {
+					await api('/routines', 'POST', {
+						class_id: clsObj.id,
+						teacher_id: teacherObj.id,
+						subject: d.subject.trim(),
+						day_of_week: d.day,
+						start_time: times[0],
+						end_time: times[1],
+						room_no: d.room.trim()
+					});
+					await loadRoutines();
+				} else {
+					if (!store.routines[key]) store.routines[key] = {};
+					store.routines[key][`${d.day}|${d.periodId}`] = {
+						time: d.time.trim(),
+						subject: d.subject.trim(),
+						teacher: teacherObj ? teacherObj.name : 'TBA',
+						room: d.room.trim()
+					};
+					renderRoutine();
+				}
 				showToast(`Saved ${d.subject.trim()} on ${d.day} (${d.periodId})`);
 			}, 'Save Period');
 		}
@@ -947,7 +1022,7 @@
 			renderLeaveRequests();
 			renderRoutine();
 			await loadClasses();
-			await Promise.all([loadStudents(), loadTeachers()]);
+			await Promise.all([loadStudents(), loadTeachers(), loadRoutines()]);
 		}
 
 		initAcademicDashboard();
