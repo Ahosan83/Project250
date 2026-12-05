@@ -172,12 +172,18 @@ func main() {
 	m.HandleFunc("PUT /api/library/books/{id}", librarianOrAdmin(handleUpdateBook))
 	m.HandleFunc("DELETE /api/library/books/{id}", librarianOrAdmin(handleDeleteBook))
 	m.HandleFunc("GET /api/library/books/{id}/copies", anyUser(handleListBookCopies))
+	m.HandleFunc("PUT /api/library/copies/{id}", librarianOrAdmin(handleUpdateCopyCondition)) // <-- যোগ করুন
 	m.HandleFunc("GET /api/library/members", librarianOrAdmin(handleListLibraryMembers))
 	m.HandleFunc("GET /api/library/issues", anyUser(handleListBookIssues))
 	m.HandleFunc("POST /api/library/issue", librarianOrAdmin(handleIssueBook))
 	m.HandleFunc("POST /api/library/return/{id}", librarianOrAdmin(handleReturnBook))
 	m.HandleFunc("POST /api/library/renew/{id}", librarianOrAdmin(handleRenewBook))
 	m.HandleFunc("POST /api/library/fine/{id}/pay", librarianOrAdmin(handleCollectBookFine))
+	m.HandleFunc("GET /api/library/reservations", anyUser(handleListBookReservations))         // <-- যোগ করুন
+	m.HandleFunc("POST /api/library/reservations", anyUser(handleCreateBookReservation))       // <-- যোগ করুন
+	m.HandleFunc("PUT /api/library/reservations/{id}", anyUser(handleUpdateBookReservation))   // <-- যোগ করুন
+	m.HandleFunc("GET /api/library/inventory-logs", librarianOrAdmin(handleListInventoryLogs)) // <-- যোগ করুন
+	m.HandleFunc("GET /api/library/reports", librarianOrAdmin(handleLibraryReports))           // <-- যোগ করুন
 	m.HandleFunc("GET /api/library/settings", anyUser(handleGetLibrarySettings))
 	m.HandleFunc("PUT /api/library/settings", librarianOrAdmin(handleUpdateLibrarySettings))
 
