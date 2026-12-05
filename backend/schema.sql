@@ -88,3 +88,46 @@ CREATE TABLE IF NOT EXISTS exam_results (
 	marks NUMERIC(6, 2) NOT NULL,
 	UNIQUE(exam_id, student_id)
 );
+CREATE TABLE IF NOT EXISTS fees (
+	id SERIAL PRIMARY KEY,
+	student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+	title TEXT NOT NULL,
+	amount NUMERIC(10, 2) NOT NULL,
+	paid NUMERIC(10, 2) NOT NULL DEFAULT 0,
+	due_date DATE NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notices (
+	id SERIAL PRIMARY KEY,
+	title TEXT NOT NULL,
+	body TEXT NOT NULL DEFAULT '',
+	audience TEXT NOT NULL DEFAULT 'all',
+	created_at TIMESTAMPTZ DEFAULT now()
+);
+-- Academic Operations Tables
+CREATE TABLE IF NOT EXISTS class_teachers (
+	id SERIAL PRIMARY KEY,
+	teacher_id INT NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+	class_id INT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+	subject TEXT NOT NULL,
+	UNIQUE(teacher_id, class_id, subject)
+);
+CREATE TABLE IF NOT EXISTS class_routines (
+	id SERIAL PRIMARY KEY,
+	class_id INT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+	teacher_id INT NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+	subject TEXT NOT NULL,
+	day_of_week TEXT NOT NULL CHECK (
+		day_of_week IN (
+			'Sunday',
+			'Monday',
+			'Tuesday',
+			'Wednesday',
+			'Thursday',
+			'Friday',
+			'Saturday'
+		)
+	),
+	start_time TIME NOT NULL,
+	end_time TIME NOT NULL,
+	room_no TEXT NOT NULL DEFAULT ''
+);
