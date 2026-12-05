@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+
+	"github.com/joho/godotenv"
 )
 
 func env(k, d string) string {
@@ -46,4 +48,40 @@ func execJSON(w http.ResponseWriter, code int, sql string, args ...any) {
 		return
 	}
 	writeJSON(w, code, map[string]string{"message": "ok"})
+}
+
+func cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(204)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func main() {
+	_ = godotenv.Load()
+	_ = godotenv.Load("../.env")
+	initJWT()
+	connectDB()
+	defer pool.Close()
+	seedAdmin()
+
+	m := http.NewServeMux()
+	admin := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "admin") }
+	staff := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "admin", "teacher") }
+	anyUser := func(h http.HandlerFunc) http.HandlerFunc { return auth(h) }
+	teacherOnly := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "teacher", "admin") }
+	librarianOrAdmin := func(h http.HandlerFunc) http.HandlerFunc { return auth(h, "admin", "librarian") }
+
+	// Frontend Static Files
+	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
+
+	addr := ":" + env("PORT", "8080")
+	log.Println("School Management running on http://localhost" + addr)
+	log.Fatal(http.ListenAndServe(addr, cors(m)))
 }
