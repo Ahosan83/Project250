@@ -111,6 +111,20 @@ func main() {
 	m.HandleFunc("PUT /api/students/{id}/face", staff(handleSetFace))
 	m.HandleFunc("GET /api/student/profile", anyUser(handleStudentProfile))
 
+	// Teachers
+	m.HandleFunc("GET /api/teachers", staff(handleListTeachers))
+	m.HandleFunc("POST /api/teachers", admin(handleCreateTeacher))
+	m.HandleFunc("PUT /api/teachers/{id}", admin(handleUpdateTeacher))
+	m.HandleFunc("DELETE /api/teachers/{id}", admin(handleDeleteTeacher))
+
+	// Attendance (QR & Face)
+	m.HandleFunc("GET /api/attendance", staff(handleListAttendance))
+	m.HandleFunc("POST /api/attendance", staff(handleSaveAttendance))
+	m.HandleFunc("POST /api/attendance/scan", anyUser(handleMarkAttendance))
+	m.HandleFunc("GET /api/attendance/history", anyUser(handleGetAttendanceHistory))
+	m.HandleFunc("POST /api/attendance/face", staff(handleFaceAttendance))
+	m.HandleFunc("POST /api/attendance/self", auth(handleSelfAttendance, "student"))
+
 	// Frontend Static Files
 	m.Handle("/", http.FileServer(http.Dir(env("FRONTEND_DIR", "../frontend"))))
 
