@@ -374,3 +374,59 @@ func handleCreateMeeting(w http.ResponseWriter, r *http.Request) {
 		VALUES ($1, $2, $3, $4, $5, $6)`,
 		req.Title, req.Category, req.MeetingDate, req.MeetingTime, req.Venue, req.Agenda)
 }
+
+func handleListDocumentRequests(w http.ResponseWriter, r *http.Request) {
+	rows, err := pool.Query(ctx, `
+		SELECT d.id, COALESCE(d.student_id, 0), COALESCE(s.name, 'Student'), COALESCE(s.roll, ''), d.doc_type, d.reason, d.status,
+		       to_char(d.requested_at, 'YYYY-MM-DD')
+		FROM document_requests d
+		LEFT JOIN students s ON s.id = d.student_id
+		ORDER BY d.id DESC`)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, sid int
+		var sname, roll, dtype, reason, status, dt string
+		if err := rows.Scan(&id, &sid, &sname, &roll, &dtype, &reason, &status, &dt); err == nil {
+			list = append(list, map[string]any{
+				"id": id, "student_id": sid, "student_name": sname, "roll": roll,
+				"doc_type": dtype, "reason": reason, "status": status, "created_at": dt, "requested_at": dt,
+			})
+		}
+	}
+	if list == nil {
+		list = []map[string]any{}
+	}
+	writeJSON(w, 200, list)
+}
+
+func handleCreateDocumentRequest(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	var req struct {
+		DocType string `json:"doc_type"`
+		Reason  string `json:"reason"`
+	}
+	if err := readJSON(r, &req); err != nil || req.DocType == "" {
+		httpErr(w, 400, "document type required")
+		return
+	}
+	execJSON(w, 201, `INSERT INTO document_requests (student_id, doc_type, reason) VALUES (NULLIF($1, 0), $2, $3)`,
+		c.StudentID, req.DocType, req.Reason)
+}
+
+func handleUpdateDocumentStatus(w http.ResponseWriter, r *http.Request) {
+	id := pathID(r)
+	var req struct {
+		Status string `json:"status"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		httpErr(w, 400, "invalid status")
+		return
+	}
+	execJSON(w, 200, `UPDATE document_requests SET status = $1 WHERE id = $2`, req.Status, id)
+}
